@@ -1421,7 +1421,7 @@ def _nav_and_cta(
             classes += "bg-primary-soft text-on-primary-soft"
             current_attr = ' aria-current="page"'
         else:
-            classes += "text-fg-muted hover:bg-surface-muted hover:text-fg"
+            classes += "be-nav-link"
             current_attr = ""
         items.append(
             f'<li><a href="#{_esc(slug)}" class="{classes}"{current_attr}>'
@@ -1488,7 +1488,10 @@ def render_header(
     if variant == "none":
         return ""
     return _fill_chrome(
-        _read(f"partials/header-{variant}.html"), recipe, brand, sections
+        _read(f"partials/header-{variant}.html"),
+        recipe,
+        brand,
+        sections,
     )
 
 
@@ -1786,7 +1789,7 @@ def _feedback_cards(brand: dict) -> str:
                     f"    {label}",
                     "  </p>",
                     f'  <p class="mt-1 text-sm text-fg-muted">{body}</p>',
-                    f'  <code class="mt-2 block text-xs text-fg-subtle">bg-{role}-soft · text-on-{role}-soft</code>',
+                    f'  <code class="mt-2 block text-xs text-on-{role}-soft">bg-{role}-soft · text-on-{role}-soft</code>',
                     "</div>",
                 )
             )

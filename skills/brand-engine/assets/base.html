@@ -292,6 +292,12 @@
 .be-stack-block > * + * { margin-block-start: var(--b-stack-block); }
 .be-stack-section > * + * { margin-block-start: var(--b-stack-section); }
 .be-chrome { min-height: var(--b-chrome-h); }
+/* Nav links inherit the chrome tone: dark headers use on-band colors, while the
+   mobile disclosure and light chrome stay on muted foreground. */
+.be-nav-link { color: var(--b-fg-muted); }
+.be-nav-link:hover { color: var(--b-fg); background: var(--b-surface-muted); }
+.be-nav--band .be-nav-link { color: var(--b-on-band-muted); }
+.be-nav--band .be-nav-link:hover { color: var(--b-on-band); background: transparent; }
 
 /* The deck owns its 1280x720 stage; its recipe class is a marker, not a frame. */
 .be-deck.be-container--full { max-width: 960px; padding-inline: 0; }

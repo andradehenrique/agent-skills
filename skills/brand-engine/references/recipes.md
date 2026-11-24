@@ -111,7 +111,7 @@ decision behind them.
 **Container:** `reading` — `--b-container: 896px`, `--b-container-wide:
 1056px`; wide tables may use the wide container.
 **Chrome:** header `band` (brand band, light nav), footer `minimal`, toggle
-`label`; section rhythm `--b-section-y: 64px`, `--b-chrome-h: 68px`.
+`icon`; section rhythm `--b-section-y: 64px`, `--b-chrome-h: 68px`.
 **Density:** `regular` — medium measure and spacing; tables breathe.
 **Grid:** one reading column with a full-width table band; the measure stays
 65–72ch even when the page is wide.
@@ -126,7 +126,7 @@ number without a base and a date.
 **Job:** let someone read a story or an essay without product pressure.
 **Container:** `reading` — `--b-container: 720px`, `--b-container-wide: 880px`;
 images can breathe outside the column.
-**Chrome:** header `minimal`, footer `minimal`, toggle `label`; section rhythm
+**Chrome:** header `minimal`, footer `minimal`, toggle `icon`; section rhythm
 `--b-section-y: 96px`.
 **Density:** `airy` — long measure, large leading, quiet rules.
 **Grid:** a single reading column; pull quotes and images align to the same
@@ -158,7 +158,7 @@ contrast is not guaranteed.
 | `onepage` | `launch` | `showcase` (visual product), `catalog` (one-page store), `editorial` (essay) |
 | `report` | `document` | `editorial` |
 | `manual` | `document` | `showcase` for the cover and applications |
-| `brand-kit` | `showcase` | `document` |
+| `brand-kit` | `document` | `showcase` |
 | `app` | `app` | — |
 | `deck` | `poster` | `document` for a dense readout |
 | `social` | `poster` | — |

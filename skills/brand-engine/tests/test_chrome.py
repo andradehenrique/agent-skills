@@ -178,6 +178,32 @@ def test_render_header_uses_sections_for_nav_and_cta() -> None:
     assert 'href="#conteudo"' in default, "the default nav needs a safe anchor"
 
 
+def test_band_header_nav_uses_on_band_tokens() -> None:
+    """The band is dark in light mode: nav links need on-band colors.
+
+    Regression: ``document`` renders the band header, but the nav link kept
+    ``text-fg-muted`` (#605E58 in light mode) on the dark band (2.04:1), while
+    the same ``{{NAV}}`` inside the mobile disclosure sits on a light surface.
+    The shared ``.be-nav-link`` therefore reads its tone from the parent, and
+    only the desktop band nav opts into the on-band pair.
+    """
+
+    mod = generator()
+    band = mod.render_header("document", brand_data())
+    assert 'data-chrome="band"' in band
+    assert "be-nav--band" in band
+    assert "be-nav-link" in band
+    assert "text-on-band-muted" not in band
+
+    bar = mod.render_header("launch", brand_data())
+    assert "be-nav-link" in bar
+    assert "be-nav--band" not in bar
+
+    base = (PARTIALS.parent / "base.html").read_text(encoding="utf-8")
+    assert ".be-nav--band .be-nav-link { color: var(--b-on-band-muted); }" in base
+    assert ".be-nav-link { color: var(--b-fg-muted); }" in base
+
+
 def test_toggle_variants_and_accessible_control() -> None:
     mod = generator()
     brand = brand_data()
@@ -188,9 +214,11 @@ def test_toggle_variants_and_accessible_control() -> None:
     assert 'aria-pressed="false"' in icon
     assert "type=\"button\"" in icon
 
-    label = mod.render_toggle("document", brand)
-    assert "be-toggle--label" in label
-    assert "Tema" in label
+    for recipe in ("document", "editorial"):
+        icon_only = mod.render_toggle(recipe, brand)
+        assert "be-toggle--icon" in icon_only
+        assert "Tema" not in icon_only
+        assert "be-toggle__label" not in icon_only
 
     floating = mod.render_toggle("launch", brand, placement="floating")
     assert "data-theme-toggle" in floating

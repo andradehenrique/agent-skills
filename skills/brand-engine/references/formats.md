@@ -76,7 +76,7 @@ route proposes one recipe per delivered format with a line of why. See
 | `onepage` | `launch` | `showcase`, `catalog`, `editorial` |
 | `report` | `document` | `editorial` |
 | `manual` | `document` | `showcase` for the cover and applications |
-| `brand-kit` | `showcase` | `document` |
+| `brand-kit` | `document` | `showcase` |
 | `app` | `app` | — |
 | `deck` | `poster` | `document` for a dense readout |
 | `social` | `poster` | — |

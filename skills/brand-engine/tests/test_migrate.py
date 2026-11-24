@@ -112,7 +112,7 @@ def test_recipe_map_covers_every_format(tmp_path):
         "onepage": "editorial",
         "report": "document",
         "manual": "document",
-        "brand-kit": "showcase",
+        "brand-kit": "document",
         "app": "app",
         "deck": "poster",
         "social": "poster",

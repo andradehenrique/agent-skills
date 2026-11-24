@@ -47,7 +47,7 @@ DEFAULT_RECIPE: dict[str, str] = {
     "onepage": "launch",
     "report": "document",
     "manual": "document",
-    "brand-kit": "showcase",
+    "brand-kit": "document",
     "app": "app",
     "deck": "poster",
     "social": "poster",
@@ -81,8 +81,8 @@ TOGGLE: dict[str, str] = {
     "showcase": "icon",
     "catalog": "icon",
     "app": "icon",
-    "document": "label",
-    "editorial": "label",
+    "document": "icon",
+    "editorial": "icon",
     "poster": "icon",
 }
 

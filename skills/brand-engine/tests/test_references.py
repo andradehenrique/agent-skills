@@ -21,7 +21,7 @@ FORMAT_RECIPE = {
     "onepage": "launch",
     "report": "document",
     "manual": "document",
-    "brand-kit": "showcase",
+    "brand-kit": "document",
     "app": "app",
     "deck": "poster",
     "social": "poster",

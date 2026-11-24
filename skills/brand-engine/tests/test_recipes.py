@@ -72,8 +72,8 @@ BINDING_TABLE = {
     "showcase": ("minimal", "columns", "icon", "full", "airy"),
     "catalog": ("bar", "columns", "icon", "catalog", "compact"),
     "app": ("shell", "utility", "icon", "shell", "compact"),
-    "document": ("band", "minimal", "label", "reading", "regular"),
-    "editorial": ("minimal", "minimal", "label", "reading", "airy"),
+    "document": ("band", "minimal", "icon", "reading", "regular"),
+    "editorial": ("minimal", "minimal", "icon", "reading", "airy"),
     "poster": ("none", "none", "icon", "full", "variable"),
 }
 
@@ -104,7 +104,7 @@ def test_default_recipe_map_is_complete() -> None:
         "onepage": "launch",
         "report": "document",
         "manual": "document",
-        "brand-kit": "showcase",
+        "brand-kit": "document",
         "app": "app",
         "deck": "poster",
         "social": "poster",
@@ -229,6 +229,10 @@ def test_container_class_mapping() -> None:
     assert mod.container_class("catalog") == "be-container--catalog"
     assert mod.container_class("document") == "be-container--reading"
     assert mod.container_class("editorial") == "be-container--reading"
+    # The brand-kit is a proof document, not a full-bleed showcase: its main
+    # container matches the manual's reading width.
+    assert mod.DEFAULT_RECIPE["brand-kit"] == "document"
+    assert mod.container_class(mod.DEFAULT_RECIPE["brand-kit"]) == "be-container--reading"
     # The app shell is bounded by the brand container; the poster manages its
     # own frame and keeps the full-width class.
     assert mod.container_class("app") == "be-container--shell"
