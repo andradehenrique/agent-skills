@@ -158,8 +158,8 @@ deck, app and social, each rendered with the same components.
   formats proposed for delivery.
 - If the user asks for a single artifact ("só o relatório", "sem kit"), skip the
   brand-kit and say so in the Nota.
-- Keep it alive: no static screenshot, no invented metrics. Labels, tokens and
-  components are the demonstration.
+- Keep it alive: no static screenshot, no invented metrics in real mode. In demo
+  mode the `## Demo` values, labels, tokens and components are the demonstration.
 
 ## onepage — vende
 
@@ -168,9 +168,10 @@ Default starter: hero, proof, how it works, testimonial, CTA.
 1. **Hero** — outcome headline (`TITLE`), mechanism subhead (purpose), one
    primary action, at most one secondary.
 2. **Proof** — three or four numbers, each with label, base and date; never
-   invent a metric.
+   invent a metric in real mode. Demo uses the labeled `## Demo` numbers.
 3. **How it works** — one mechanism per step or card, two lines of support.
-4. **Testimonial** — only with a real quote, name, role and permission.
+4. **Testimonial** — only with a real quote, name, role and permission; in demo
+   mode only the labeled fictional `## Demo` quote (real proof stays absolute).
 5. **CTA** — one action, one owner, one deadline.
 
 Variations: editorial hero with a full-width image; product hero with a framed

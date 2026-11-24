@@ -49,9 +49,9 @@ seeded `document` and `app` recipes.
 
 - Every page has `<body data-content="demo">` and the visible
   `[data-demo-note]` **“Demonstração · conteúdo fictício”**.
-- `grep -c '[placeholder'` = 0 on all six generated pages per brand (including
-  `manual` and `brand-kit`).
-- `check_page.py` on the six pages: **0 ERROR** per brand (41 WARN, the existing
+- `grep -c '[placeholder'` = 0 on all five generated pages per brand (`onepage`,
+  `report`, `app`, `manual`, `brand-kit`).
+- `check_page.py` on the five pages: **0 ERROR** per brand (41 WARN, the existing
   raw-control-height and icon-size-class warnings; no content-rule finding).
 - `npx -y @google/design.md@0.4.0 lint DESIGN.md`: **0 errors** for both brands
   (108 WARN Omnia, 110 WARN rebs; the tolerated derived-token/orphaned-token

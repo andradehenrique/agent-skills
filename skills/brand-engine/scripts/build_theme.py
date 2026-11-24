@@ -1125,8 +1125,9 @@ def normalize_brand(brand: dict[str, Any]) -> dict[str, Any]:
 
     ``content``/``demo`` are copied through as well: demo is the default and a
     demo block missing rows is filled by :func:`demo.merge_demo` (which also
-    re-derives contact/legal for an overridden company); real mode always
-    carries an empty ``demo`` dict. An invalid non-empty ``content`` value
+    re-derives contact/legal/case for an overridden company and author for an
+    overridden company or person); real mode always carries an empty ``demo``
+    dict. An invalid non-empty ``content`` value
     raises :class:`design_md.DesignError`.
     """
 

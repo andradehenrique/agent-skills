@@ -204,6 +204,8 @@ Rules for the block:
 - The agent refines the block in phase 2; the generator only fills it.
 - In real mode the whole section is omitted, `brand["demo"]` is `{}`, supplied
   facts stay as written and missing facts stay `[placeholder]`.
+- Use the `## Demo` values and keep the label on every artifact; in real mode use
+  `[placeholder]` and invent no facts.
 
 Rendering follows the mode: demo pages get `data-content="demo"`, the visible
 “Demonstração · conteúdo fictício” note and no `[placeholder]`; real pages get

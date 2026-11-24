@@ -683,11 +683,12 @@ def merge_demo(
     blank values do not override the derived default, and unknown keys are
     ignored (the ``DESIGN.md`` parser rejects unknown table labels first).
 
-    When ``rows`` overrides ``Empresa``, ``Contato``, ``Legal``, ``Autor`` and
-    ``Case`` are re-derived unless the rows carry a value different from the
-    derived default. That covers both an absent row and a generated table edited
-    only at ``Empresa``, so a demo never pairs one fictional company with
-    another company's contact, legal data, attribution or case line.
+    When ``rows`` overrides ``Empresa``, ``Contato``, ``Legal`` and ``Case`` are
+    re-derived unless the rows carry a value different from the derived default;
+    ``Autor`` is re-derived when ``Empresa`` or ``Pessoa 1`` is overridden. That
+    covers both an absent row and a generated table edited only at ``Empresa`` or
+    ``Pessoa 1``, so a demo never pairs one fictional company with another
+    company's contact, legal data, attribution or case line.
     """
 
     brand = brand if isinstance(brand, dict) else {}
@@ -701,22 +702,29 @@ def merge_demo(
             values[key] = str(value).strip()
 
     company = values["Empresa"].strip()
-    if str(supplied.get("Empresa") or "").strip():
+    company_changed = bool(str(supplied.get("Empresa") or "").strip())
+    person_changed = bool(str(supplied.get("Pessoa 1") or "").strip())
+
+    def unedited(key: str) -> bool:
+        supplied_value = str(supplied.get(key) or "").strip()
+        return not supplied_value or supplied_value == defaults[key]
+
+    if company_changed:
         # Re-derive absent rows, and also rows still carrying the defaults
         # derived for the previous company (a generated table edited only at
         # `Empresa`). An explicitly different value is kept.
-        def unedited(key: str) -> bool:
-            supplied_value = str(supplied.get(key) or "").strip()
-            return not supplied_value or supplied_value == defaults[key]
-
         if unedited("Contato"):
             values["Contato"] = demo_contact(company)
         if unedited("Legal"):
             values["Legal"] = demo_legal(company)
-        if unedited("Autor"):
-            values["Autor"] = f"{values['Pessoa 1']} · {company}"
         if unedited("Case"):
             values["Case"] = defaults["Case"].replace(defaults["Empresa"], company)
+
+    if company_changed or person_changed:
+        # `Autor` follows both the company and `Pessoa 1`; derive it from the
+        # final values so either edit lands in the attribution.
+        if unedited("Autor"):
+            values["Autor"] = f"{values['Pessoa 1']} · {company}"
     return values
 
 

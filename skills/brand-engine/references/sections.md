@@ -158,7 +158,8 @@ copyright; optional secondary navigation. Keep it to two or three rows.
 **Classes/tokens:** `border-t border-line`, `text-xs text-fg-subtle`,
 `text-link`, `py-4`, `flex flex-wrap items-center justify-between`.
 **Copy job:** who owns the site, how to reach them and the legal identifiers.
-No invented company data, registration or address.
+No invented company data, registration or address in real mode; demo uses the
+labeled `## Demo` values.
 
 ## App shell
 

@@ -175,7 +175,7 @@ def test_merge_demo_rederives_author_and_case_for_an_overridden_company():
     assert values["Case"] != defaults["Case"]
 
 
-def test_merge_demo_rederives_author_from_an_overridden_person():
+def test_merge_demo_rederives_author_from_company_and_person():
     brand = _brand("forno-e-brasa")
 
     values = demo.merge_demo(
@@ -183,6 +183,17 @@ def test_merge_demo_rederives_author_from_an_overridden_person():
     )
 
     assert values["Autor"] == "Nina Reis · chef · Casa Fornalha"
+
+
+def test_merge_demo_rederives_author_from_only_an_overridden_person():
+    brand = _brand("forno-e-brasa")
+    defaults = demo.default_demo(brand)
+
+    values = demo.merge_demo(brand, {"Pessoa 1": "Nina Reis · chef"})
+
+    assert values["Empresa"] == defaults["Empresa"]
+    assert values["Autor"] == f"Nina Reis · chef · {defaults['Empresa']}"
+    assert values["Autor"] != defaults["Autor"]
 
 
 def test_merge_demo_keeps_explicit_author_and_case_rows():

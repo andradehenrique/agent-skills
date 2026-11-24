@@ -1,4 +1,4 @@
-# Voice — an attribute-led tone framework, zero invented facts
+# Voice — an attribute-led tone framework, no unlabeled facts
 
 Voice is what the brand sounds like everywhere; tone is the dial for the moment.
 This framework is **brand-agnostic**: it starts from the approved attributes and

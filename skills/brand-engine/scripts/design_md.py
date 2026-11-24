@@ -757,9 +757,10 @@ def _demo_block(
 ) -> dict[str, str]:
     """Complete ``## Demo`` block: derived defaults plus overrides.
 
-    Delegates to :func:`demo.merge_demo`, which re-derives ``Contato``/``Legal``
-    when ``Empresa`` is overridden, so the block never mixes a company with
-    another company's contact data.
+    Delegates to :func:`demo.merge_demo`, which re-derives ``Contato``/``Legal``/
+    ``Case`` when ``Empresa`` is overridden and ``Autor`` when ``Empresa`` or
+    ``Pessoa 1`` changes, so the block never mixes a company with another
+    company's contact data or attribution.
     """
 
     return merge_demo(brand, rows)

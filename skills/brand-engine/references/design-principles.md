@@ -69,7 +69,8 @@ A number without a base and a date is decoration. Pair every metric with what
 it is compared against, the period and the source. Charts get one highlighted
 series, direct labels and a table fallback with the same values; `chart-1` is
 the highlight, the other chart tokens are context. Use 3:1 data marks, never
-chart colors for body text. Never invent a data point.
+chart colors for body text. Never invent a data point in real mode; demo data
+comes from `## Demo` and stays labeled.
 
 ## Accessibility
 
@@ -94,7 +95,8 @@ there is no switch to a light theme.
 No palette utilities (`bg-blue-600`), bare hex, arbitrary colors, ad-hoc
 gradients or `text-primary` as body copy. No feedback color as decoration, no
 icon-only control without a name, no invented fact, client, metric or
-testimonial. No hero paragraph, no centered long text, no more than two actions
+testimonial in real mode (demo uses labeled `## Demo` fiction). No hero
+paragraph, no centered long text, no more than two actions
 in a hero, no card grid as the default answer to every section. No duplicated
 dark markup, no gradient unless the brand defines one.
 

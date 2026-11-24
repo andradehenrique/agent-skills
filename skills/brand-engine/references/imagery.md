@@ -118,7 +118,8 @@ https://placehold.co/{w}x{h}/{bg}/{fg}?text=...
 - [ ] Mode is one of `photo` / `illustration` / `abstract` / `none` and matches
       `design.imagery.mode`.
 - [ ] Treatment is stated and followed by every asset.
-- [ ] Subjects are real, permissioned and specific to this brand.
+- [ ] In real mode subjects are real, permissioned and specific to this brand;
+      demo subjects come from `## Demo` and stay labeled.
 - [ ] The avoid list was respected: no stock, no heavy filter, no decoration.
 - [ ] Ratios are explicit; `width`/`height` are set; crops keep the subject.
 - [ ] Placeholders use `placehold.co`, the brand colors and an intention text.

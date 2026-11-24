@@ -289,7 +289,7 @@ Before delivering, confirm:
 
 Do not use this skill for:
 
-- **`brand.json` as state.** The v0.3 contract reads and writes `DESIGN.md` only. A v2 JSON is converted once by `scripts/migrate_brand_json.py`, never parsed at runtime.
+- **`brand.json` as state.** The v0.4 contract reads and writes `DESIGN.md` only. A v2 JSON is converted once by `scripts/migrate_brand_json.py`, never parsed at runtime.
 - **Product flavor.** No flavor flag, no flavor attribute, no fixed palette or tokens borrowed from another product.
 - **Stock imagery.** No Unsplash and no unDraw.
 - **`.pptx`, Google Slides, PDF, Word or e-mail HTML export.** This skill produces **HTML** only.
