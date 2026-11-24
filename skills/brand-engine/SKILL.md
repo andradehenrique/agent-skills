@@ -22,7 +22,7 @@ The skill is flexible by design: the route carries the visual system (color role
 ## Hard Gates
 
 <HARD-GATE>
-**No unlabeled fabrication.** Demo content is the default: every material is filled from the `## Demo` block with an invented, niche-specific case, and every generated page carries the visible **“Demonstração · conteúdo fictício”** label plus `data-content="demo"`. Never present fiction as fact: no real client, person, award or trademark, and no number presented as real proof. With `Conteúdo | real`, the v0.3 contract applies: user-supplied facts enter, if a needed fact is missing ask once, every missing fact becomes `[placeholder — what is needed]`, the demo label is absent (`data-content="real"`) and every gap is listed in the delivery note. Derived values such as Pantone approximations must be labeled as approximations.
+**No unlabeled fabrication.** Demo content is the default: every material is filled from the `## Demo` block with an invented, niche-specific case, and every generated page carries the visible localized demo label (English “Demo · fictional content”, Portuguese “Demonstração · conteúdo fictício”, Spanish “Demostración · contenido ficticio”) with `data-demo-label="demo"` and `data-content="demo"`. Never present fiction as fact: no real client, person, award or trademark, and no number presented as real proof. With `Conteúdo | real`, the v0.3 contract applies: user-supplied facts enter, if a needed fact is missing ask once, every missing fact becomes `[placeholder — what is needed]`, the demo label is absent (`data-content="real"`) and every gap is listed in the delivery note. Derived values such as Pantone approximations must be labeled as approximations.
 </HARD-GATE>
 
 <HARD-GATE>
@@ -106,6 +106,7 @@ Create the brand folder and write `brand/DESIGN.md` from the approved route, sta
 - **YAML front matter** with the normative tokens: `colors` (the six roles; `colors.dark.*` holds only the dark overrides, and a dark-first brand puts its values at the top with `colors.light.*` holding the light overrides), `typography` for display and body, `rounded` and `spacing`.
 - **`## Overview`** with the `| Campo | Valor |` metadata table: content mode, purpose, persona, territory, archetype, attributes, language, theme, scale, unit, shadows, gradient, feedback, charts, icons, imagery, logo, tone, measure, grid, recipes and the acceptance flag. The table is prose, not YAML; record the route's choices and the format → recipe map here.
 - **`## Demo`** with a `| Campo | Valor |` table when `Conteúdo | demo` (the default): `Empresa`, `Oferta`, `Pessoa 1/2`, `Métrica 1/2/3/4`, `Depoimento`, `Autor`, `Contato`, `Legal`, `Imagem 1/2` and `Case`. Write a plausible case for the niche and refine the generator's defaults; the contact uses `example.com`, the legal line uses `00.000.000/0001-00`, and nothing may be a real client, person, award or trademark. With `Conteúdo | real`, omit the section: supplied facts enter and every gap stays `[placeholder]`.
+- **A DESIGN.md without the `Conteúdo` row** (for example a returning v0.3 file) still defaults to demo, so `build_theme.py` and `new_page.py` print the actionable line `no Conteúdo row; assuming demo; set | Conteúdo | real | to keep placeholders`. Ask the user before accepting that default on an existing brand.
 - **Canonical sections** (Colors, Typography, Layout, Elevation & Depth, Shapes, Motion & Micro-interaction, Voice & Content Strategy, Components, Do's and Don'ts) and the brand extensions (Iconography, Imagery, Logo, Recipes). Write real prose, not only placeholders.
 
 Then compile it:
@@ -181,7 +182,7 @@ Use `--force` for a full regeneration only when the user explicitly asks to repl
 
 Each generator output is a **starter page**, not a mold: keep, cut, merge or add sections until the argument is right, guided by the recipe and `composition.direction`. Compose from `references/components.md`, `references/sections.md` and `references/grid.md`; use `references/formats.md` for each format's job and `references/voice.md` for tone. Copy inherits the manual's voice but is never pasted unchanged across formats.
 
-The manual, the brand-kit and every format take their demo copy from the `## Demo` block. In demo mode (the default) the generator fills every material, the page carries `data-content="demo"` and the visible **“Demonstração · conteúdo fictício”** note, images are the inline SVG or themed `placehold.co` demo asset, and no `[placeholder]` remains. In `Conteúdo | real`, missing numbers, dates, names, claims and quotes stay `[placeholder]`, the demo note is absent, and every gap is listed in the delivery note.
+The manual, the brand-kit and every format take their demo copy from the `## Demo` block. In demo mode (the default) the generator fills every material, the page carries `data-content="demo"`, the stable `data-demo-label="demo"` marker and the visible demo note in the brand language (images are the inline SVG or themed `placehold.co` demo asset, captioned in the same language), and no `[placeholder]` remains. In `Conteúdo | real`, missing numbers, dates, names, claims and quotes stay `[placeholder]`, the demo note is absent, and every gap is listed in the delivery note.
 
 ### Phase 5: Validate and deliver
 
@@ -191,7 +192,7 @@ Run the checker on every generated HTML file:
 python3 <skill>/scripts/check_page.py <file> [<file> ...] [--strict] [--brand brand/DESIGN.md]
 ```
 
-Fix every **ERROR**. Fix **WARN** unless there is a written reason not to; the consistency warnings (raw control height, icon without a size class) are usually real. The content rule follows the mode the page declares: a demo page (`data-content="demo"`) must carry the visible `[data-demo-note]` label and must not contain `[placeholder`; a real page (`data-content="real"`) must not carry the demo note and may keep placeholders. Then lint the state:
+Fix every **ERROR**. Fix **WARN** unless there is a written reason not to; the consistency warnings (raw control height, icon without a size class) are usually real. The content rule follows the mode the page declares: a demo page (`data-content="demo"`) must carry the stable `[data-demo-label="demo"]` marker (also `[data-demo-note]`) with non-empty text in the brand language and must not contain `[placeholder`; a real page (`data-content="real"`) must not carry the demo note and may keep placeholders. A page without `data-content` gets a WARN (ERROR under `--strict`), and `--brand` rejects a page whose declared mode disagrees with the brand `Conteúdo`. Then lint the state:
 
 ```bash
 npx -y @google/design.md@0.4.0 lint brand/DESIGN.md
@@ -273,7 +274,7 @@ Before delivering, confirm:
 - [ ] `brand/DESIGN.md` parses, its metadata table is complete, and `Aceite` is `true` only after the explicit ok.
 - [ ] `npx -y @google/design.md@0.4.0 lint brand/DESIGN.md` reports 0 errors; warnings are triaged and the tolerated ones are named in the note.
 - [ ] `check_page.py` reports zero ERROR on every generated HTML file.
-- [ ] Demo materials (the default) carry `data-content="demo"`, the visible “Demonstração · conteúdo fictício” label and no `[placeholder]`; real materials carry `data-content="real"`, no demo label, and every missing fact stays `[placeholder]` in the note.
+- [ ] Demo materials (the default) carry `data-content="demo"`, the stable `data-demo-label="demo"` marker, the visible demo label in the brand language, and no `[placeholder]`; real materials carry `data-content="real"`, no demo label, and every missing fact stays `[placeholder]` in the note.
 - [ ] One `<main>`, one `h1`, heading order intact, accessible names on controls, tables with `caption` and scoped `th`.
 - [ ] Only semantic tokens: no bare hex, no palette utilities, no product flavor.
 - [ ] Contrast meets WCAG 2.2 AA in light and dark, including feedback and chart tokens; the logo is legible at 16px.

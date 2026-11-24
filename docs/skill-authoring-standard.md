@@ -31,8 +31,9 @@ Each skill should include:
 
 Every skill must define:
 
-1. No fabrication policy
-- Do not invent facts, metrics, dates, or user data
+1. No unlabeled fabrication policy
+- Do not present invented facts, metrics, dates or user data as real
+- Label fictional demo content visibly and in the user's language; "demo" is not a license to present fiction as fact
 - Provide a deterministic way to process large or sensitive data (e.g., using a local script before LLM analysis) to prevent hallucination.
 
 2. Missing data fallback
@@ -75,7 +76,7 @@ Before publishing changes:
 - Phases and transitions are explicit
 
 3. Anti-hallucination
-- No-fabrication and fallback rules exist
+- No-unlabeled-fabrication and fallback rules exist
 
 4. Output quality
 - Output contract and validation checks exist

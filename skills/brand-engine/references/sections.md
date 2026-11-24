@@ -35,7 +35,8 @@ a quote with name and role; or a compact logo row. One proof type per section.
 **Classes/tokens:** `dl` grid with `border-t-2 border-primary`, `tabular-nums`,
 `text-fg-muted`, `text-fg-subtle` for the base.
 **Copy job:** evidence, not adjectives. “X, compared with Y, in period Z.” In
-demo mode the number comes from `## Demo` as declared fiction; in real mode an
+demo mode the number is declared fiction from `## Demo`, carries the visible
+localized demo label and is never presented as verified proof; in real mode an
 unverified number stays `[placeholder]`.
 
 ## Features
@@ -59,7 +60,8 @@ included items and one action; a comparison table when the list is long.
 `border-primary` or `bg-band text-on-band`, `text-3xl tabular-nums`,
 `bg-primary text-on-primary`.
 **Copy job:** the real price, what is included, what is not, and the billing
-period. No invented discount, urgency or “most popular” without evidence.
+period. No invented discount, urgency or “most popular” without evidence; in
+demo mode the price is labeled fiction, never a real offer.
 
 ## Menu
 
@@ -238,5 +240,5 @@ error summary; primary and secondary actions at the end.
 **Classes/tokens:** `space-y-3`, `border-line-input bg-surface`, `h-6`,
 `text-danger` for errors, `bg-primary text-on-primary`, `bg-surface` secondary.
 **Copy job:** the label names the field; the help says the expected format; the
-error says how to fix it; the submit says what happens next. Never invent a
-required field or a promise of response.
+error says how to fix it; the submit says what happens next. Do not invent a
+required field or a promise of response; a demo form is labeled fiction.

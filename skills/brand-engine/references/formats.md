@@ -99,10 +99,12 @@ Read `voice.md` before drafting. The rules that apply to every format:
   interruption for `social`, the task for `app`.
 - **No unlabeled fabrication.** In demo mode (the default) every material is
   filled from the `## Demo` block: names, offer, metrics, quote, contact, legal
-  data and image subjects are fiction, the page carries `data-content="demo"`
-  and the visible “Demonstração · conteúdo fictício” note, and no
-  `[placeholder]` remains. In `Conteúdo | real`, numbers, dates, names, clients,
-  awards, addresses, hours, prices and testimonials the user did not supply stay
+  data and image subjects are fiction, the page carries `data-content="demo"`,
+  the stable `data-demo-label="demo"` marker and the visible demo note in the
+  brand language (pt-BR “Demonstração · conteúdo fictício”, en “Demo · fictional
+  content”, es “Demostración · contenido ficticio”), and no `[placeholder]`
+  remains. In `Conteúdo | real`, numbers, dates, names, clients, awards,
+  addresses, hours, prices and testimonials the user did not supply stay
   `[placeholder — what is needed]`, the demo note is absent, and every gap
   appears in the delivery note (**Nota**). Never dress fiction as a real client,
   person, award or trademark.
@@ -263,10 +265,11 @@ semantic tokens, compose from the section catalog and run the checker.
       composed for this argument.
 - [ ] Composition direction, measure and grid guided the layout.
 - [ ] Copy is not duplicated across formats; the angle changes with the job.
-- [ ] In demo mode the page carries `data-content="demo"` and the visible demo
-      note, has no `[placeholder]`, and every demo number keeps a base and
-      period. In real mode it carries `data-content="real"`, no demo note, and
-      every missing number keeps a base/date `[placeholder]`.
+- [ ] In demo mode the page carries `data-content="demo"`, `data-demo-label="demo"`
+      and the visible localized demo note, has no `[placeholder]`, and every
+      demo number keeps a base and period. In real mode it carries
+      `data-content="real"`, no demo note, and every missing number keeps a
+      base/date `[placeholder]`.
 - [ ] Every real-mode placeholder is listed in the delivery **Nota**; demo
       content is listed as fiction with “substitua antes de publicar”.
 - [ ] `check_page.py` reports zero ERROR on the file.

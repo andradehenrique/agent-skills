@@ -83,10 +83,13 @@ Demo images are fiction tied to the niche, never a real client's asset.
 
 - **Demo (default):** `abstract` and `illustration` render a small **inline SVG**
   in the brand's tokens (canvas, primary, accent, ink) with `role="img"`, a
-  `<title>`, an `aria-label` and the caption “Ilustração de demonstração”.
+  `<title>`, an `aria-label` and the localized caption (“Ilustração de
+  demonstração”, “Demo illustration”, “Ilustración de demostración”).
   `photo` renders a themed `placehold.co` with the demo subject from `## Demo`
-  (Imagem 1/2), the usual light/dark swap and the caption “Imagem de
-  demonstração”. No base64, no photo file, no external SVG, no stock photo.
+  (Imagem 1/2), the usual light/dark swap and the localized caption (“Imagem de
+  demonstração”, “Demo image”, “Imagen de demostración”). Alt text carries the
+  same demo suffix from `demo.demo_labels(brand)`. No base64, no photo file, no
+  external SVG, no stock photo.
 - **Real:** use the asset the user supplied; while it is missing, keep the
   `placehold.co` placeholder with the intended subject and no demo caption. The
   alt describes the intention and the gap is listed in the delivery note.

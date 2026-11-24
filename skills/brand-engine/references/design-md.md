@@ -190,8 +190,9 @@ from `name`, `purpose`, `persona`, `territory`, `attributes` and the niche, with
 a generic fallback), `demo.DEMO_FIELDS` (the exact keys above, in write order)
 and `demo.merge_demo(brand, rows)` (defaults completed by the table overrides).
 The parser returns a complete block in `brand["demo"]`; row values win, blank
-rows fall back to the default, and an overridden `Empresa` re-derives
-`Contato`, `Legal`, `Autor` and `Case` when those rows are still the default, so
+rows fall back to the default, and an overridden `Empresa` re-derives `Contato`,
+`Legal` and `Case` when those rows are still the default. `Empresa` or an
+overridden `Pessoa 1` re-derives `Autor` from the final company and person, so
 one fictional company never carries another company's contact, attribution or
 case.
 
@@ -207,12 +208,21 @@ Rules for the block:
 - Use the `## Demo` values and keep the label on every artifact; in real mode use
   `[placeholder]` and invent no facts.
 
-Rendering follows the mode: demo pages get `data-content="demo"`, the visible
-“Demonstração · conteúdo fictício” note and no `[placeholder]`; real pages get
-`data-content="real"`, no demo note and keep placeholders. Demo images are an
-inline SVG in brand tokens for `abstract`/`illustration` and a themed
-`placehold.co` for `photo`, always with a demonstration caption and never a
-base64 photo.
+Rendering follows the mode: demo pages get `data-content="demo"`, the stable
+`data-demo-label="demo"` marker, the visible demo note in the brand language
+(pt-BR “Demonstração · conteúdo fictício”, en “Demo · fictional content”, es
+“Demostración · contenido ficticio”) and no `[placeholder]`; real pages get
+`data-content="real"`, no demo note and keep placeholders. The note, image
+captions and alt text use `demo.demo_labels(brand)`, so a translated brand stays
+translated. Demo images are an inline SVG in brand tokens for
+`abstract`/`illustration` and a themed `placehold.co` for `photo`, always with a
+demonstration caption and never a base64 photo.
+
+A DESIGN.md with no `Conteúdo` row still defaults to demo; `build_theme.py` and
+`new_page.py` print `no Conteúdo row; assuming demo; set | Conteúdo | real | to
+keep placeholders` so an older v0.3 file is not silently turned into fiction.
+A page with no `data-content` gets a checker WARN (ERROR under `--strict`), and
+`--brand` rejects a mode that disagrees with the brand `Conteúdo`.
 
 ## Sections
 

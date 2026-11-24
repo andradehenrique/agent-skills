@@ -1,7 +1,7 @@
 """Contract tests for the brand-engine v0.4 references.
 
 The references are the executable documentation the skill points to: they must
-resolve from ``SKILL.md``, stay lean, and describe the v0.3 contract that
+resolve from ``SKILL.md``, stay lean, and describe the v0.4 contract that
 ``design_md.py``, ``build_theme.py`` and ``new_page.py`` actually implement.
 Run with the stdlib runner (``python3 skills/brand-engine/tests/test_references.py``).
 """

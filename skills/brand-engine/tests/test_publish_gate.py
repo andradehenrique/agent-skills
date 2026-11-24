@@ -195,7 +195,7 @@ def readme_row_matches_skill_outputs() -> str:
     skill = skill_text()
     lowered = row.lower()
 
-    # The row must mirror the shipped formats and integrations in v0.3.
+    # The row must mirror the shipped formats and integrations in v0.4.
     for term in ("brand", "manual", "landing", "deck", "report", "social"):
         assert term in lowered, f"README row must mention {term}"
     for term in ("flexible", "tailwind", "iconify", "chart.js", "placehold", "app", "brand-kit"):
@@ -251,7 +251,7 @@ def skill_authoring_checklist_passes() -> None:
     )
     assert "Do not use this skill for" in skill, "missing the Boundaries list"
 
-    # v0.3 contract: eight formats, DESIGN.md as state, the lint gate, the
+    # v0.4 contract: eight formats, DESIGN.md as state, the lint gate, the
     # online dependencies, no legacy JSON or flavor.
     for fmt in FORMATS:
         assert fmt in skill, f"SKILL.md must document the {fmt} format"

@@ -131,5 +131,56 @@ read to the end; `check_page` enforces its presence on every page.
   `/usr/bin/google-chrome`, so the browser check ran.
 - Warnings were not silenced: they are the pre-existing control-height and
   icon-size warnings plus the tolerated derived-token warnings.
-- Acceptance used scratch copies only; the committed example pages and the
-  fixtures were not edited.
+- Acceptance used scratch copies only; the committed example pages were not
+  edited. (The final-fix wave updated the `luxury` fixture for niche coherence;
+  see section 5.)
+
+## 5. Final-fix re-run (localized labels, missing `Conteúdo`, KPI cells)
+
+Re-ran the demo/real generation on Omnia and rebs from scratch
+(`/tmp/opencode/be-final-fix/`) after the final fix wave.
+
+- **Localized demo labels.** `demo.demo_labels(brand)` now ships pt-BR, en and
+  es notes and image captions. An English Omnia `DESIGN.md` (`| Idioma | en |`)
+  generated `onepage.html` with `Demo · fictional content`,
+  `data-demo-label="demo"` and English image captions; `check_page.py --brand`
+  reported 0 ERROR. The checker accepts the full notes and their `·` fragments
+  accent-insensitively, so Portuguese is no longer the only valid text.
+- **Missing `Conteúdo` row.** A copy of the real Omnia `DESIGN.md` with the
+  `| Conteúdo | real |` row removed still generated demo content (the intended
+  default), and both CLIs printed the actionable line:
+  "no `Conteúdo` row; assuming demo; set `| Conteúdo | real |` to keep
+  placeholders".
+  The generated page declared `data-content="demo"`. This is the returning v0.3
+  case: demo remains the default, but the transition is no longer silent.
+- **Checker content mode.** A page without `data-content` now produces WARN
+  `no data-content; content rules not enforced; add demo|real` (ERROR under
+  `--strict`); `--brand` produces ERROR when the declared mode disagrees with
+  the brand `Conteúdo`.
+- **Single-cell metrics.** A one-cell metric (for example `99,9% de
+  disponibilidade no trimestre`) now gets localized neutral base/period
+  fallbacks, so onepage, report and app render no empty `<dt>`, `<p>` or
+  `<td>`. `Métrica 4` is also in the report data table.
+- **Real-mode KPI parity.** Metric 2 keeps `[00%]`, and the onepage labels keep
+  `[placeholder — rótulo]`; report/app keep `[placeholder — indicador]` and
+  `[placeholder — base e período]`. The brand-kit two-cell KPI keeps the same
+  per-metric value placeholders as the other formats, a deliberate small drift
+  from the old per-position `[00%]`/`[00]` pair.
+- **Footer.** The demo footer uses `Cidade de demonstração` instead of a real
+  city, and the app utility footer no longer repeats “Demonstração” next to the
+  demo note.
+- **Footer and fixture coherence.** `luxury.design.md` now uses a
+  fashion/perfume-consistent case (the fashion variant with neutral atelier
+  subjects), and `forno-e-brasa.design.md` stays food-consistent.
+
+Re-run assertions (all passed):
+
+| Check | Result |
+|---|---|
+| Demo Omnia/rebs: `check_page.py --brand` across onepage/report/app/manual/brand-kit | 0 ERROR per page |
+| Real Omnia/rebs: `check_page.py --brand` across onepage/report | 0 ERROR per page |
+| Demo `[placeholder` count | 0 in all generated pages |
+| Real placeholders | 57 across each brand's onepage + report (unchanged contract) |
+| `design.md lint` (demo and real, both brands) | 0 errors (108/110 tolerated warnings) |
+| English localized-label page, `--brand` | 0 ERROR |
+| Missing `Conteúdo` CLI run | warning printed; `data-content="demo"` |
