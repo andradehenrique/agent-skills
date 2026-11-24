@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="{{LANGUAGE}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Componentes · {{BRAND_NAME}}</title>
+<!-- Standalone sheet: theme.css, tailwind-theme.css and the component CSS are
+     inlined below. Never link ../theme.css from this file. -->
+<style>
+/* theme.css — generated tokens */
+{{THEME_CSS}}
+</style>
+<style>
+/* Component primitives (the same CSS every generated page carries) */
+{{COMPONENT_CSS}}
+</style>
+<style type="text/tailwindcss">
+/* tailwind-theme.css — semantic utilities for the live proof */
+{{TAILWIND_THEME}}
+</style>
+<!-- Versions mirror new_page.py (TAILWIND_VERSION/ICONIFY_VERSION). -->
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.3"></script>
+<script src="https://cdn.jsdelivr.net/npm/iconify-icon@3.0.0/dist/iconify-icon.min.js"></script>
+</head>
+<body>
+<header class="be-section">
+  <div class="be-container be-stack-compact">
+    <p class="text-xs font-semibold uppercase tracking-widest text-fg-subtle">brand · components/controls.html</p>
+    <h1 class="text-4xl">Componentes — {{BRAND_NAME}}</h1>
+    <p class="be-prose text-fg-muted">A folha canônica das primitivas. Cada bloco traz um marcador
+      <code class="text-link">&lt;!-- COMPONENT: nome --&gt;</code> e um <code class="text-link">id</code>
+      estável, para o <code class="text-link">DESIGN.md</code> apontar
+      (<code class="text-link">@components/controls.html#button-primary</code>).
+      Tamanho vem de <code class="text-link">--b-control-*</code>,
+      <code class="text-link">--b-icon-*</code> e <code class="text-link">--b-tile-*</code>;
+      controles usam <code class="text-link">min-height</code>, nunca altura fixa.</p>
+  </div>
+</header>
+
+<main class="be-container be-section be-stack-section">
+
+  <section id="button-primary" class="be-card be-stack-compact">
+    <!-- COMPONENT: button-primary -->
+    <h2 class="text-xl">Botão primário</h2>
+    <div class="flex flex-wrap items-center gap-2">
+      <button type="button" class="be-btn be-btn--primary">Falar com a gente</button>
+      <a href="#button-primary" class="be-btn be-btn--primary">Ação como link</a>
+    </div>
+    <p class="text-sm text-fg-muted"><code class="text-link">.be-btn.be-btn--primary</code> ·
+      <code class="text-link">bg-primary</code> + <code class="text-link">text-on-primary</code>,
+      hover em <code class="text-link">--b-primary-hover</code>.</p>
+  </section>
+
+  <section id="button-secondary" class="be-card be-stack-compact">
+    <!-- COMPONENT: button-secondary -->
+    <h2 class="text-xl">Botão secundário</h2>
+    <div class="flex flex-wrap items-center gap-2">
+      <button type="button" class="be-btn be-btn--secondary">Ver detalhes</button>
+    </div>
+    <p class="text-sm text-fg-muted">Borda de controle em
+      <code class="text-link">--b-line-input</code>; hover em
+      <code class="text-link">--b-surface-muted</code>.</p>
+  </section>
+
+  <section id="button-ghost" class="be-card be-stack-compact">
+    <!-- COMPONENT: button-ghost -->
+    <h2 class="text-xl">Botão fantasma</h2>
+    <div class="flex flex-wrap items-center gap-2">
+      <button type="button" class="be-btn be-btn--ghost">Cancelar</button>
+    </div>
+    <p class="text-sm text-fg-muted">Sem preenchimento até o hover; texto em
+      <code class="text-link">--b-link</code>.</p>
+  </section>
+
+  <section id="button-danger" class="be-card be-stack-compact">
+    <!-- COMPONENT: button-danger -->
+    <h2 class="text-xl">Botão de perigo</h2>
+    <div class="flex flex-wrap items-center gap-2">
+      <button type="button" class="be-btn be-btn--danger">Excluir</button>
+    </div>
+    <p class="text-sm text-fg-muted">Contorno <code class="text-link">--b-danger-solid</code>;
+      hover preenche com <code class="text-link">--b-danger-soft</code> e
+      <code class="text-link">--b-on-danger-soft</code> (contraste garantido).</p>
+  </section>
+
+  <section id="button-sm" class="be-card be-stack-compact">
+    <!-- COMPONENT: button-sm -->
+    <h2 class="text-xl">Botão pequeno</h2>
+    <div class="flex flex-wrap items-center gap-2">
+      <button type="button" class="be-btn be-btn--primary be-btn--sm">Filtrar</button>
+      <button type="button" class="be-btn be-btn--secondary be-btn--sm">Limpar</button>
+      <button type="button" class="be-btn be-btn--primary be-btn--icon" aria-label="Adicionar item">
+        <iconify-icon icon="{{ICON_SAMPLE}}" class="be-icon--20" aria-hidden="true"></iconify-icon>
+      </button>
+    </div>
+    <p class="text-sm text-fg-muted"><code class="text-link">.be-btn--sm</code> usa
+      <code class="text-link">--b-control-sm</code>; <code class="text-link">.be-btn--icon</code>
+      mantém 44px de alvo no toque.</p>
+  </section>
+
+  <section id="input-default" class="be-card be-stack-compact">
+    <!-- COMPONENT: input-default -->
+    <h2 class="text-xl">Campo de texto</h2>
+    <form class="be-stack-compact">
+      <div class="be-stack-tight">
+        <label for="controls-nome" class="text-sm font-medium">Nome</label>
+        <input id="controls-nome" name="nome" type="text" class="be-input"
+               aria-describedby="controls-nome-ajuda" placeholder="Como devemos chamar você?">
+        <p id="controls-nome-ajuda" class="text-xs text-fg-subtle">Ajuda curta, sempre visível.</p>
+      </div>
+    </form>
+    <p class="text-sm text-fg-muted"><code class="text-link">.be-input</code> ·
+      <code class="text-link">min-height: var(--b-control-lg)</code> (48px),
+      borda <code class="text-link">--b-line-input</code>.</p>
+  </section>
+
+  <section id="select-default" class="be-card be-stack-compact">
+    <!-- COMPONENT: select-default -->
+    <h2 class="text-xl">Seleção</h2>
+    <div class="be-stack-tight">
+      <label for="controls-tamanho" class="text-sm font-medium">Tamanho</label>
+      <select id="controls-tamanho" name="tamanho" class="be-select">
+        <option>Pequeno</option>
+        <option>Médio</option>
+        <option>Grande</option>
+      </select>
+    </div>
+    <p class="text-sm text-fg-muted"><code class="text-link">.be-select</code> mantém o
+      controle nativo; a altura mínima vem do token.</p>
+  </section>
+
+  <section id="textarea-default" class="be-card be-stack-compact">
+    <!-- COMPONENT: textarea-default -->
+    <h2 class="text-xl">Área de texto</h2>
+    <div class="be-stack-tight">
+      <label for="controls-mensagem" class="text-sm font-medium">Mensagem</label>
+      <textarea id="controls-mensagem" name="mensagem" class="be-textarea" rows="3"></textarea>
+    </div>
+    <p class="text-sm text-fg-muted"><code class="text-link">.be-textarea</code> · cresce na
+      vertical, nunca na horizontal.</p>
+  </section>
+
+  <section id="chip" class="be-card be-stack-compact">
+    <!-- COMPONENT: chip -->
+    <h2 class="text-xl">Chip</h2>
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="be-chip">Categoria</span>
+      <span class="be-chip">Filtro ativo</span>
+      <button type="button" class="be-chip" aria-label="Remover filtro ativo">
+        Filtro ativo
+        <iconify-icon icon="{{ICON_SAMPLE}}" class="be-icon--16" aria-hidden="true"></iconify-icon>
+      </button>
+    </div>
+    <p class="text-sm text-fg-muted"><code class="text-link">.be-chip</code> ·
+      <code class="text-link">min-height: var(--b-control-sm)</code>, borda
+      <code class="text-link">--b-line</code>.</p>
+  </section>
+
+  <section id="badge" class="be-card be-stack-compact">
+    <!-- COMPONENT: badge -->
+    <h2 class="text-xl">Selo de estado</h2>
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="be-badge">Novo</span>
+      <span class="be-badge bg-success-soft text-on-success-soft">Concluído</span>
+      <span class="be-badge bg-danger-soft text-on-danger-soft">Falhou</span>
+    </div>
+    <p class="text-sm text-fg-muted"><code class="text-link">.be-badge</code> nasce em
+      <code class="text-link">primary-soft</code>; estados usam
+      <code class="text-link">*-soft</code> + <code class="text-link">on-*-soft</code>.
+      A frase carrega o sentido, a cor reforça.</p>
+  </section>
+
+  <section id="icon-16" class="be-card be-stack-compact">
+    <!-- COMPONENT: icon-16 -->
+    <h2 class="text-xl">Ícone 16</h2>
+    <p class="flex items-center gap-2 text-sm">
+      <iconify-icon icon="{{ICON_SAMPLE}}" class="be-icon--16" aria-hidden="true"></iconify-icon>
+      Texto de apoio com ícone pequeno.
+    </p>
+    <p class="text-sm text-fg-muted"><code class="text-link">.be-icon--16</code> ·
+      <code class="text-link">--b-icon-16</code>; mínimo para acompanhar texto.</p>
+  </section>
+
+  <section id="icon-20" class="be-card be-stack-compact">
+    <!-- COMPONENT: icon-20 -->
+    <h2 class="text-xl">Ícone 20</h2>
+    <p class="flex items-center gap-2 text-sm">
+      <iconify-icon icon="{{ICON_SAMPLE}}" class="be-icon--20" aria-hidden="true"></iconify-icon>
+      Tamanho padrão de interface.
+    </p>
+    <p class="text-sm text-fg-muted"><code class="text-link">.be-icon--20</code> ·
+      <code class="text-link">--b-icon-20</code>.</p>
+  </section>
+
+  <section id="icon-24" class="be-card be-stack-compact">
+    <!-- COMPONENT: icon-24 -->
+    <h2 class="text-xl">Ícone 24</h2>
+    <p class="flex items-center gap-2 text-sm">
+      <iconify-icon icon="{{ICON_SAMPLE}}" class="be-icon--24" aria-hidden="true"></iconify-icon>
+      Ênfase em um bloco.
+    </p>
+    <p class="text-sm text-fg-muted"><code class="text-link">.be-icon--24</code> ·
+      <code class="text-link">--b-icon-24</code>.</p>
+  </section>
+
+  <section id="icon-32" class="be-card be-stack-compact">
+    <!-- COMPONENT: icon-32 -->
+    <h2 class="text-xl">Ícone 32</h2>
+    <p class="flex items-center gap-2 text-sm">
+      <iconify-icon icon="{{ICON_SAMPLE}}" class="be-icon--32" aria-hidden="true"></iconify-icon>
+      Estado vazio ou destaque.
+    </p>
+    <p class="text-sm text-fg-muted"><code class="text-link">.be-icon--32</code> ·
+      <code class="text-link">--b-icon-32</code>.</p>
+  </section>
+
+  <section id="tile-32" class="be-card be-stack-compact">
+    <!-- COMPONENT: tile-32 -->
+    <h2 class="text-xl">Tile 32</h2>
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="be-tile be-tile--32">
+        <iconify-icon icon="{{ICON_SAMPLE}}" aria-hidden="true"></iconify-icon>
+      </span>
+      <span class="text-sm text-fg-muted">O tile define o tamanho; o glifo herda.</span>
+    </div>
+    <p class="text-sm text-fg-muted"><code class="text-link">.be-tile--32</code> ·
+      <code class="text-link">--b-tile-32</code> + glifo 20.</p>
+  </section>
+
+  <section id="tile-36" class="be-card be-stack-compact">
+    <!-- COMPONENT: tile-36 -->
+    <h2 class="text-xl">Tile 36</h2>
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="be-tile be-tile--36">
+        <iconify-icon icon="{{ICON_SAMPLE}}" aria-hidden="true"></iconify-icon>
+      </span>
+      <span class="text-sm text-fg-muted">Densidade média.</span>
+    </div>
+    <p class="text-sm text-fg-muted"><code class="text-link">.be-tile--36</code> ·
+      <code class="text-link">--b-tile-36</code>.</p>
+  </section>
+
+  <section id="tile-40" class="be-card be-stack-compact">
+    <!-- COMPONENT: tile-40 -->
+    <h2 class="text-xl">Tile 40</h2>
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="be-tile be-tile--40">
+        <iconify-icon icon="{{ICON_SAMPLE}}" aria-hidden="true"></iconify-icon>
+      </span>
+      <span class="text-sm text-fg-muted">Alvo confortável em listas.</span>
+    </div>
+    <p class="text-sm text-fg-muted"><code class="text-link">.be-tile--40</code> ·
+      <code class="text-link">--b-tile-40</code> + glifo 24.</p>
+  </section>
+
+  <section id="tile-48" class="be-card be-stack-compact">
+    <!-- COMPONENT: tile-48 -->
+    <h2 class="text-xl">Tile 48</h2>
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="be-tile be-tile--48">
+        <iconify-icon icon="{{ICON_SAMPLE}}" aria-hidden="true"></iconify-icon>
+      </span>
+      <span class="text-sm text-fg-muted">Cabeçalho de estado vazio.</span>
+    </div>
+    <p class="text-sm text-fg-muted"><code class="text-link">.be-tile--48</code> ·
+      <code class="text-link">--b-tile-48</code>.</p>
+  </section>
+
+  <section class="be-card be-stack-block">
+    <h2 class="text-xl">Stacks</h2>
+    <div id="stack-tight">
+      <!-- COMPONENT: stack-tight -->
+      <p class="text-xs font-semibold uppercase tracking-widest text-fg-subtle">.be-stack-tight</p>
+      <div class="be-stack-tight text-sm text-fg-muted">
+        <p>Rótulo e valor no mesmo bloco.</p>
+        <p>Sem margem entre pares.</p>
+      </div>
+    </div>
+    <div id="stack-compact">
+      <!-- COMPONENT: stack-compact -->
+      <p class="text-xs font-semibold uppercase tracking-widest text-fg-subtle">.be-stack-compact</p>
+      <div class="be-stack-compact text-sm text-fg-muted">
+        <p>Linhas de um cartão.</p>
+        <p>O ritmo vive no pai.</p>
+      </div>
+    </div>
+    <div id="stack-block">
+      <!-- COMPONENT: stack-block -->
+      <p class="text-xs font-semibold uppercase tracking-widest text-fg-subtle">.be-stack-block</p>
+      <div class="be-stack-block text-sm text-fg-muted">
+        <p>Título e corpo.</p>
+        <p>Grupos dentro de uma seção.</p>
+      </div>
+    </div>
+    <div id="stack-section">
+      <!-- COMPONENT: stack-section -->
+      <p class="text-xs font-semibold uppercase tracking-widest text-fg-subtle">.be-stack-section</p>
+      <div class="be-stack-section text-sm text-fg-muted">
+        <p>Seções irmãs.</p>
+        <p>Margin-top nunca é espaçamento de par.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="card" class="be-stack-compact">
+    <!-- COMPONENT: card -->
+    <h2 class="text-xl">Card</h2>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <article class="be-card be-stack-compact">
+        <h3 class="text-lg">Título do item</h3>
+        <p class="text-sm text-fg-muted">Duas linhas de sustentação; sem sombra e borda ao mesmo tempo.</p>
+        <p class="text-xs text-fg-subtle">--b-surface · --b-line · --b-radius-md</p>
+      </article>
+      <article class="be-card be-stack-compact">
+        <h3 class="text-lg">Outro item comparável</h3>
+        <p class="text-sm text-fg-muted">Mesmo nível de título no grid; o cartão é grupo, não alvo.</p>
+        <p class="text-xs text-fg-subtle">--b-space-3 de padding</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="be-card be-stack-compact" data-theme="dark"
+           style="background: var(--b-canvas); color: var(--b-fg)">
+    <h2 class="text-xl">Modo escuro</h2>
+    <p class="text-sm text-fg-muted">As mesmas primitivas, com os tokens de
+      <code class="text-link">[data-theme="dark"]</code>; nenhum markup duplicado.</p>
+    <div class="flex flex-wrap items-center gap-2">
+      <button type="button" class="be-btn be-btn--primary">Ação primária</button>
+      <button type="button" class="be-btn be-btn--secondary">Secundária</button>
+      <span class="be-tile be-tile--40">
+        <iconify-icon icon="{{ICON_SAMPLE}}" aria-hidden="true"></iconify-icon>
+      </span>
+    </div>
+    <div class="be-stack-tight">
+      <label for="controls-dark" class="text-sm font-medium">Campo no escuro</label>
+      <input id="controls-dark" name="escuro" type="text" class="be-input">
+    </div>
+  </section>
+
+</main>
+</body>
+</html>

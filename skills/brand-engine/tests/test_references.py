@@ -22,6 +22,7 @@ APPLICATION_REFERENCES = (
     "integrations",
 )
 COMPONENT_PATTERNS = (
+    "primitives",
     "actions",
     "badges",
     "cards",
@@ -366,8 +367,9 @@ def test_components_has_required_patterns() -> None:
     lowered = text.lower()
 
     headings = re.findall(r"(?m)^## (.+)$", text)
-    assert len(headings) == len(COMPONENT_PATTERNS), (
-        "components.md must document exactly 21 patterns; "
+    expected = len(COMPONENT_PATTERNS)
+    assert len(headings) == expected, (
+        f"components.md must document exactly {expected} patterns; "
         f"found {len(headings)}: {headings}"
     )
     for pattern in COMPONENT_PATTERNS:
@@ -390,6 +392,52 @@ def test_components_has_required_patterns() -> None:
     assert "dark" in lowered, "every component must be documented in light and dark"
     assert "aria" in lowered, "components.md must document accessible names/roles"
     assert "wcag" in lowered, "components.md must reference WCAG 2.2 AA"
+
+
+def test_components_document_the_primitives() -> None:
+    text = read_ref("components")
+    lowered = text.lower()
+
+    for primitive in (
+        "`.be-btn`",
+        "`.be-btn--primary`",
+        "`.be-btn--secondary`",
+        "`.be-btn--ghost`",
+        "`.be-btn--danger`",
+        "`.be-btn--sm`",
+        "`.be-input`",
+        "`.be-select`",
+        "`.be-textarea`",
+        "`.be-chip`",
+        "`.be-badge`",
+        "`.be-icon`",
+        "`.be-tile`",
+        "`.be-stack-compact`",
+        "`.be-card`",
+    ):
+        assert primitive in text, f"components.md must document the {primitive} primitive"
+
+    for token in (
+        "--b-control-sm",
+        "--b-control-md",
+        "--b-control-lg",
+        "--b-icon-16",
+        "--b-icon-32",
+        "--b-tile-32",
+        "--b-tile-48",
+        "--b-stack-tight",
+    ):
+        assert token in text, f"components.md must document the {token} token"
+
+    assert "components/controls.html" in text, (
+        "components.md must point at the generated component sheet"
+    )
+    assert "<!-- COMPONENT:" in text, (
+        "components.md must document the sheet's COMPONENT markers"
+    )
+    for rule in ("min-height", "60–68ch", "min-width: 0", "nowrap"):
+        assert rule in text, f"components.md must state the {rule!r} rule"
+    assert "optical" in lowered, "components.md must ban optical padding"
 
 
 def test_components_use_icons_charts_placehold() -> None:
@@ -438,6 +486,10 @@ def test_design_principles_has_composition_directions() -> None:
     assert "unsplash" in lowered and "undraw" in lowered, (
         "design-principles.md must rule out Unsplash and unDraw"
     )
+
+    for rule in ("min-height", "optical", "60–68ch", "min-width: 0", "nowrap"):
+        assert rule in text, f"design-principles.md must state the {rule!r} rule"
+    assert "stack" in lowered, "design-principles.md must state the pair-stack rule"
 
 
 def test_sections_catalog_has_required_sections() -> None:

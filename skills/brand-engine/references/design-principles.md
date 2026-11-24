@@ -20,6 +20,25 @@ fixed by the brand (`4` or `8`), so every step is a multiple of `--b-unit`;
 never use arbitrary pixels. On mobile, vertical rhythm matters more than
 horizontal decoration. Empty space is not wasted space.
 
+Pairs get their rhythm from the parent (`be-stack-tight/compact/block/section`),
+never from `margin-top` on the second element. Alignment is flex/grid: `center`
+for an icon next to its label, `baseline` for text and numbers. Never nudge an
+element with optical padding of 1–4px; if it looks off, fix the box, not the
+number.
+
+## Components and controls
+
+Use the primitives (`be-btn`, `be-input`, `be-chip`, `be-icon`, `be-tile`,
+`be-card`) instead of hand-sized markup. Controls use `min-height`, never a
+fixed `height`: buttons 40, inputs 48, icon-only 44 on phones, so content and
+the touch target can grow. Icons scale 16 (minimum), 20 (default), 24
+(emphasis) and 32 (empty state); a tile is 32/36/40/48 and owns the glyph size.
+Prose keeps a 60–68ch measure; never use `max-width` to force a headline break.
+Flex/grid children that hold text get `min-width: 0`; `nowrap` belongs to
+counters and short values only, never to a sentence. Tables scroll inside their
+card, so the page never scrolls horizontally; a dialog scrolls its body between
+a fixed header and footer.
+
 ## Surfaces
 
 `canvas` is the page; `surface` is a card or panel; `surface-muted` separates a
@@ -120,11 +139,14 @@ opacity or a filter; choose the token that already guarantees it.
 
 ## Icons
 
-One family, one style, one stroke weight. Size follows the text (`text-base`,
-`text-lg`) or the configured icon size; icons inherit `currentColor`, so they
-switch with the theme. Icons support labels; they rarely replace them. Use the
-semantic names from `assets/icons.json` when the meaning exists, and the brand's
-family from `design.icons.family` for everything else.
+One family, one style, one stroke weight. Size follows the token scale
+(`--b-icon-16/20/24/32`, via `be-icon--16/20/24/32`), not an ad-hoc `text-*`
+guess: 16 is the minimum, 20 the default, 24 for emphasis, 32 for an empty
+state. A glyph inside a `be-tile--32/36/40/48` inherits the tile's size. Icons
+inherit `currentColor`, so they switch with the theme. Icons support labels;
+they rarely replace them. Use the semantic names from `assets/icons.json` when
+the meaning exists, and the brand's family from `design.icons.family` for
+everything else.
 
 ## Images
 

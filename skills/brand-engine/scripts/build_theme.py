@@ -161,9 +161,13 @@ DEFAULT_RECIPE = "launch"
 
 THEME_FILE = "theme.css"
 TAILWIND_FILE = "tailwind-theme.css"
+COMPONENTS_DIR = "components"
+COMPONENT_SHEET_FILE = "controls.html"
 
 ASSETS_DIR = Path(__file__).resolve().parent.parent / "assets"
 TEMPLATE_FILE = ASSETS_DIR / "theme-template.css"
+BASE_FILE = ASSETS_DIR / "base.html"
+COMPONENT_SHEET_TEMPLATE = ASSETS_DIR / "component-sheet.html"
 
 # Twelve steps: xs..8xl. 4xl/5xl cover hero and deck headlines. The size is
 # ``base * ratio**exponent``; leading shrinks as the size grows (floor 1.05).
@@ -1532,6 +1536,25 @@ def _common_declarations(model: _Model, recipe: str | None = None) -> list[str]:
     return lines
 
 
+def _static_component_css() -> str:
+    """The component CSS every generated page carries, read from ``base.html``.
+
+    The sheet needs the same primitive/layout CSS as a page; keeping one source
+    (the ``<style>`` blocks of ``base.html`` that hold no ``{{...}}``
+    placeholder) means the sheet can never drift from the pages.
+    """
+
+    markup = BASE_FILE.read_text(encoding="utf-8")
+    blocks = [
+        match.group(1).strip()
+        for match in re.finditer(r"<style\b[^>]*>(.*?)</style>", markup, re.S | re.I)
+        if "{{" not in match.group(1)
+    ]
+    if not blocks:
+        raise BrandError(f"base.html has no static component CSS: {BASE_FILE}")
+    return "\n".join(blocks)
+
+
 def _theme_css(model: _Model, recipe: str | None = None) -> str:
     header = "\n".join(
         (
@@ -1775,16 +1798,79 @@ def missing_brand_behavior() -> str:
     return "ask-for-path-or-discovery"
 
 
+# One stable example glyph per supported family: the sheet proves the icon
+# scale without inventing semantic names.
+COMPONENT_ICON_SAMPLES: dict[str, str] = {
+    "fluent": "fluent:checkmark-circle-24-regular",
+    "lucide": "lucide:check-circle",
+    "phosphor": "ph:check-circle",
+    "tabler": "tabler:circle-check",
+}
+
+
+def _component_brand_fields(brand: dict[str, Any]) -> dict[str, str]:
+    design = brand.get("design") or {}
+    icons = design.get("icons") or {}
+    family = str(icons.get("family") or "fluent")
+    return {
+        "BRAND_NAME": str(brand.get("name") or "Brand"),
+        "LANGUAGE": str(brand.get("language") or DEFAULT_LANGUAGE),
+        "ICON_SAMPLE": COMPONENT_ICON_SAMPLES.get(
+            family, COMPONENT_ICON_SAMPLES["fluent"]
+        ),
+    }
+
+
+def write_component_sheet(
+    out_dir: str | Path,
+    brand: dict[str, Any],
+    theme_css: str,
+    tailwind_css: str,
+    force: bool = False,
+) -> Path:
+    """Write ``<out_dir>/components/controls.html`` from the sheet template.
+
+    The sheet is standalone: ``theme_css``, ``tailwind_css`` and the component
+    CSS from ``base.html`` are inlined, so it never links a local theme file.
+    It is part of the same ``--force`` contract as the two stylesheets.
+    """
+
+    out = Path(out_dir)
+    target = out / COMPONENTS_DIR / COMPONENT_SHEET_FILE
+    if target.exists() and not force:
+        raise FileExistsError(f"refusing to overwrite {target} without --force")
+
+    markup = COMPONENT_SHEET_TEMPLATE.read_text(encoding="utf-8")
+    mapping = {
+        **_component_brand_fields(brand),
+        "THEME_CSS": theme_css.strip(),
+        "TAILWIND_THEME": tailwind_css.strip(),
+        "COMPONENT_CSS": _static_component_css(),
+    }
+    for key, value in mapping.items():
+        markup = markup.replace("{{" + key + "}}", value)
+    leftover = re.findall(r"\{\{[A-Z0-9_]+\}\}", markup)
+    if leftover:
+        raise BrandError(
+            f"component sheet has unreplaced placeholders: {sorted(set(leftover))}"
+        )
+
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(markup, encoding="utf-8")
+    return target
+
+
 def build_theme(
     brand_path: str | Path, out_dir: str | Path | None = None, force: bool = False
 ) -> ThemeBuild:
-    """Build ``theme.css``/``tailwind-theme.css`` and compile the input DESIGN.md.
+    """Build the brand artifacts and compile the input DESIGN.md.
 
-    Writes both stylesheets into ``out_dir`` (default: the ``DESIGN.md`` parent,
-    so the brand system never lands in the root by accident), refusing to
-    overwrite without ``force``. Then replaces only the generated YAML front
-    matter of the input ``DESIGN.md`` via ``apply_compiled`` + ``write_design``;
-    the prose and metadata table survive.
+    Writes ``theme.css``, ``tailwind-theme.css`` and
+    ``components/controls.html`` into ``out_dir`` (default: the ``DESIGN.md``
+    parent, so the brand system never lands in the root by accident), refusing
+    to overwrite any of them without ``force``. Then replaces only the generated
+    YAML front matter of the input ``DESIGN.md`` via ``apply_compiled`` +
+    ``write_design``; the prose and metadata table survive.
     """
 
     path = Path(brand_path)
@@ -1800,7 +1886,11 @@ def build_theme(
         raise BrandError(f"{out}: --out must be a directory")
     out.mkdir(parents=True, exist_ok=True)
 
-    targets = (out / THEME_FILE, out / TAILWIND_FILE)
+    targets = (
+        out / THEME_FILE,
+        out / TAILWIND_FILE,
+        out / COMPONENTS_DIR / COMPONENT_SHEET_FILE,
+    )
     if not force:
         existing = [str(target) for target in targets if target.exists()]
         if existing:
@@ -1810,6 +1900,13 @@ def build_theme(
 
     targets[0].write_text(result.theme_css, encoding="utf-8")
     targets[1].write_text(result.tailwind_theme_css, encoding="utf-8")
+    write_component_sheet(
+        out,
+        doc.brand,
+        result.theme_css,
+        result.tailwind_theme_css,
+        force=True,
+    )
 
     try:
         updated = design_md.apply_compiled(doc, result.compiled)
@@ -1852,7 +1949,11 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     out = Path(args.out) if args.out is not None else brand_path.parent
-    print(f"wrote {out / THEME_FILE} and {out / TAILWIND_FILE}; compiled {brand_path}")
+    sheet = out / COMPONENTS_DIR / COMPONENT_SHEET_FILE
+    print(
+        f"wrote {out / THEME_FILE}, {out / TAILWIND_FILE} and {sheet}; "
+        f"compiled {brand_path}"
+    )
     return 0
 
 

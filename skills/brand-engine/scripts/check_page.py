@@ -34,13 +34,18 @@ Rules cover the Task 3 HTML contract:
   allows every whole step) and arbitrary lengths on the unit grid;
 - gradient: optional; ad-hoc gradients are rejected and ``bg-grad-brand`` is
   only valid when ``--b-gradient`` exists (any angle, any stops);
-- icons: ``<iconify-icon>`` is decorative (``aria-hidden="true"``) or labelled;
+- icons: ``<iconify-icon>`` is decorative (``aria-hidden="true"``) or labelled,
+  and carries a size class (``icon-16/20/24/32`` or ``.be-icon--*``) or sits in
+  a ``.be-icon``/``.be-tile`` container (WARN ``icon-size-class``);
 - images: ``<img>`` needs ``alt`` (``alt=""`` is valid decorative);
 - logo: sprite at the top of ``<body>`` (except the ``app`` format),
   breathing-area comment (except ``app``), documented misuses on the manual,
   no rotate/scale/shadow/raster use;
 - semantic token rules: ``text-primary`` is not body text, controls use
   ``border-line-input``, primary fills declare a hover state;
+- component consistency (WARN, never ERROR): controls with a raw
+  ``h-*``/``min-h-*`` outside the ``be-*`` primitives
+  (``raw-control-height``) and unsized Iconify icons (``icon-size-class``);
 - formats: ``app`` and ``brand-kit`` pages are accepted.
 
 The checker is deliberately static: it does not need a browser, ``brand.json``
@@ -164,6 +169,21 @@ BODY_TEXT_TAGS = frozenset(
     }
 )
 CONTROL_TAGS = frozenset({"input", "select", "textarea", "button"})
+# Control-like classes: the old generic names still count for the height rule.
+CONTROL_CLASS_TOKENS = frozenset({"btn", "input"})
+# Primitive classes are already token-sized; never flag them.
+CONTROL_PRIMITIVE_PREFIXES = (
+    "be-btn",
+    "be-input",
+    "be-select",
+    "be-textarea",
+    "be-chip",
+    "be-toggle",
+)
+RAW_CONTROL_HEIGHT_RE = re.compile(r"^(?:min-)?h-\S")
+ICON_SIZE_CLASS_RE = re.compile(r"^(?:icon-|be-icon-{2})(?:16|20|24|32)$")
+ICON_SIZE_CONTAINERS = ("be-icon", "be-tile")
+ICON_SIZE_CONTAINER_PREFIXES = tuple(f"{name}--" for name in ICON_SIZE_CONTAINERS)
 INTERACTIVE_TAGS = frozenset(
     {"a", "button", "input", "select", "textarea", "summary", "details"}
 )
@@ -1767,6 +1787,80 @@ def _check_images(doc: _Document) -> list[str]:
     return findings
 
 
+def _check_control_geometry(doc: _Document) -> list[str]:
+    """Raw control heights are a consistency smell, never a hard error.
+
+    Controls size from ``--b-control-*`` through the ``.be-btn``/``.be-input``
+    primitives (``min-height``). A hand-written ``h-*``/``min-h-*`` on a control
+    or on a generic ``.btn``/``.input`` drifts with the spacing unit, so it is a
+    WARN; the primitives themselves are exempt.
+    """
+
+    findings: list[str] = []
+    for element in doc.elements:
+        control_like = element.tag in CONTROL_TAGS or any(
+            _base_class(token) in CONTROL_CLASS_TOKENS for token in element.classes
+        )
+        if not control_like:
+            continue
+        if any(
+            _base_class(token).startswith(CONTROL_PRIMITIVE_PREFIXES)
+            for token in element.classes
+        ):
+            continue
+        for token in element.classes:
+            base = _base_class(token)
+            if not RAW_CONTROL_HEIGHT_RE.match(base):
+                continue
+            findings.append(
+                _finding(
+                    "WARN",
+                    "raw-control-height",
+                    f'<{element.tag}> sets a raw height ("{token}"); use .be-btn/.be-input '
+                    "(min-height from --b-control-*)",
+                    element.line,
+                )
+            )
+            break
+    return findings
+
+
+def _icon_has_size(element: _Element) -> bool:
+    for token in element.classes:
+        if ICON_SIZE_CLASS_RE.match(_base_class(token)):
+            return True
+    node = element.parent
+    while node is not None:
+        for token in node.classes:
+            base = _base_class(token)
+            if base in ICON_SIZE_CONTAINERS or base.startswith(
+                ICON_SIZE_CONTAINER_PREFIXES
+            ):
+                return True
+        node = node.parent
+    return False
+
+
+def _check_icon_sizes(doc: _Document) -> list[str]:
+    """Icons need an explicit size class or a sized container. WARN only."""
+
+    findings: list[str] = []
+    for element in doc.by_tag("iconify-icon"):
+        if _icon_has_size(element):
+            continue
+        name = element.get("icon").strip() or "?"
+        findings.append(
+            _finding(
+                "WARN",
+                "icon-size-class",
+                f'iconify-icon "{name}" has no size; add icon-16/20/24/32 '
+                "(or .be-icon--*) or wrap it in .be-icon/.be-tile",
+                element.line,
+            )
+        )
+    return findings
+
+
 def _check_semantic_tokens(doc: _Document) -> list[str]:
     findings: list[str] = []
     for element in doc.elements:
@@ -1877,6 +1971,8 @@ def check_html(html: str) -> list[str]:
     findings.extend(_check_a11y_names(doc))
     findings.extend(_check_icons(doc))
     findings.extend(_check_images(doc))
+    findings.extend(_check_icon_sizes(doc))
+    findings.extend(_check_control_geometry(doc))
     findings.extend(_check_tables(doc))
     findings.extend(_check_tokens(doc, html))
     findings.extend(_check_type_scale(doc, html))

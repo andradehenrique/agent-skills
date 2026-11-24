@@ -58,6 +58,122 @@
   .be-table tbody tr:hover { background: var(--b-surface-muted); }
   .be-scroll-x { overflow-x: auto; }
 
+  /* ---------- component primitives ----------
+     The stable control layer. Size comes from tokens (--b-control-*,
+     --b-icon-*, --b-tile-*) and controls use min-height, never a fixed
+     height: the content and the 44px touch target can grow. Semantic
+     utilities may still tint a primitive (bg-*, text-*); the geometry does
+     not come from utilities. */
+  .be-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    gap: var(--b-space-1);
+    min-height: var(--b-control-md);
+    padding-inline: var(--b-space-2);
+    border: 1px solid transparent;
+    border-radius: var(--b-radius-md);
+    background: transparent; color: var(--b-fg);
+    font-family: var(--b-body); font-size: var(--b-text-sm);
+    font-weight: var(--b-weight-display); line-height: 1;
+    text-decoration: none; cursor: pointer;
+  }
+  .be-btn:focus-visible { outline: 2px solid var(--b-focus); outline-offset: 2px; }
+  .be-btn:disabled, .be-btn[aria-disabled="true"] {
+    color: var(--b-fg-disabled); cursor: not-allowed;
+  }
+  .be-btn--sm {
+    min-height: var(--b-control-sm);
+    padding-inline: var(--b-space-1); font-size: var(--b-text-xs);
+  }
+  .be-btn--primary {
+    background: var(--b-primary); border-color: var(--b-primary); color: var(--b-on-primary);
+  }
+  .be-btn--primary:hover:not(:disabled) {
+    background: var(--b-primary-hover); border-color: var(--b-primary-hover);
+  }
+  .be-btn--secondary {
+    background: var(--b-surface); border-color: var(--b-line-input); color: var(--b-fg);
+  }
+  .be-btn--secondary:hover:not(:disabled) { background: var(--b-surface-muted); }
+  .be-btn--ghost {
+    background: transparent; border-color: transparent; color: var(--b-link);
+  }
+  .be-btn--ghost:hover:not(:disabled) {
+    background: var(--b-surface-muted); color: var(--b-fg);
+  }
+  .be-btn--danger {
+    background: var(--b-surface); border-color: var(--b-danger-solid); color: var(--b-danger);
+  }
+  .be-btn--danger:hover:not(:disabled) {
+    background: var(--b-danger-soft); border-color: var(--b-danger-soft);
+    color: var(--b-on-danger-soft);
+  }
+  .be-btn--icon {
+    min-width: var(--b-control-md); min-height: var(--b-control-md);
+    padding-inline: 0;
+  }
+  @media (pointer: coarse) {
+    /* Icon-only actions keep the 44px touch target on phones. */
+    .be-btn--icon { min-width: 44px; min-height: 44px; }
+  }
+
+  .be-input, .be-select, .be-textarea {
+    display: block; width: 100%;
+    min-height: var(--b-control-lg);
+    padding: var(--b-space-1) var(--b-space-2);
+    border: 1px solid var(--b-line-input);
+    border-radius: var(--b-radius-md);
+    background: var(--b-surface); color: var(--b-fg);
+    font-family: inherit; font-size: var(--b-text-sm); line-height: var(--b-leading-sm);
+  }
+  .be-input::placeholder, .be-textarea::placeholder { color: var(--b-fg-subtle); }
+  .be-input:focus-visible, .be-select:focus-visible, .be-textarea:focus-visible {
+    outline: 2px solid var(--b-focus); outline-offset: 1px;
+    border-color: var(--b-focus);
+  }
+  .be-input:disabled, .be-select:disabled, .be-textarea:disabled {
+    background: var(--b-surface-muted); color: var(--b-fg-disabled); cursor: not-allowed;
+  }
+  .be-textarea { min-height: calc(var(--b-control-lg) * 2); resize: vertical; }
+
+  .be-chip, .be-badge {
+    display: inline-flex; align-items: center; gap: var(--b-space-1);
+    min-height: var(--b-control-sm);
+    padding-inline: var(--b-space-2);
+    border-radius: var(--b-radius-full);
+    font-family: inherit; font-size: var(--b-text-xs); line-height: 1;
+  }
+  .be-chip {
+    border: 1px solid var(--b-line); background: var(--b-surface); color: var(--b-fg-muted);
+  }
+  .be-badge {
+    background: var(--b-primary-soft); color: var(--b-on-primary-soft);
+    font-weight: var(--b-weight-display);
+  }
+
+  .be-icon { display: inline-block; flex: none; }
+  .be-icon--16 { width: var(--b-icon-16); height: var(--b-icon-16); font-size: var(--b-icon-16); }
+  .be-icon--20 { width: var(--b-icon-20); height: var(--b-icon-20); font-size: var(--b-icon-20); }
+  .be-icon--24 { width: var(--b-icon-24); height: var(--b-icon-24); font-size: var(--b-icon-24); }
+  .be-icon--32 { width: var(--b-icon-32); height: var(--b-icon-32); font-size: var(--b-icon-32); }
+
+  .be-tile {
+    display: inline-flex; align-items: center; justify-content: center; flex: none;
+    border-radius: var(--b-radius-md);
+    background: var(--b-surface-muted); color: var(--b-fg-muted);
+  }
+  /* The host's font-size matches the glyph so an unsized icon fills the tile. */
+  .be-tile--32 { width: var(--b-tile-32); height: var(--b-tile-32); font-size: var(--b-icon-20); }
+  .be-tile--36 { width: var(--b-tile-36); height: var(--b-tile-36); font-size: var(--b-icon-20); }
+  .be-tile--40 { width: var(--b-tile-40); height: var(--b-tile-40); font-size: var(--b-icon-24); }
+  .be-tile--48 { width: var(--b-tile-48); height: var(--b-tile-48); font-size: var(--b-icon-24); }
+
+  .be-card {
+    border: 1px solid var(--b-line);
+    border-radius: var(--b-radius-md);
+    background: var(--b-surface); color: var(--b-fg);
+    padding: var(--b-space-3);
+  }
+
   /* ---------- manual ---------- */
   .be-swatch { border: 1px solid var(--b-line); border-radius: var(--b-radius-md); }
 
@@ -150,6 +266,11 @@
 .be-bleed { width: 100%; max-width: none; }
 .be-section { padding-block: var(--b-section-y); }
 .be-stack > * + * { margin-block-start: var(--b-space-4); }
+/* Pair rhythm lives on the parent: margin-top is never the pair spacing. */
+.be-stack-tight > * + * { margin-block-start: var(--b-stack-tight); }
+.be-stack-compact > * + * { margin-block-start: var(--b-stack-compact); }
+.be-stack-block > * + * { margin-block-start: var(--b-stack-block); }
+.be-stack-section > * + * { margin-block-start: var(--b-stack-section); }
 .be-chrome { min-height: var(--b-chrome-h); }
 
 /* The deck owns its 1280x720 stage; its recipe class is a marker, not a frame. */

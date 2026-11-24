@@ -415,6 +415,65 @@ def test_iconify_icon_needs_label_or_hidden() -> None:
     assert not has(build(labelled), "icons"), findings(build(labelled))
 
 
+def test_checker_warns_raw_control_height() -> None:
+    html = '<main><button class="h-6 px-3">Ok</button></main>'
+    findings = checker().check_html(html)
+    assert any("raw-control-height" in item for item in findings), findings
+
+
+def test_checker_warns_icon_without_size() -> None:
+    html = '<main><iconify-icon icon="lucide:x"></iconify-icon></main>'
+    findings = checker().check_html(html)
+    assert any("icon-size-class" in item for item in findings), findings
+
+
+def test_raw_height_rule_only_targets_controls() -> None:
+    # A raw height on a non-control element is a legitimate data mark.
+    plain = build('<div class="h-4 bg-chart-1">Dado</div>')
+    assert not has(plain, "raw-control-height", severity="WARN"), findings(plain)
+
+    assert_rule(
+        build('<input aria-label="Busca" class="min-h-6">'),
+        "raw-control-height",
+        severity="WARN",
+    )
+    assert_rule(
+        build('<button type="button" class="btn h-6">Ok</button>'),
+        "raw-control-height",
+        severity="WARN",
+    )
+
+
+def test_component_primitives_are_not_flagged() -> None:
+    html = build(
+        '<button type="button" class="be-btn be-btn--primary">Ok</button>'
+        '<input aria-label="Busca" class="be-input">'
+        '<iconify-icon icon="fluent:check-24-regular" aria-hidden="true" '
+        'class="be-icon--20"></iconify-icon>'
+        '<span class="be-tile--40">'
+        '<iconify-icon icon="fluent:check-24-regular" aria-hidden="true">'
+        "</iconify-icon></span>"
+    )
+    assert not has(html, "raw-control-height", severity="WARN"), findings(html)
+    assert not has(html, "icon-size-class", severity="WARN"), findings(html)
+
+
+def test_sized_icon_class_is_accepted() -> None:
+    icon = (
+        '<iconify-icon icon="fluent:check-24-regular" aria-hidden="true" '
+        'class="icon-20"></iconify-icon>'
+    )
+    assert not has(build(icon), "icon-size-class", severity="WARN"), findings(build(icon))
+
+    for size in (16, 20, 24, 32):
+        sized = (
+            f'<iconify-icon icon="fluent:check-24-regular" aria-hidden="true" '
+            f'class="be-icon--{size}"></iconify-icon>'
+        )
+        page = build(sized)
+        assert not has(page, "icon-size-class", severity="WARN"), (size, findings(page))
+
+
 def test_image_alt_required() -> None:
     assert_rule(build('<img src="data:image/png;base64,AA">'), "images")
 
@@ -506,7 +565,7 @@ BRAND_KIT_CONTENT = """
     <tbody><tr><td class="border-b border-line p-2">Massa</td><td class="border-b border-line p-2">01</td></tr></tbody>
   </table>
   <div class="mt-4 rounded-md border border-line bg-surface p-6 text-center">
-    <iconify-icon icon="fluent:folder-24-regular" aria-hidden="true"></iconify-icon>
+    <iconify-icon icon="fluent:folder-24-regular" aria-hidden="true" class="icon-24"></iconify-icon>
     <p class="mt-2 text-fg-muted">Nada por aqui ainda.</p>
   </div>
 </section>

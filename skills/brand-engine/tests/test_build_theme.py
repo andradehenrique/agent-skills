@@ -850,6 +850,52 @@ def test_explicit_receita_override_survives_the_build(tmp_path) -> None:
     assert "--b-container: 720px;" in page
 
 
+def test_primitives_present_in_generated_page() -> None:
+    import new_page as npg
+
+    page = npg.render_page("onepage", brand_data(), "Título")
+    assert ".be-btn" in page and ".be-input" in page and ".be-stack-compact" in page
+
+
+def test_sheet_has_component_markers(tmp_path) -> None:
+    mod = builder()
+    out = tmp_path / "brand"
+    out.mkdir()
+    design = out / "DESIGN.md"
+    design.write_text(dm.new_design(brand_data()), encoding="utf-8")
+    mod.build_theme(design, out, force=True)
+    sheet = (out / "components" / "controls.html").read_text(encoding="utf-8")
+    assert "<!-- COMPONENT: button-primary -->" in sheet
+    assert "<!-- COMPONENT: input-default -->" in sheet
+    # Standalone: the theme is inlined, never linked from a local file.
+    assert "--b-canvas:" in sheet
+    assert 'href="theme.css"' not in sheet
+    assert 'href="tailwind-theme.css"' not in sheet
+
+
+def test_component_sheet_is_in_the_force_check(tmp_path) -> None:
+    mod = builder()
+    out = tmp_path / "brand"
+    out.mkdir()
+    design = out / "DESIGN.md"
+    design.write_text(dm.new_design(brand_data()), encoding="utf-8")
+    mod.build_theme(design, out, force=True)
+
+    # Remove the stylesheets: only components/controls.html still exists, and
+    # it must be enough to refuse the rebuild.
+    (out / "theme.css").unlink()
+    (out / "tailwind-theme.css").unlink()
+    try:
+        mod.build_theme(design, out)
+    except FileExistsError as exc:
+        assert "controls.html" in str(exc)
+    else:
+        raise AssertionError("the component sheet must be part of the --force check")
+
+    mod.build_theme(design, out, force=True)
+    assert (out / "components" / "controls.html").is_file()
+
+
 def test_theme_is_deterministic() -> None:
     _, _, first = render(name="luxury")
     _, _, second = render(name="luxury")

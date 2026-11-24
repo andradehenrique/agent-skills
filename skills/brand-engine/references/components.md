@@ -1,4 +1,4 @@
-# Components — 21 patterns for composing pages
+# Components — 22 patterns for composing pages
 
 Copy, cut and recombine these patterns. They are a vocabulary, not a finished
 library: the page's job decides which pattern earns its place. Tokens only —
@@ -7,6 +7,53 @@ every color, radius, shadow and spacing value comes from the generated
 second dark variant: the tokens switch, so each pattern works in light and dark
 without duplicated markup. Accessible names, roles and WCAG 2.2 AA are part of
 the pattern, not an afterthought.
+
+## Primitives
+
+**When:** always. Before reaching for a pattern, size the control, icon, tile
+and card with the stable primitives. They are the only place a component height
+comes from; the patterns below compose them.
+
+| Class | Size token | Use |
+| --- | --- | --- |
+| `.be-btn`, `.be-btn--primary`, `.be-btn--secondary`, `.be-btn--ghost`, `.be-btn--danger`, `.be-btn--sm`, `.be-btn--icon` | `--b-control-md` (40), `--b-control-sm` (32) | actions |
+| `.be-input`, `.be-select`, `.be-textarea` | `--b-control-lg` (48) | forms |
+| `.be-chip`, `.be-badge` | `--b-control-sm`, `--b-radius-full` | state, filter, attribute |
+| `.be-icon` + `.be-icon--16/20/24/32` | `--b-icon-16`, `--b-icon-20`, `--b-icon-24`, `--b-icon-32` | glyphs |
+| `.be-tile` + `.be-tile--32/36/40/48` | `--b-tile-32`, `--b-tile-36`, `--b-tile-40`, `--b-tile-48` | glyph with a plate |
+| `.be-stack-tight`, `.be-stack-compact`, `.be-stack-block`, `.be-stack-section` | `--b-stack-tight/compact/block/section` | pair rhythm on the parent |
+| `.be-card` | `--b-space-3`, `--b-radius-md`, `--b-line` | grouping |
+
+```html
+<button type="button" class="be-btn be-btn--primary">Falar com a gente</button>
+<button type="button" class="be-btn be-btn--secondary be-btn--sm">Filtrar</button>
+<label for="busca" class="text-sm font-medium">Buscar</label>
+<input id="busca" name="busca" type="search" class="be-input">
+<span class="be-tile be-tile--40">
+  <iconify-icon icon="fluent:search-24-regular" aria-hidden="true"></iconify-icon>
+</span>
+<div class="be-stack-compact">
+  <p class="text-sm text-fg-muted">Ritmo de par no pai.</p>
+  <p class="text-sm text-fg-muted">Sem margin-top entre irmãos.</p>
+</div>
+```
+
+**Rules:** controls use `min-height`, never a fixed `height` — buttons 40,
+inputs 48, icon-only 44 on phones. Pairs use `stack` on the parent; `margin-top`
+is never pair spacing. Alignment is flex/grid (`center` for an icon, `baseline`
+for text and numbers); never nudge with optical padding of 1–4px. Icons: 16
+minimum, 20 default, 24 emphasis, 32/40 empty state; the host `font-size` equals
+the glyph, and an `iconify-icon` carries `icon-16/20/24/32` or `.be-icon--*` or
+sits inside a `.be-tile`. Reading measure is 60–68ch for prose only; never use
+`max-width` to force a headline break. Flex/grid children with text get
+`min-width: 0`; `nowrap` only on counters and short values. Tables scroll inside
+the card; the page never scrolls horizontally. Dialog bodies scroll between a
+fixed header and footer. Empty, loading and error states are real; no visible
+placeholder. `brand/components/controls.html` is the generated sheet: each
+primitive has one `<!-- COMPONENT: name -->` marker and a stable `id`
+(`@components/controls.html#button-primary`). **A11y:** the 44px touch target,
+visible focus and a name on every control are part of the primitive, not an
+extra.
 
 ## Actions
 
