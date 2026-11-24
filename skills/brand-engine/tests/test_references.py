@@ -1,9 +1,9 @@
-"""Contract tests for the brand-engine v2 references.
+"""Contract tests for the brand-engine v0.3 references.
 
 The references are the executable documentation the skill points to: they must
-resolve from ``SKILL.md``, stay lean, and describe the v2 contract that
-``build_theme.py`` and ``new_page.py`` actually implement. Run with the stdlib
-runner (``python3 skills/brand-engine/tests/test_references.py``).
+resolve from ``SKILL.md``, stay lean, and describe the v0.3 contract that
+``design_md.py``, ``build_theme.py`` and ``new_page.py`` actually implement.
+Run with the stdlib runner (``python3 skills/brand-engine/tests/test_references.py``).
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "SKILL.md"
 REFS = ROOT / "references"
-REFERENCE_NAMES = ("discovery", "tokens", "formats", "voice", "logo")
+REFERENCE_NAMES = ("discovery", "design-md", "tokens", "formats", "voice", "logo")
 BRANDBOOK_REFERENCES = ("recipes", "grid", "iconography", "imagery")
 RECIPES = ("launch", "showcase", "catalog", "app", "document", "editorial", "poster")
 FORMAT_RECIPE = {
@@ -179,7 +179,7 @@ def test_discovery_has_questions_and_routes() -> None:
     )
 
 
-def test_tokens_documents_v2_schema() -> None:
+def test_tokens_documents_the_normalized_model() -> None:
     text = read_ref("tokens")
     lowered = text.lower()
 
@@ -233,7 +233,7 @@ def test_tokens_documents_v2_schema() -> None:
 
     for fragment in (
         "build_theme(brand_path, out_dir, force=False)",
-        "ThemeBuild(theme_css, tailwind_theme_css)",
+        "ThemeBuild(theme_css, tailwind_theme_css, compiled)",
         "load_brand(brand_path)",
         "render_theme(brand)",
         "resolve_brand_path(brand_flag=None, cwd=None)",
@@ -250,6 +250,92 @@ def test_tokens_documents_v2_schema() -> None:
     )
     assert "slug" in lowered and ("case-insensitive" in lowered or "casefold" in lowered), (
         "colour references must accept the case-insensitive slug"
+    )
+
+
+def test_design_md_documents_the_state_contract() -> None:
+    text = read_ref("design-md")
+    lowered = text.lower()
+
+    # Two layers: normative YAML front matter + markdown prose.
+    assert "front matter" in lowered and "yaml" in lowered, (
+        "design-md.md must document the YAML front matter"
+    )
+    assert "| Campo | Valor |" in text, (
+        "design-md.md must spell out the Overview metadata table header"
+    )
+    for key in (
+        "Propósito",
+        "Persona",
+        "Território",
+        "Arquétipo",
+        "Atributos",
+        "Idioma",
+        "Tema",
+        "Feedback",
+        "Charts",
+        "Ícones",
+        "Imagem",
+        "Logo",
+        "Receitas",
+        "Aceite",
+    ):
+        assert f"`{key}`" in text or f"| {key} |" in text or key in text, (
+            f"design-md.md must document the {key!r} metadata row"
+        )
+
+    for section in (
+        "Overview",
+        "Colors",
+        "Typography",
+        "Layout",
+        "Elevation & Depth",
+        "Shapes",
+        "Motion & Micro-interaction",
+        "Voice & Content Strategy",
+        "Components",
+        "Do's and Don'ts",
+    ):
+        assert section in text, f"design-md.md must list the {section!r} section"
+    for extension in ("Iconography", "Imagery", "Logo", "Recipes"):
+        assert extension in text, f"design-md.md must list the {extension!r} extension"
+
+    # Compiled block and its ownership.
+    for token_group in ("layout", "control", "icon", "tile", "stack", "components"):
+        assert token_group in lowered, (
+            f"design-md.md must document the compiled {token_group!r} block"
+        )
+    assert "apply_compiled" in text, (
+        "design-md.md must name the compiled-front-matter writer"
+    )
+    assert re.search(r"(?i)(do not edit|não edite|sobrescrit)", text), (
+        "design-md.md must say the compiled block is regenerated"
+    )
+    assert "colors.dark" in text, "design-md.md must document the dark overrides"
+    assert "light" in lowered and re.search(r"(?i)override", text), (
+        "design-md.md must document light/dark override semantics"
+    )
+
+    # Lint gate, diff and the export fallback.
+    assert "npx -y @google/design.md@0.4.0 lint" in text, (
+        "design-md.md must pin the lint command"
+    )
+    assert "@google/design.md@0.4.0 diff" in text, "design-md.md must document diff"
+    assert "export --format dtcg" in text, (
+        "design-md.md must document the dtcg export fallback"
+    )
+    assert re.search(r"(?i)0\s*erros?|zero error", text), (
+        "design-md.md must set the 0-error lint gate"
+    )
+
+    # Resolution and one-way migration.
+    assert "brand/DESIGN.md" in text, "design-md.md must state the default path"
+    assert "--brand" in text, "design-md.md must document the --brand override"
+    assert "migrate_brand_json.py" in text, (
+        "design-md.md must point at the one-way migration"
+    )
+    assert "legacy_brand_path" in text or "brand.json" in text, (
+        "design-md.md must say a legacy brand.json stops"
     )
 
 

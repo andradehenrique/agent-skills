@@ -2,8 +2,8 @@
 
 The logo is the one asset that must survive the smallest and the darkest place it
 appears. Resolve it in **cascade order C → B → A**, test at **16px**, and stop at
-the first variant that passes. `brand.json` records the result in
-`design.logo.variant` (`"C"`, `"B"` or `"A"`).
+the first variant that passes. `DESIGN.md` records the result in the `Logo`
+metadata row (`C; name; notes`) and the `## Logo` prose.
 
 The generator does not draw final geometry. `new_page.py` writes a placeholder
 `#be-mark` sprite and a lockup built from the chosen variant; replace the
@@ -27,7 +27,7 @@ because it looks better at 200%.
 
 Two or three geometric shapes, one idea, no text inside the symbol. The symbol
 and the wordmark share one grid and one angle family (0/45/90). C is the default
-in `brand.json`.
+in `DESIGN.md`.
 
 ### B — monogram
 

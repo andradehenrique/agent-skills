@@ -1,10 +1,10 @@
-"""Publication gate for the brand-engine v2 skill.
+"""Publication gate for the brand-engine v0.3 skill.
 
-The gate is the release contract: the evals exist and describe the six v2
-scenarios, the README row mirrors what ``SKILL.md`` promises (including when
-not to use it), the repository authoring checklist holds, and a fresh run of
-the generator for every one of the eight formats still passes
-``check_page.py`` with zero ERROR.
+The gate is the release contract: the evals exist and describe the six v0.3
+scenarios (brand/DESIGN.md as state, a recipe per format, the lint gate), the
+README row mirrors what ``SKILL.md`` promises (including when not to use it),
+the repository authoring checklist holds, and a fresh run of the generator for
+every one of the eight formats still passes ``check_page.py`` with zero ERROR.
 
 Run with the stdlib runner:
 
@@ -84,7 +84,7 @@ def load_evals() -> dict:
 
 
 def evals_has_six_scenarios(topics: tuple[str, ...] | list[str] = TOPICS) -> dict:
-    """Assert the six v2 eval scenarios and their contract."""
+    """Assert the six v0.3 eval scenarios and their contract."""
 
     data = load_evals()
     assert data.get("skill_name") == "brand-engine", "evals.json skill_name must be brand-engine"
@@ -117,6 +117,15 @@ def evals_has_six_scenarios(topics: tuple[str, ...] | list[str] = TOPICS) -> dic
         assert "zero ERROR" in expected or "0 ERROR" in expected, (
             "each eval must require a clean check_page run"
         )
+        assert "brand/DESIGN.md" in expected, (
+            "each eval must name brand/DESIGN.md as the state"
+        )
+        assert "recipe" in expected.lower(), (
+            "each eval must propose a composition recipe per format"
+        )
+        assert "lint" in expected.lower() and "zero error" in expected.lower(), (
+            "each eval must require a clean design.md lint"
+        )
         assert "brand-kit" in expected.lower(), (
             "each eval must state the brand-kit default or opt-out"
         )
@@ -127,16 +136,20 @@ def evals_has_six_scenarios(topics: tuple[str, ...] | list[str] = TOPICS) -> dic
         assert "visual difference" in expected.lower(), (
             "each eval must name the visual-difference requirement"
         )
+        assert "brand/DESIGN.md" in files, (
+            "each eval must deliver brand/DESIGN.md"
+        )
+        assert "brand.json" not in files, "evals must not deliver legacy brand.json"
 
     # The brief fixes the artifact set per scenario. The brand-kit is the proof
     # of the system, not one of the 2-3 formats, so it is not asserted here.
     expected_sets = {
-        "vague pizzeria": {"manual.html", "onepage.html", "social.html"},
-        "b2b consultancy": {"manual.html", "onepage.html", "deck.html", "report.html"},
-        "brutalist record label": {"manual.html", "blank.html", "social.html"},
-        "luxury perfume": {"manual.html", "onepage.html", "deck.html"},
-        "kids science museum": {"manual.html", "onepage.html", "social.html"},
-        "internal dashboard": {"manual.html", "app.html"},
+        "vague pizzeria": {"brand/manual.html", "onepage.html", "social.html"},
+        "b2b consultancy": {"brand/manual.html", "onepage.html", "deck.html", "report.html"},
+        "brutalist record label": {"brand/manual.html", "blank.html", "social.html"},
+        "luxury perfume": {"brand/manual.html", "onepage.html", "deck.html"},
+        "kids science museum": {"brand/manual.html", "onepage.html", "social.html"},
+        "internal dashboard": {"brand/manual.html", "app.html"},
     }
     template_formats = {
         "onepage.html",
@@ -210,8 +223,8 @@ def skill_authoring_checklist_passes() -> None:
     assert meta.get("description", "").startswith("Use when"), (
         "description must start with 'Use when'"
     )
-    assert re.search(r'(?m)^\s*version:\s*["\']?0\.2\.0["\']?\s*$', skill), (
-        "frontmatter version must be 0.2.0"
+    assert re.search(r'(?m)^\s*version:\s*["\']?0\.3\.0["\']?\s*$', skill), (
+        "frontmatter version must be 0.3.0"
     )
     assert len(skill.splitlines()) < 500, "SKILL.md must stay under 500 lines"
 
@@ -237,9 +250,14 @@ def skill_authoring_checklist_passes() -> None:
     )
     assert "Do not use this skill for" in skill, "missing the Boundaries list"
 
-    # v2 contract: eight formats, the online dependencies, no v1 or flavor.
+    # v0.3 contract: eight formats, DESIGN.md as state, the lint gate, the
+    # online dependencies, no legacy JSON or flavor.
     for fmt in FORMATS:
         assert fmt in skill, f"SKILL.md must document the {fmt} format"
+    assert "brand/DESIGN.md" in skill, "SKILL.md must state brand/DESIGN.md as the state"
+    assert "npx -y @google/design.md@0.4.0 lint" in skill, (
+        "SKILL.md must document the pinned lint gate"
+    )
     for fragment in ("Tailwind v4", "Iconify", "Chart.js", "placehold.co"):
         assert fragment in skill, f"SKILL.md must document {fragment}"
     for retired in ("--flavor", "data-flavor", "gc-", "gupy"):

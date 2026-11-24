@@ -103,9 +103,8 @@ Read `voice.md` before drafting. The rules that apply to every format:
   (**Nota**).
 - Keep the user's language. pt-BR is the default; the generated starter copy is
   pt-BR, so translate the manual and every format when the user's language
-  differs and set `language` in the `DESIGN.md` front matter (it becomes
-  `<html lang>`). Code,
-  flags and file names stay English.
+  differs and set the `Idioma` row in the `DESIGN.md` `## Overview` metadata
+  table (it becomes `<html lang>`). Code, flags and file names stay English.
 
 ## manual — the approval artifact
 
@@ -135,9 +134,9 @@ family and usage; imagery treatment; components; composition rules; applications
   breathing-area comment.
 
 The manual is the mandatory approval gate. Present its path and a short
-checklist, ask for an explicit `ok`, and only then set `"aceite": true` in the
-`DESIGN.md` front matter. No script blocks the next phase, so you are the
-enforcement.
+checklist, ask for an explicit `ok`, and only then set `| Aceite | true |` in the
+`DESIGN.md` `## Overview` metadata table. No script blocks the next phase, so you
+are the enforcement.
 
 ## brand-kit — the proof
 

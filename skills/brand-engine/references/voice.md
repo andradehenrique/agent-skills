@@ -2,24 +2,23 @@
 
 Voice is what the brand sounds like everywhere; tone is the dial for the moment.
 This framework is **brand-agnostic**: it starts from the approved attributes and
-the optional `voice` block in `brand.json`, not from a fixed set of adjectives.
-The same voice must survive landing, deck, report, social and app without the
-same paragraph being pasted into all of them.
+the `## Voice & Content Strategy` table in `DESIGN.md`, not from a fixed set of
+adjectives. The same voice must survive landing, deck, report, social and app
+without the same paragraph being pasted into all of them.
 
 ## Base: attributes become decisions
 
-Read `attributes` and `voice` from `brand.json` (and the manual once approved):
+Read the `Atributos` row from `## Overview` and the voice table (and the manual
+once approved):
 
-```json
-"attributes": ["claro", "humano", "preciso", "sem jargão"],
-"voice": {
-  "summary": "Explica antes de vender; mostra o método.",
-  "principles": ["conclusão primeiro", "número com base", "zero jargão"],
-  "avoid": ["hype", "promessa sem dono"],
-  "person": "você",
-  "emoji": "none"
-}
-```
+| Campo | Valor |
+|---|---|
+| Atributos | claro; humano; preciso; sem jargão |
+| Resumo | Explica antes de vender; mostra o método. |
+| Princípios | conclusão primeiro; número com base; zero jargão |
+| Evitar | hype; promessa sem dono |
+| Pessoa | você |
+| Emoji | none |
 
 Os tons são derivados dos atributos aprovados: each attribute must become a
 visible choice, not a self-description.
@@ -33,8 +32,8 @@ visible choice, not a self-description.
 | caloroso | welcome without ceremony, specific detail | hype or forced intimacy |
 | provocador | one point of view, a mental image | aggression or clickbait |
 
-If `voice` is absent, derive the summary from the attributes and record it in
-the manual. Never import another brand's voice; the example lines below are
+If the voice table is absent, derive the summary from the attributes and record it
+in the manual. Never import another brand's voice; the example lines below are
 illustrations, not templates to paste.
 
 ## Four tones

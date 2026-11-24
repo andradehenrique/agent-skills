@@ -15,18 +15,18 @@ user can react to.
   route or adjusts one point.
 - **Granularidade sob demanda:** the default flow does not ask about radius,
   spacing or scale. If the user asks to control it ("quero ajustar o radius"),
-  open the control and record the choice in `brand.json`.
+  open the control and record the choice in `brand/DESIGN.md`.
 - The route already carries the proposed system. Keep one short summary (palette,
-  type, shape, composition) next to it; there is no third gate. The manual gate
-  remains the only mandatory gate.
-- `brand.json` is the state. "Ajusta X" updates the manual and the brand-kit,
+  type, shape, composition, recipe per format) next to it; there is no third
+  gate. The manual gate remains the only mandatory gate.
+- `DESIGN.md` is the state. "Ajusta X" updates the manual and the brand-kit,
   restyles the delivered formats in place (theme blocks only, copy preserved),
   then revalidates, without restarting discovery. Full regeneration with
   `--force` only happens when the user explicitly asks for it.
 - Never invent a fact to fill a gap. Ask once; if it stays missing, write
   `[placeholder]` and keep going.
 
-Do not generate `brand.json`, `theme.css`, `logo.svg` or any HTML before the
+Do not generate `DESIGN.md`, `theme.css`, `logo.svg` or any HTML before the
 user confirms one route (Gate 1).
 
 ## The closed question list (7)

@@ -242,7 +242,13 @@ def test_support_group_roundtrip(tmp_path):
 
 def test_no_json_reads_in_general_helpers():
     tests_dir = Path(__file__).resolve().parent
-    for name in ("test_build_theme.py", "test_new_page.py"):
+    for name in (
+        "test_build_theme.py",
+        "test_new_page.py",
+        "test_check_page.py",
+        "test_skeletons.py",
+        "test_smoke.py",
+    ):
         source = (tests_dir / name).read_text(encoding="utf-8")
         assert ".brand.json" not in source, (
             f"{name}: general helpers must read DESIGN.md, not raw brand.json "

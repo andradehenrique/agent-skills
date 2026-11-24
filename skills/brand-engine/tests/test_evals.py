@@ -1,4 +1,4 @@
-"""Tests for the brand-engine v2 eval catalog.
+"""Tests for the brand-engine v0.3 eval catalog.
 
 Run with the stdlib runner (pytest is unavailable in this repo)::
 
@@ -7,12 +7,13 @@ Run with the stdlib runner (pytest is unavailable in this repo)::
 ``evals.json`` is a prompt + ``expected_output`` + rubric contract. The six
 scenarios cover varied brands (pizzeria, B2B consultancy, brutalist record
 label, luxury perfume, kids science museum and an internal dashboard). Every
-expected output must check the recommended route, the mandatory manual gate,
-no fabrication (``[placeholder]``), a clean ``check_page`` run and a real
-visual difference across composition, type, shape and color — not just a
-palette or font swap.
+expected output must check the recommended route, the proposed recipe per
+format, the mandatory manual gate, no fabrication (``[placeholder]``), a clean
+``check_page`` and ``design.md lint`` run and a real visual difference across
+composition, type, shape and color — not just a palette or font swap.
 
-The catalog is v2-only: no v1 fields, no product flavor, no Gupy tokens.
+The catalog is v0.3-only: `brand/DESIGN.md` as state, no legacy JSON fields, no
+product flavor and no Gupy tokens.
 """
 
 from __future__ import annotations
@@ -34,7 +35,7 @@ TOPICS = {
     "internal dashboard": ("internal", "dashboard"),
 }
 
-# v2 is the final contract: these must never become an expectation.
+# v0.3 is the final contract: these must never become an expectation.
 RETIRED = (
     "v1",
     "gupy",
@@ -47,10 +48,10 @@ RETIRED = (
     "color.secondary",
 )
 
-# Formats shipped by new_page.py; an eval may also list brand assets.
+# Formats shipped by new_page.py; an eval may also list the brand artifacts.
 FORMAT_FILES = {
-    "manual.html",
-    "brand-kit.html",
+    "brand/manual.html",
+    "brand/brand-kit.html",
     "onepage.html",
     "report.html",
     "deck.html",
@@ -58,7 +59,14 @@ FORMAT_FILES = {
     "app.html",
     "blank.html",
 }
-BRAND_FILES = {"brand.json", "theme.css", "tailwind-theme.css", "logo.svg"}
+BRAND_FILES = {
+    "brand/DESIGN.md",
+    "brand/theme.css",
+    "brand/tailwind-theme.css",
+    "brand/logo.svg",
+    "brand/components/controls.html",
+}
+RECIPES = ("launch", "showcase", "catalog", "app", "document", "editorial", "poster")
 
 
 def load_evals() -> dict:
@@ -116,8 +124,17 @@ def test_evals_json_has_six_scenarios() -> None:
         )
         unknown = set(files) - FORMAT_FILES - BRAND_FILES
         assert not unknown, f"eval {item.get('id')} lists unknown files: {sorted(unknown)}"
-        assert "manual.html" in files, f"eval {item.get('id')} must deliver the manual"
-
+        assert "brand/manual.html" in files, (
+            f"eval {item.get('id')} must deliver the manual inside brand/"
+        )
+        assert "brand/DESIGN.md" in files, (
+            f"eval {item.get('id')} must deliver brand/DESIGN.md as the state"
+        )
+        for retired in ("brand.json", "theme.css", "logo.svg"):
+            assert retired not in files, (
+                f"eval {item.get('id')} must list brand artifacts under brand/, "
+                f"not {retired!r}"
+            )
 
 def test_evals_cover_varied_brands() -> None:
     evals = scenarios()
@@ -154,6 +171,18 @@ def test_evals_require_gate_and_variety() -> None:
         )
         assert "brand-kit" in lowered, (
             f"eval {label} must state the brand-kit default or opt-out"
+        )
+        assert "design.md" in lowered, (
+            f"eval {label} must name DESIGN.md as the canonical state"
+        )
+        assert "recipe" in lowered, (
+            f"eval {label} must propose a composition recipe per format"
+        )
+        assert any(recipe in lowered for recipe in RECIPES), (
+            f"eval {label} must name at least one recipe"
+        )
+        assert "lint" in lowered and re.search(r"zero error|0 error", lowered), (
+            f"eval {label} must require a clean design.md lint"
         )
 
         # Visual difference must include composition, type, shape and color.
@@ -205,6 +234,9 @@ def test_evals_match_context_formats_and_integrations() -> None:
     corpus = " ".join(haystack(item) for item in evals)
     for integration in ("iconify", "chart.js", "placehold.co"):
         assert integration in corpus, f"evals never mention {integration}"
+
+    for fragment in ("brand/design.md", "recipe", "lint"):
+        assert fragment in corpus, f"evals never mention {fragment}"
 
     assert "chart.js" in haystack(by_label["b2b consultancy"])
     assert "chart.js" in haystack(by_label["internal dashboard"])

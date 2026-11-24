@@ -1,8 +1,9 @@
-"""Contract tests for the brand-engine v2 SKILL.md and README row.
+"""Contract tests for the brand-engine v0.3 SKILL.md and README row.
 
-The skill is the agent-facing contract: frontmatter, the eight formats, the
-online dependencies, the two gates, the propose-first UX and the output
-contract. Run with the stdlib runner:
+The skill is the agent-facing contract: frontmatter, DESIGN.md as the canonical
+state inside ``brand/``, the eight formats, the online dependencies, the two
+gates, the propose-first UX, the lint gate and the output contract. Run with the
+stdlib runner:
 
     python3 skills/brand-engine/tests/test_skill_contract.py
 """
@@ -28,10 +29,15 @@ FORMATS = (
 )
 REFERENCES = (
     "discovery",
+    "design-md",
     "tokens",
     "formats",
     "voice",
     "logo",
+    "recipes",
+    "grid",
+    "iconography",
+    "imagery",
     "components",
     "design-principles",
     "sections",
@@ -72,8 +78,8 @@ def test_frontmatter_and_size() -> None:
     for term in ("brand", "manual", "landing", "deck", "report", "social", "app"):
         assert term in lowered, f"description must mention {term}"
 
-    assert re.search(r'(?m)^\s*version:\s*["\']?0\.2\.0["\']?\s*$', text), (
-        "frontmatter version must be 0.2.0"
+    assert re.search(r'(?m)^\s*version:\s*["\']?0\.3\.0["\']?\s*$', text), (
+        "frontmatter version must be 0.3.0"
     )
     lines = len(text.splitlines())
     assert lines < 500, f"SKILL.md must stay under 500 lines (found {lines})"
@@ -83,7 +89,16 @@ def test_frontmatter_and_size() -> None:
     assert "<HARD-GATE>" in text and "</HARD-GATE>" in text, "missing <HARD-GATE> block"
 
 
-def test_skill_lists_v2_formats() -> None:
+def test_skill_declares_v03_contract() -> None:
+    text = read_skill()
+    assert 'version: "0.3.0"' in text
+    assert "brand/DESIGN.md" in text
+    assert "npx -y @google/design.md@0.4.0 lint" in text
+    assert "recipes.md" in text and "iconography.md" in text
+    assert "migrate_brand_json.py" in text
+
+
+def test_skill_lists_formats() -> None:
     text = read_skill()
     for fmt in FORMATS:
         assert fmt in text, f"SKILL.md must list the {fmt!r} format"
@@ -175,8 +190,8 @@ def test_skill_ux() -> None:
     assert re.search(r"(?i)(skip|omit|opt out).{0,80}brand-kit|brand-kit.{0,80}(skip|single artifact)", text), (
         "the brand-kit must be skippable for single-artifact requests"
     )
-    assert re.search(r"(?i)(ajusta|adjust)", text) and "brand.json" in text, (
-        "SKILL.md must state that post-delivery adjustments reuse brand.json"
+    assert re.search(r"(?i)(ajusta|adjust)", text) and "DESIGN.md" in text, (
+        "SKILL.md must state that post-delivery adjustments reuse DESIGN.md"
     )
 
 
@@ -187,7 +202,13 @@ def test_skill_output_contract() -> None:
             f"SKILL.md must link references/{name}.md"
         )
 
-    for artifact in ("brand.json", "theme.css", "tailwind-theme.css", "logo.svg"):
+    for artifact in (
+        "brand/DESIGN.md",
+        "theme.css",
+        "tailwind-theme.css",
+        "logo.svg",
+        "components/controls.html",
+    ):
         assert artifact in text, f"SKILL.md must document the {artifact} artifact"
     for fmt in FORMATS:
         assert fmt in text, f"SKILL.md must document the {fmt} output"
@@ -198,9 +219,16 @@ def test_skill_output_contract() -> None:
     assert "without --force" in text.replace("`", "").lower(), (
         "SKILL.md must state that files are never overwritten without --force"
     )
-    assert "v2" in text.lower() and "version" in text.lower(), (
-        "SKILL.md must state the brand.json v2 contract"
+    assert re.search(r"(?i)single-file", text), (
+        "SKILL.md must state that pages are single-file"
     )
+    assert re.search(r"(?i)DESIGN\.md", text), (
+        "SKILL.md must state that DESIGN.md is the canonical state"
+    )
+    assert re.search(r"(?i)(no|not|never|sem)\s+`?brand\.json`?", text), (
+        "SKILL.md must keep brand.json out of the normal flow"
+    )
+    assert re.search(r"(?i)lint", text), "SKILL.md must document the lint gate"
 
 
 def test_publish_gate() -> None:

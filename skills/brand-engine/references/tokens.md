@@ -1,14 +1,14 @@
-# Tokens — DESIGN.md, the v2 model, theme.css and the rules that keep them honest
+# Tokens — DESIGN.md, the normalized model, theme.css and the rules that keep them honest
 
 This file is the schema and the usage contract for Phase 2. It describes what
 `scripts/build_theme.py` actually enforces, not an idealized token system. The
 canonical source is `brand/DESIGN.md`; its front matter + metadata compile to the
-v2 brand model documented below.
+normalized brand model documented below.
 
 ## Sumário
 
 - [Pipeline and exact API](#pipeline-and-exact-api)
-- [The v2 brand model](#the-v2-brand-model)
+- [The normalized model](#the-normalized-model)
 - [Layout tokens](#layout-tokens)
 - [Semantic tokens and their limits](#semantic-tokens-and-their-limits)
 - [Tailwind v4 mapping](#tailwind-v4-mapping)
@@ -22,15 +22,16 @@ python3 <skill>/scripts/build_theme.py --brand brand/DESIGN.md [--out <dir>] [--
 ```
 
 The command writes `theme.css` (`--b-*` custom properties, light and optional
-dark) and `tailwind-theme.css` (the semantic utility mapping) into `--out`
+dark), `tailwind-theme.css` (the semantic utility mapping) and
+`components/controls.html` (the canonical component sheet) into `--out`
 (default: the `DESIGN.md` parent, so the brand system never lands in the root by
-accident). It refuses to overwrite either CSS file without `--force`, then
+accident). It refuses to overwrite any of them without `--force`, then
 replaces only the generated YAML front matter of the input `DESIGN.md` (prose and
 the metadata table survive).
 
 | Call | Contract |
 |---|---|
-| `build_theme(brand_path, out_dir, force=False)` | validates, renders and writes both CSS files, then compiles the input `DESIGN.md`. `out_dir=None` defaults to the `DESIGN.md` parent. |
+| `build_theme(brand_path, out_dir, force=False)` | validates, renders and writes both CSS files plus the component sheet, then compiles the input `DESIGN.md`. `out_dir=None` defaults to the `DESIGN.md` parent. |
 | `load_brand(brand_path)` | -> `dict`; reads `DESIGN.md`, validates and returns the normalized v2 brand object. |
 | `render_theme(brand)` | -> `ThemeBuild`; same render with no file I/O. |
 | `resolve_brand_path(brand_flag=None, cwd=None)` | -> `Path` or `None`; `--brand` > `./brand/DESIGN.md` > `None`. A legacy `brand.json` raises `BrandError` pointing to `scripts/migrate_brand_json.py`. |
@@ -38,26 +39,30 @@ the metadata table survive).
 | `contrast_ratio(foreground, background)` | -> float 1.0–21.0 (WCAG 2.x). |
 | `BrandError` | malformed brand, unreadable path or schema violation. |
 
-`ThemeBuild(theme_css, tailwind_theme_css)` also carries a third field,
-`compiled: dict` — the **complete** YAML front matter (brand input palette +
-typography + rounded + spacing + derived semantic colors + dark overrides +
-layout/control/icon/tile/stack tokens + components). `apply_compiled` replaces the
-whole front matter, so `compiled` must carry the brand inputs, not only derived
-tokens.
+`ThemeBuild(theme_css, tailwind_theme_css, compiled)` returns three fields.
+`compiled: dict` is the **complete** YAML front matter for `DESIGN.md` (brand
+input palette + typography + rounded + spacing + derived semantic colors + dark
+overrides + layout/control/icon/tile/stack tokens + components). `apply_compiled`
+replaces the whole front matter, so `compiled` must carry the brand inputs, not
+only derived tokens.
 
 A missing brand raises `BrandError`; the CLI prints one actionable line and
 exits `2`, never a traceback.
 
-## The v2 brand model
+## The normalized model
 
-`version` must be `2`. The v2 model is final: there is no dual parser and no v1
-compatibility mode. Legacy `brand.json` state migrates one-way to `DESIGN.md` via
-`scripts/migrate_brand_json.py`. Unknown keys inside known blocks and the v1
-top-level keys are rejected; top-level metadata is ignored.
+`design_md.load_brand(path)` reads `brand/DESIGN.md` and returns this
+v2-shaped dict; **no file stores it**. `version` is `2` on the in-memory model
+(a schema marker; the `DESIGN.md` front matter itself carries
+`version: alpha`). The model is final: there is no dual parser and no v1
+compatibility mode. Legacy `brand.json` state converts one-way to `DESIGN.md`
+via `scripts/migrate_brand_json.py`; it is never parsed at runtime. Unknown keys
+inside known blocks and the v1 top-level keys are rejected; top-level metadata is
+ignored.
 
 | Key | Shape |
 |---|---|
-| `version` | Exactly `2`. |
+| `version` | Exactly `2` (normalized model; see [design-md.md](design-md.md) for the document). |
 | `name` | Optional brand name; defaults to `Brand`. |
 | `language` | Optional BCP-47 tag (`pt-BR` default, `en`, `es-419`); emitted as `<html lang>`. |
 | `purpose`, `persona`, `territory`, `archetype` | One or two sentences each. |
@@ -89,7 +94,7 @@ top-level keys are rejected; top-level metadata is ignored.
   between themes. A slug strips accents (NFKD), lowercases and joins runs of
   non-alphanumerics with `-`. References accept the name or the slug,
   case-insensitive: `Papel`, `papel` and `PAPEL` are the same color.
-- `ink` is the text role in `brand.json`; in CSS the readable text token remains
+- `ink` is the text role in the model; in CSS the readable text token remains
   `--b-fg` / `text-fg`. `band` is an optional brand surface derived from
   `ink`/`primary`, not a fixed color.
 
@@ -234,8 +239,11 @@ couples them as `text-<step>`; `7xl`/`8xl` serve hero/deck and body uses `text-b
 ## Layout tokens
 
 `_common_declarations` emits a fixed geometry set plus a per-recipe container and
-rhythm. The active recipe is `composition.recipe` (default `launch`); an unknown
-recipe falls back to `launch`. Selection logic lives in a later task.
+rhythm. The active recipe is the format's recipe (`recipes.recipe_for`: per
+format > brand `composition.recipe` > the format default); a recipe outside the
+seven is rejected at validation. The compiled front matter deliberately does not
+record the resolved recipe — writing it back would re-pin one recipe for every
+format.
 
 | Recipe | `--b-container` | `--b-container-wide` | `--b-section-y` | `--b-chrome-h` |
 |---|---:|---:|---:|---:|
@@ -338,7 +346,8 @@ tokens switch.
 
 ## Token checklist
 
-- [ ] `version` is `2` and every required key is present.
+- [ ] `DESIGN.md` parses and the normalized model has `version` 2 with every
+      required key present.
 - [ ] Required roles exist; `accent`/`support` only if the route uses them.
 - [ ] Feedback and charts are `auto` or intentional overrides.
 - [ ] Radius, unit and shadows match the route; unit is 4 or 8.
