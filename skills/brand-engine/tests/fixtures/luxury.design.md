@@ -38,7 +38,7 @@ spacing:
 | Persona | Colecionadores e quem procura presente de alto valor simbólico. |
 | Território | silêncio, vidro e ouro velho |
 | Arquétipo | Amante |
-| Atributos | sóbrio, sensorial, raro, atemporal |
+| Atributos | sóbrio; sensorial; raro; atemporal |
 | Idioma |  |
 | Tema | dark; default dark |
 | Escala | base 16; ratio 1.25 |

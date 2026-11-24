@@ -168,6 +168,82 @@ def _hex_of(value: Any) -> str:
     return str(value).strip() if value is not None else ""
 
 
+# List carriers (``attributes``, voice lists, logo notes) live in single table
+# cells. ``;`` separates items; ``·`` is also a separator (and the pipe
+# replacement used by table cells). A backslash escape keeps both literal.
+_LIST_SEPARATORS = ";\u00b7"
+
+
+def _escape_list_item(item: str) -> str:
+    """Backslash-escape a list item so separators survive the table cell."""
+
+    return (
+        str(item)
+        .replace("\\", "\\\\")
+        .replace(";", "\\;")
+        .replace("\u00b7", "\\\u00b7")
+    )
+
+
+def _join_list(items: list[str]) -> str:
+    """Escape items and join them with the canonical ``"; "`` separator."""
+
+    return "; ".join(_escape_list_item(item) for item in items if str(item).strip())
+
+
+def _split_escaped(value: str, separators: str = _LIST_SEPARATORS) -> list[str]:
+    """Split on unescaped separators, keeping escapes in every raw part."""
+
+    parts: list[str] = []
+    buffer: list[str] = []
+    escaped = False
+    for char in str(value):
+        if escaped:
+            buffer.append("\\")
+            buffer.append(char)
+            escaped = False
+        elif char == "\\":
+            escaped = True
+        elif char in separators:
+            parts.append("".join(buffer))
+            buffer = []
+        else:
+            buffer.append(char)
+    if escaped:
+        buffer.append("\\")
+    parts.append("".join(buffer))
+    return parts
+
+
+def _unescape_list_item(value: str) -> str:
+    """Resolve the ``\\`` / ``\\;`` / ``\\·`` escapes written by ``_join_list``."""
+
+    result: list[str] = []
+    escaped = False
+    for char in str(value):
+        if escaped:
+            if char in "\\" + _LIST_SEPARATORS:
+                result.append(char)
+            else:
+                result.append("\\")
+                result.append(char)
+            escaped = False
+        elif char == "\\":
+            escaped = True
+        else:
+            result.append(char)
+    if escaped:
+        result.append("\\")
+    return "".join(result)
+
+
+def _split_list(value: str) -> list[str]:
+    """Split a list cell on unescaped ``;``/``·``; unescape and drop empties."""
+
+    items = (_unescape_list_item(part).strip() for part in _split_escaped(value))
+    return [item for item in items if item]
+
+
 # ---------------------------------------------------------------------------
 # Markdown parsing (pure Python: no YAML / Node needed)
 # ---------------------------------------------------------------------------
@@ -766,12 +842,12 @@ def _build_brand(
     imagery = {"mode": imagery_mode, "treatment": treatment.strip()}
 
     # --- Logo ---------------------------------------------------------------
-    logo_parts = [part.strip() for part in bare("Logo").split(";")]
+    logo_parts = [part.strip() for part in _split_escaped(bare("Logo"), ";")]
     variant = logo_parts[0] if logo_parts and logo_parts[0] in ("C", "B", "A") else "C"
     logo = {
         "variant": variant,
         "name": logo_parts[1] if len(logo_parts) > 1 else "",
-        "notes": logo_parts[2] if len(logo_parts) > 2 else "",
+        "notes": _unescape_list_item(logo_parts[2]) if len(logo_parts) > 2 else "",
     }
 
     # --- Composition --------------------------------------------------------
@@ -819,11 +895,7 @@ def _build_brand(
     if voice_rows:
 
         def voice_list(key: str) -> list[str]:
-            return [
-                part.strip()
-                for part in voice_rows.get(key, "").split(";")
-                if part.strip()
-            ]
+            return _split_list(voice_rows.get(key, ""))
 
         voice = {
             "summary": voice_rows.get("resumo", ""),
@@ -841,11 +913,7 @@ def _build_brand(
         "persona": bare("Persona"),
         "territory": bare("Território"),
         "archetype": bare("Arquétipo"),
-        "attributes": [
-            attribute.strip()
-            for attribute in re.split(r"[,;·]", bare("Atributos"))
-            if attribute.strip()
-        ],
+        "attributes": _split_list(bare("Atributos")),
         "design": design,
         "aceite": bare("Aceite").lower() in ("true", "sim", "yes", "1", "aprovado", "ok"),
     }
@@ -1161,12 +1229,28 @@ def _design_metadata(brand: dict[str, Any]) -> str:
         else str(recipes)
     )
 
+    logo_notes = str(logo.get("notes", ""))
+    logo_text = "; ".join(
+        (
+            str(logo.get("variant", "")),
+            str(logo.get("name", "")),
+            _escape_list_item(logo_notes),
+        )
+    )
+    if not logo_notes.strip():
+        # Drop the trailing separator(s) of an absent notes value; never strip
+        # the escaped notes themselves.
+        logo_text = logo_text.rstrip("; ")
+
     rows: list[tuple[str, Any]] = [
         ("Propósito", brand.get("purpose") or ""),
         ("Persona", brand.get("persona") or ""),
         ("Território", brand.get("territory") or ""),
         ("Arquétipo", brand.get("archetype") or ""),
-        ("Atributos", ", ".join(str(a) for a in (brand.get("attributes") or []))),
+        (
+            "Atributos",
+            _join_list([str(a) for a in (brand.get("attributes") or [])]),
+        ),
         ("Idioma", brand.get("language") or ""),
         ("Tema", tema),
         ("Escala", f"base {scale.get('base', 16)}; ratio {scale.get('ratio', 1.25)}"),
@@ -1180,10 +1264,7 @@ def _design_metadata(brand: dict[str, Any]) -> str:
             "Imagem",
             f"{imagery.get('mode', 'abstract')}; {imagery.get('treatment', '')}".strip().rstrip("; "),
         ),
-        (
-            "Logo",
-            "; ".join(str(logo.get(k, "")) for k in ("variant", "name", "notes")).strip("; "),
-        ),
+        ("Logo", logo_text),
         ("Tom", composition.get("direction", "structured")),
         ("Medida", composition.get("measure", "65ch")),
         ("Grid", composition.get("grid", "12")),
@@ -1266,7 +1347,9 @@ def _design_voice_table(brand: dict[str, Any]) -> str:
 
     def joined(key: str) -> str:
         items = voice.get(key) or []
-        return "; ".join(str(item) for item in items) if isinstance(items, list) else str(items)
+        if isinstance(items, list):
+            return _join_list([str(item) for item in items])
+        return _escape_list_item(str(items))
 
     rows = [
         ("Resumo", voice.get("summary") or ""),

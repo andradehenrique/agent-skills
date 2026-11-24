@@ -152,6 +152,37 @@ def test_full_v2_roundtrip(tmp_path):
         assert loaded["design"]["shape"]["radius"] == source["design"]["shape"]["radius"], name
 
 
+def test_semicolons_survive_roundtrip(tmp_path):
+    """Separators inside list carriers are escaped, not silently split."""
+
+    brand = _source_brand("forno-e-brasa")
+    brand["attributes"] = ["claro", "humano; preciso", "pessoas · times"]
+    brand["voice"]["principles"] = ["número; com base"]
+    brand["voice"]["avoid"] = ["promessa; sem dono"]
+    brand["design"]["logo"]["notes"] = "Chama; arco"
+
+    loaded = _roundtrip(brand, tmp_path)
+
+    assert loaded["attributes"] == ["claro", "humano; preciso", "pessoas · times"]
+    assert loaded["voice"]["principles"] == ["número; com base"]
+    assert loaded["voice"]["avoid"] == ["promessa; sem dono"]
+    assert loaded["design"]["logo"]["notes"] == "Chama; arco"
+
+
+def test_plain_lists_unchanged():
+    """The committed fixtures keep their attributes/voice/logo notes intact."""
+
+    for name in ("forno-e-brasa", "luxury", "brutalist", "omnia"):
+        source = _source_brand(name)
+        loaded = dm.load_design(FIXTURES / f"{name}.design.md").brand
+        assert loaded["attributes"] == source["attributes"], name
+        assert loaded["voice"]["principles"] == source["voice"]["principles"], name
+        assert loaded["voice"]["avoid"] == source["voice"]["avoid"], name
+        assert loaded["design"]["logo"]["notes"] == (
+            source["design"]["logo"].get("notes") or ""
+        ), name
+
+
 def test_custom_radius_full_and_legacy_type_table(tmp_path):
     # A custom radius ``full`` step survives the round-trip.
     brand = _source_brand("forno-e-brasa")

@@ -33,7 +33,7 @@ spacing:
 | Persona | Jovens arquitetos, produtores culturais e coletivos de bairro. |
 | Território | brutalista gráfico, tipografia densa e cor de sinalização |
 | Arquétipo | Rebelde |
-| Atributos | cru, direto, urbano, político |
+| Atributos | cru; direto; urbano; político |
 | Idioma |  |
 | Tema | light; default light |
 | Escala | base 16; ratio 1.333 |

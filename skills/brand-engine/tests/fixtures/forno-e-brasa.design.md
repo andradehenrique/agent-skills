@@ -32,7 +32,7 @@ spacing:
 | Persona | Famílias e casais de 25 a 45 anos que pedem pizza no fim de semana e valorizam massa artesanal. |
 | Território | Rústico contemporâneo: barro, fogo e madeira, com acabamento limpo. |
 | Arquétipo | O Criador |
-| Atributos | rústico, caloroso, direto, artesanal |
+| Atributos | rústico; caloroso; direto; artesanal |
 | Idioma |  |
 | Tema | light, dark; default light |
 | Escala | base 16; ratio 1.25 |

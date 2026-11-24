@@ -39,7 +39,7 @@ e as seções de prosa explicam o porquê.
 | Persona | Times de produto e operações que adotam IA e precisam de interfaces sóbrias, legíveis e previsíveis |
 | Território | Produtividade com agentes, simplicidade técnica e confiança; sem futurismo chamativo |
 | Arquétipo | O Sábio com traço de Cuidador: explica, acolhe e não exagera |
-| Atributos | claro, preciso, humano, confiável, direto |
+| Atributos | claro; preciso; humano; confiável; direto |
 | Idioma | `pt-BR` |
 | Tema | `light, dark`; default `light` |
 | Escala | base 16; ratio 1.25 |

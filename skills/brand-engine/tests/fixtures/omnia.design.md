@@ -32,7 +32,7 @@ spacing:
 | Persona | Donos e diretores de PMEs que já sentem a pressão da IA. |
 | Território | editorial humanista com precisão técnica |
 | Arquétipo | Sábio |
-| Atributos | claro, humano, preciso, sem jargão |
+| Atributos | claro; humano; preciso; sem jargão |
 | Idioma |  |
 | Tema | light, dark; default light |
 | Escala | base 16; ratio 1.25 |
