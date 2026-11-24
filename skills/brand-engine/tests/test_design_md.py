@@ -5,6 +5,7 @@ Run directly with Python (pytest is unavailable):
     python3 skills/brand-engine/tests/test_design_md.py
 """
 
+import json
 import sys
 import tempfile
 from pathlib import Path
@@ -13,7 +14,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import design_md as dm  # noqa: E402
 
-FIXTURE = Path(__file__).resolve().parent / "fixtures" / "minimal.design.md"
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
+FIXTURE = FIXTURES / "minimal.design.md"
 
 
 def test_loads_metadata_and_tokens():
@@ -76,6 +78,117 @@ def test_apply_compiled_preserves_prose(tmp_path):
     updated = dm.apply_compiled(dm.load_design(path), {"colors": {"fg": "#111111"}})
     assert "PROSA PRESERVADA" in updated
     assert 'fg: "#111111"' in updated
+
+
+# ---------------------------------------------------------------------------
+# Task 3c: lossless round-trip (new_design -> write -> load_design)
+# ---------------------------------------------------------------------------
+
+
+def _source_brand(name: str) -> dict:
+    """The v2 JSON fixture is the migration input the round-trip must preserve."""
+    return json.loads((FIXTURES / f"{name}.brand.json").read_text(encoding="utf-8"))
+
+
+def _roundtrip(brand: dict, tmp_path: Path) -> dict:
+    path = tmp_path / "DESIGN.md"
+    dm.write_design(path, dm.new_design(brand), force=True)
+    return dm.load_design(path).brand
+
+
+def test_full_v2_roundtrip(tmp_path):
+    for name in ("forno-e-brasa", "luxury", "brutalist", "omnia"):
+        source = _source_brand(name)
+        loaded = _roundtrip(source, tmp_path)
+
+        assert loaded["voice"] == source["voice"], name
+
+        src_colors = source["design"]["colors"]
+        got_colors = loaded["design"]["colors"]
+        for role in ("canvas", "surface", "ink", "primary", "accent"):
+            for field in ("name", "hex", "note"):
+                assert got_colors[role][field] == src_colors[role].get(field, ""), (
+                    name, role, field,
+                )
+        src_support = src_colors.get("support") or []
+        got_support = got_colors.get("support") or []
+        assert len(got_support) == len(src_support), name
+        for got, src in zip(got_support, src_support):
+            for field in ("name", "hex", "note"):
+                assert got[field] == src.get(field, ""), (name, "support", field)
+
+        for role, default_weight in (("display", 600), ("body", 400)):
+            src_spec = source["design"]["type"][role]
+            got_spec = loaded["design"]["type"][role]
+            assert got_spec["family"] == src_spec["family"], (name, role)
+            assert got_spec["weight"] == src_spec.get("weight", default_weight), (name, role)
+            assert got_spec["tracking"] == src_spec.get("tracking", "normal"), (name, role)
+            assert got_spec["case"] == src_spec.get("case", "none"), (name, role)
+
+        src_grad = source["design"]["theme"]["gradient"]
+        got_grad = loaded["design"]["theme"]["gradient"]
+        if src_grad is None:
+            assert got_grad is None, name
+        else:
+            palette = {}
+            for spec in src_colors.values():
+                for item in spec if isinstance(spec, list) else [spec]:
+                    palette[item["name"].casefold()] = item["hex"].upper()
+
+            def resolve(ref: str) -> str:
+                return ref.upper() if ref.startswith("#") else palette[ref.casefold()]
+
+            assert got_grad is not None, name
+            assert got_grad["from"] == resolve(src_grad["from"]), name
+            assert got_grad["to"] == resolve(src_grad["to"]), name
+            assert got_grad["via"] == (
+                resolve(src_grad["via"]) if src_grad.get("via") else None
+            ), name
+            assert got_grad["angle"] == src_grad.get("angle", 45), name
+
+        # A custom radius object (luxury) survives as rounded step tokens.
+        assert loaded["design"]["shape"]["radius"] == source["design"]["shape"]["radius"], name
+
+
+def test_support_group_roundtrip(tmp_path):
+    brand = _source_brand("forno-e-brasa")
+    brand["design"]["colors"]["support"].append(
+        {"name": "Verde", "hex": "#0E7A4E", "note": "apoio frio"}
+    )
+    text = dm.new_design(brand)
+    # 2+ supports: a grouped map keyed by name slug, never a YAML list.
+    assert "support:" in text and "oliva:" in text and "verde:" in text
+    support_block = text.split("support:", 1)[1].split("description:", 1)[0]
+    assert "- " not in support_block
+    loaded = _roundtrip(brand, tmp_path)
+    support = loaded["design"]["colors"]["support"]
+    assert [(c["name"], c["hex"], c["note"]) for c in support] == [
+        ("Oliva", "#5F6B45", "frescor e contraste"),
+        ("Verde", "#0E7A4E", "apoio frio"),
+    ]
+
+    # One support: a scalar hex, read back as a one-element list.
+    single = _source_brand("forno-e-brasa")
+    assert 'support: "#5F6B45"' in dm.new_design(single)
+    assert _roundtrip(single, tmp_path)["design"]["colors"]["support"] == [
+        {"name": "Oliva", "hex": "#5F6B45", "note": "frescor e contraste"}
+    ]
+
+    # No support: the key is omitted entirely.
+    none = _source_brand("forno-e-brasa")
+    none["design"]["colors"].pop("support")
+    assert "support:" not in dm.new_design(none)
+    assert "support" not in _roundtrip(none, tmp_path)["design"]["colors"]
+
+
+def test_no_json_reads_in_general_helpers():
+    tests_dir = Path(__file__).resolve().parent
+    for name in ("test_build_theme.py", "test_new_page.py"):
+        source = (tests_dir / name).read_text(encoding="utf-8")
+        assert ".brand.json" not in source, (
+            f"{name}: general helpers must read DESIGN.md, not raw brand.json "
+            "(migration tests use the bare 'brand.json' name)"
+        )
 
 
 if __name__ == "__main__":

@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import copy
 import inspect
-import json
 import re
 import sys
 import tempfile
@@ -45,17 +44,14 @@ def fixture(name: str) -> Path:
 
 
 def brand_data(name: str = "forno-e-brasa") -> dict[str, Any]:
-    """Full-fidelity, mutable v2 dict for validation/compilation tests.
+    """Mutable v2 dict for validation/compilation tests, from DESIGN.md.
 
-    ``design_md.load_design(...).brand`` cannot round-trip the ``voice`` block,
-    colour ``name``/``note``, custom type weights/tracking/case, a custom radius
-    object, or a gradient that names colours. The mutation and theme-compilation
-    tests assert on those fields, so they read the source v2 JSON (kept on disk
-    for the migrator) rather than the lossy DESIGN.md reconstruction.
+    ``design_md.load_design(...).brand`` is the lossless reconstruction the
+    production path consumes: voice, colour names/notes, type
+    weight/tracking/case, custom radius and named gradient stops all survive
+    the round-trip via the front matter and the prose tables.
     """
-    return json.loads(
-        fixture(name).with_name(f"{name}.brand.json").read_text(encoding="utf-8")
-    )
+    return dm.load_design(fixture(name)).brand
 
 
 def expect_error(

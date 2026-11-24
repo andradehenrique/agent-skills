@@ -12,8 +12,11 @@ description: "Tornar visível o que a cidade esconde atrás do concreto."
 typography:
   display:
     fontFamily: "Archivo Black"
+    fontWeight: 900
+    letterSpacing: "-0.02em"
   body:
     fontFamily: "IBM Plex Mono"
+    fontWeight: 400
 rounded:
   sharp: "4px"
 spacing:
@@ -50,11 +53,25 @@ spacing:
 
 ## Colors
 
-[placeholder — explique a paleta: papel (`canvas`), superfície (`surface`), tinta (`ink`), cor de ação (`primary`) e apoio (`accent`/`support`). Não repita os hex: eles vivem no front matter. Tokens semânticos e overrides de modo escuro são derivados pelo compilador e não se editam à mão.]
+[placeholder — explique a paleta: papel (`canvas`), superfície (`surface`), tinta (`ink`), cor de ação (`primary`) e apoio (`accent`/`support`). A tabela abaixo é o registro lossless de nome, token, hex e nota de cada cor; os hex normativos vivem no front matter. Tokens semânticos e overrides de modo escuro são derivados pelo compilador e não se editam à mão.]
+
+| Papel | Token | Hex | Nota |
+| --- | --- | --- | --- |
+| Asfalto | canvas | #EDEBE6 |  |
+| Cal | surface | #FFFFFF |  |
+| Piche | ink | #0E0E0E |  |
+| Sinal | primary | #FF4D00 |  |
+| Azul Canteiro | accent | #1F3BFF |  |
+| Verde Tapume | support | #0F7B4F |  |
 
 ## Typography
 
-[placeholder — explique os papéis de `display` e `body`, as famílias e a escala. Nunca use `max-width` para forçar quebra de título; a medida de leitura vale só para prosa corrida.]
+[placeholder — explique os papéis de `display` e `body`, as famílias e a escala. A tabela abaixo registra peso, tracking e caixa de cada papel. Nunca use `max-width` para forçar quebra de título; a medida de leitura vale só para prosa corrida.]
+
+| Papel | Peso | Tracking | Caixa |
+| --- | --- | --- | --- |
+| display | 900 | -0.02em | uppercase |
+| body | 400 | normal | none |
 
 ## Layout
 
@@ -74,7 +91,16 @@ spacing:
 
 ## Voice & Content Strategy
 
-[placeholder — descreva a pessoa (você), o tempo verbal, o uso de emoji e o que evitar. Sem jargão de marketing e sem inventar números, clientes ou depoimentos.]
+[placeholder — descreva a pessoa (você), o tempo verbal, o uso de emoji e o que evitar. Sem jargão de marketing e sem inventar números, clientes ou depoimentos. A tabela abaixo é o registro lossless da voz (resumo, princípios, evitar, pessoa, emoji).]
+
+| Campo | Valor |
+| --- | --- |
+| Resumo | Fala como pichação organizada: curto, alto, sem pedir licença. |
+| Princípios | frase curta; contraste alto; sem adjetivo decorativo |
+| Evitar | suavização; corporativês |
+| Pessoa | você |
+| Emoji | none |
+
 Frase autoral. [placeholder — escreva a frase de assinatura da marca; fatos não confirmados ficam como placeholder e aparecem na nota de entrega.]
 
 ## Components

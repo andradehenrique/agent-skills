@@ -237,6 +237,107 @@ def parse_sections(markdown: str) -> dict[str, str]:
     return sections
 
 
+def _slug(name: str) -> str:
+    """CSS-token slug of a colour name (mirrors ``build_theme._slug``)."""
+
+    normalized = unicodedata.normalize("NFKD", str(name)).encode("ascii", "ignore").decode("ascii")
+    slug = re.sub(r"[^a-z0-9]+", "-", normalized.lower()).strip("-")
+    return slug or "color"
+
+
+def _table_rows(prose: str) -> list[list[str]]:
+    """Cell rows of the first markdown table in a section's prose.
+
+    The header row and the ``| --- |`` alignment row are skipped; parsing stops
+    at the first non-table line after the table started.
+    """
+
+    rows: list[list[str]] = []
+    started = False
+    for line in prose.splitlines():
+        cells = _cells(line)
+        if cells is None:
+            if started:
+                break
+            continue
+        started = True
+        if cells and all(re.fullmatch(r":?-{2,}:?", cell) for cell in cells):
+            continue
+        rows.append([_clean_cell(cell) for cell in cells])
+    return rows[1:] if rows else []  # drop the header row
+
+
+def _section_table(section: str) -> dict[str, str]:
+    """First table of a section as ``{canonicalized first cell: second cell}``."""
+
+    return {
+        _fold(row[0]): row[1]
+        for row in _table_rows(section)
+        if len(row) >= 2 and row[0]
+    }
+
+
+def _find_section(sections: dict[str, str], folded_heading: str) -> str:
+    """Prose of the section whose heading folds to ``folded_heading`` (or "")."""
+
+    for heading, prose in sections.items():
+        if _fold(heading) == folded_heading:
+            return prose
+    return ""
+
+
+def _color_table(sections: dict[str, str]) -> dict[str, dict[str, str]]:
+    """Read ``## Colors``'s ``| Papel | Token | Hex | Nota |`` table.
+
+    Keys are the canonical role tokens: ``canvas``/``surface``/``ink``/
+    ``primary``/``accent``/``support`` plus ``support-2``, ``support-3``... for
+    additional support colours. Values carry ``name``/``hex``/``note``.
+    """
+
+    result: dict[str, dict[str, str]] = {}
+    for row in _table_rows(_find_section(sections, "colors")):
+        if len(row) < 3:
+            continue
+        name, token, hexv = row[0], row[1], row[2]
+        note = row[3] if len(row) > 3 else ""
+        key = _fold(token)
+        if key.startswith("support"):
+            suffix = key[len("support") :]
+            if suffix in ("", "1"):
+                key = "support"
+            elif suffix.isdigit():
+                key = f"support-{int(suffix)}"
+            else:
+                continue
+        elif key not in COLOR_ROLES:
+            continue
+        result[key] = {"name": name, "hex": hexv, "note": note}
+    return result
+
+
+def _type_table(sections: dict[str, str]) -> dict[str, dict[str, str]]:
+    """Read ``## Typography``'s ``| Papel | Peso | Tracking | Caixa |`` table."""
+
+    result: dict[str, dict[str, str]] = {}
+    for row in _table_rows(_find_section(sections, "typography")):
+        if len(row) < 4:
+            continue
+        role = _fold(row[0])
+        if role not in ("display", "body"):
+            continue
+        result[role] = {"weight": row[1], "tracking": row[2], "case": row[3]}
+    return result
+
+
+def _voice_table(sections: dict[str, str]) -> dict[str, str]:
+    """Read ``## Voice & Content Strategy``'s ``| Campo | Valor |`` table.
+
+    Keys fold to ``resumo``/``principios``/``evitar``/``pessoa``/``emoji``.
+    """
+
+    return _section_table(_find_section(sections, "voicecontentstrategy"))
+
+
 # ---------------------------------------------------------------------------
 # YAML front matter (PyYAML primary; dtcg export fallback)
 # ---------------------------------------------------------------------------
@@ -424,21 +525,89 @@ def _radius(rounded: Any) -> Any:
     return "soft"
 
 
-def _color_obj(role: str, value: Any) -> dict[str, str]:
+def _color_obj(
+    role: str, value: Any, row: dict[str, str] | None = None
+) -> dict[str, str]:
+    row = row or {}
     if isinstance(value, dict):
         return {
-            "name": str(value.get("name") or role.capitalize()),
+            "name": str(value.get("name") or row.get("name") or role.capitalize()),
             "hex": _hex_of(value),
-            "note": str(value.get("note") or ""),
+            "note": str(value.get("note") or row.get("note") or ""),
         }
-    return {"name": role.capitalize(), "hex": _hex_of(value), "note": ""}
+    return {
+        "name": str(row.get("name") or role.capitalize()),
+        "hex": _hex_of(value),
+        "note": str(row.get("note") or ""),
+    }
 
 
-def _build_brand(fm: dict[str, Any], meta: dict[str, str]) -> dict[str, Any]:
-    """Assemble the v2-shaped brand dict from front matter + metadata."""
+def _build_brand(
+    fm: dict[str, Any], meta: dict[str, str], sections: dict[str, str]
+) -> dict[str, Any]:
+    """Assemble the v2-shaped brand dict from front matter + metadata + prose.
+
+    The ``## Colors`` / ``## Typography`` / ``## Voice & Content Strategy``
+    tables are the lossless carriers for what the token schema cannot hold:
+    colour names/notes, type weight/tracking/case and the voice block.
+    """
 
     def bare(key: str) -> str:
         return str(meta.get(key, "")).replace("`", "").strip()
+
+    # --- Colours (only the six roles; derived tokens stay in doc.tokens) ----
+    # Built first: the gradient may reference palette colours by name/slug.
+    fm_colors = fm.get("colors") if isinstance(fm.get("colors"), dict) else {}
+    color_rows = _color_table(sections)
+    support_rows = [
+        row
+        for key, row in color_rows.items()
+        if key == "support" or key.startswith("support-")
+    ]
+    colors: dict[str, Any] = {}
+    for role in COLOR_ROLES:
+        if role not in fm_colors:
+            continue
+        value = fm_colors[role]
+        if role != "support":
+            colors[role] = _color_obj(role, value, color_rows.get(role))
+            continue
+        # support arrives as a scalar, a colour object, a grouped name->hex map
+        # (2+ colours) or the compiled list form; always rebuild a v2 list.
+        if isinstance(value, list):
+            entries: list[tuple[str | None, Any]] = [(None, item) for item in value]
+        elif isinstance(value, dict) and "hex" not in value:
+            entries = [(str(key), item) for key, item in value.items()]
+        else:
+            entries = [(None, value)]
+        support: list[dict[str, str]] = []
+        used_rows: set[int] = set()
+        for index, (key, item) in enumerate(entries):
+            hexv = _hex_of(item)
+            row = None
+            for position, candidate in enumerate(support_rows):
+                if position not in used_rows and candidate["hex"].upper() == hexv.upper():
+                    row = candidate
+                    used_rows.add(position)
+                    break
+            if isinstance(item, dict):
+                support.append(_color_obj("support", item, row))
+                continue
+            from_key = (
+                " ".join(part.capitalize() for part in str(key).split("-") if part)
+                if key
+                else ""
+            )
+            support.append(
+                {
+                    "name": (row or {}).get("name")
+                    or from_key
+                    or ("Support" if index == 0 else f"Support {index + 1}"),
+                    "hex": hexv,
+                    "note": (row or {}).get("note", ""),
+                }
+            )
+        colors[role] = support
 
     # --- Theme -------------------------------------------------------------
     tema = bare("Tema")
@@ -457,16 +626,32 @@ def _build_brand(fm: dict[str, Any], meta: dict[str, str]) -> dict[str, Any]:
     grad = bare("Gradiente")
     gradient: dict[str, Any] | None = None
     if grad.lower() not in ("", "none", "null", "sem", "não", "nao", "no"):
-        frm = re.search(r"from\s*[=:]?\s*(#[0-9a-fA-F]{6})", grad, re.I)
-        to = re.search(r"to\s*[=:]?\s*(#[0-9a-fA-F]{6})", grad, re.I)
+        palette: dict[str, str] = {}
+        for role, obj in colors.items():
+            for item in obj if isinstance(obj, list) else [obj]:
+                palette[str(item["name"]).casefold()] = item["hex"].upper()
+                palette[_slug(item["name"])] = item["hex"].upper()
+                palette.setdefault(role, item["hex"].upper())
+
+        def stop(key: str) -> str | None:
+            """Resolve a gradient stop: ``#RRGGBB`` or a palette name/slug."""
+            hex_m = re.search(rf"\b{key}\b\s*[=:]?\s*(#[0-9a-fA-F]{{6}})", grad, re.I)
+            if hex_m:
+                return hex_m.group(1).upper()
+            name_m = re.search(rf"\b{key}\b\s*[=:]?\s*([^;]+)", grad, re.I)
+            if not name_m:
+                return None
+            ref = name_m.group(1).strip().strip("`")
+            return palette.get(ref.casefold()) or palette.get(_slug(ref))
+
+        frm, to = stop("from"), stop("to")
         if frm and to:
-            angle = re.search(r"angle\s*[=:]?\s*(\d+)", grad, re.I)
-            via = re.search(r"via\s*[=:]?\s*(#[0-9a-fA-F]{6})", grad, re.I)
+            angle = re.search(r"angle\s*[=:]?\s*([\d.]+)", grad, re.I)
             gradient = {
-                "from": frm.group(1).upper(),
-                "to": to.group(1).upper(),
+                "from": frm,
+                "to": to,
                 "angle": float(angle.group(1)) if angle else 45.0,
-                "via": via.group(1).upper() if via else None,
+                "via": stop("via"),
             }
 
     # --- Feedback / charts -------------------------------------------------
@@ -492,21 +677,35 @@ def _build_brand(fm: dict[str, Any], meta: dict[str, str]) -> dict[str, Any]:
     base_m = re.search(r"base\s*[=:]?\s*([\d.]+)", escala, re.I)
     ratio_m = re.search(r"ratio\s*[=:]?\s*([\d.]+)", escala, re.I)
     typography = fm.get("typography") if isinstance(fm.get("typography"), dict) else {}
+    type_rows = _type_table(sections)
+
+    def type_spec(role: str, default_weight: int) -> dict[str, Any]:
+        row = type_rows.get(role, {})
+        spec = typography.get(role)
+        spec = spec if isinstance(spec, dict) else {}
+        weight = default_weight
+        for candidate in (row.get("weight"), spec.get("fontWeight")):
+            try:
+                weight = int(str(candidate).strip())
+                break
+            except (TypeError, ValueError):
+                continue
+        tracking = (
+            row.get("tracking")
+            or str(spec.get("letterSpacing") or "").strip()
+            or "normal"
+        )
+        return {
+            "family": _family(typography, role, "system-ui"),
+            "fallback": "sans-serif",
+            "weight": weight,
+            "tracking": tracking,
+            "case": row.get("case") or "none",
+        }
+
     type_block = {
-        "display": {
-            "family": _family(typography, "display", "system-ui"),
-            "fallback": "sans-serif",
-            "weight": 600,
-            "tracking": "normal",
-            "case": "none",
-        },
-        "body": {
-            "family": _family(typography, "body", "system-ui"),
-            "fallback": "sans-serif",
-            "weight": 400,
-            "tracking": "normal",
-            "case": "none",
-        },
+        "display": type_spec("display", 600),
+        "body": type_spec("body", 400),
         "scale": {
             "base": float(base_m.group(1)) if base_m else 16.0,
             "ratio": float(ratio_m.group(1)) if ratio_m else 1.25,
@@ -521,7 +720,22 @@ def _build_brand(fm: dict[str, Any], meta: dict[str, str]) -> dict[str, Any]:
     shadows = bare("Sombras").lower()
     if shadows not in ("none", "soft", "strong"):
         shadows = "soft"
-    shape = {"radius": _radius(fm.get("rounded")), "unit": unit, "shadows": shadows}
+    rounded = fm.get("rounded")
+    radius: Any = _radius(rounded)
+    if isinstance(rounded, dict):
+        # Step keys (xs/sm/md/lg/xl) beside the profile carry a custom radius
+        # object losslessly; the profile alone is the default scale.
+        steps: dict[str, int] = {}
+        for key in ("xs", "sm", "md", "lg", "xl"):
+            if key in rounded:
+                raw = str(rounded[key]).strip().removesuffix("px").strip()
+                try:
+                    steps[key] = int(float(raw))
+                except ValueError:
+                    continue
+        if steps:
+            radius = steps
+    shape = {"radius": radius, "unit": unit, "shadows": shadows}
 
     # --- Icons --------------------------------------------------------------
     icons_raw = bare("Ícones")
@@ -576,31 +790,6 @@ def _build_brand(fm: dict[str, Any], meta: dict[str, str]) -> dict[str, Any]:
     if recipe_override:
         composition["recipe"] = recipe_override
 
-    # --- Colours (only the six roles; derived tokens stay in doc.tokens) ----
-    fm_colors = fm.get("colors") if isinstance(fm.get("colors"), dict) else {}
-    colors: dict[str, Any] = {}
-    for role in COLOR_ROLES:
-        if role not in fm_colors:
-            continue
-        value = fm_colors[role]
-        if role == "support" and isinstance(value, list):
-            # Compiled front matter normalizes support to a list of colours.
-            support: list[dict[str, str]] = []
-            for index, item in enumerate(value):
-                if isinstance(item, str):
-                    support.append(
-                        {
-                            "name": "Support" if index == 0 else f"Support {index + 1}",
-                            "hex": item.strip(),
-                            "note": "",
-                        }
-                    )
-                else:
-                    support.append(_color_obj("support", item))
-            colors[role] = support
-        else:
-            colors[role] = _color_obj(role, value)
-
     design: dict[str, Any] = {
         "colors": colors,
         "feedback": feedback,
@@ -614,12 +803,30 @@ def _build_brand(fm: dict[str, Any], meta: dict[str, str]) -> dict[str, Any]:
         "logo": logo,
     }
 
-    # ``voice`` is optional in the v2 brand contract. DESIGN.md has no
-    # structured voice field (only the free-form ``## Voice & Content Strategy``
-    # prose), so there is nothing to derive here: omitting the key avoids
-    # injecting a fabricated placeholder. The consumer (build_theme) applies its
-    # own default when voice is absent.
-    return {
+    # ``voice`` is optional in the v2 brand contract. When the
+    # ``## Voice & Content Strategy`` prose carries its ``| Campo | Valor |``
+    # table, the block is reconstructed losslessly; without the table the key
+    # is omitted and the consumer (build_theme) applies its own default.
+    voice_rows = _voice_table(sections)
+    voice: dict[str, Any] | None = None
+    if voice_rows:
+
+        def voice_list(key: str) -> list[str]:
+            return [
+                part.strip()
+                for part in voice_rows.get(key, "").split(";")
+                if part.strip()
+            ]
+
+        voice = {
+            "summary": voice_rows.get("resumo", ""),
+            "principles": voice_list("principios"),
+            "avoid": voice_list("evitar"),
+            "person": voice_rows.get("pessoa") or "você",
+            "emoji": voice_rows.get("emoji") or "none",
+        }
+
+    brand: dict[str, Any] = {
         "version": 2,
         "name": fm.get("name") or "Brand",
         "language": bare("Idioma") or "pt-BR",
@@ -635,6 +842,9 @@ def _build_brand(fm: dict[str, Any], meta: dict[str, str]) -> dict[str, Any]:
         "design": design,
         "aceite": bare("Aceite").lower() in ("true", "sim", "yes", "1", "aprovado", "ok"),
     }
+    if voice is not None:
+        brand["voice"] = voice
+    return brand
 
 
 def _build_tokens(fm: dict[str, Any]) -> dict[str, Any]:
@@ -689,7 +899,7 @@ def load_design(path: str | Path) -> DesignDoc:
         path=design_path,
         meta=meta,
         sections=sections,
-        brand=_build_brand(fm, meta),
+        brand=_build_brand(fm, meta, sections),
         tokens=_build_tokens(fm),
     )
 
@@ -817,11 +1027,27 @@ def _design_front_matter(brand: dict[str, Any]) -> dict[str, Any]:
         spec = colors_src.get(role)
         if spec is None:
             continue
-        if role == "support" and isinstance(spec, list):
-            hexes = [_hex_of(item) for item in spec]
-            hexes = [hexv for hexv in hexes if hexv]
-            if hexes:
-                color_map[role] = hexes
+        if role == "support":
+            # Scalar when one colour, a grouped name-slug -> hex map when 2+,
+            # omitted when none. Never a YAML list (the linter rejects it).
+            items = spec if isinstance(spec, list) else [spec]
+            pairs: list[tuple[str, str]] = []
+            for item in items:
+                hexv = _hex_of(item)
+                if not hexv:
+                    continue
+                name = str(item.get("name") or "").strip() if isinstance(item, dict) else ""
+                pairs.append((name, hexv))
+            if len(pairs) == 1:
+                color_map[role] = pairs[0][1]
+            elif pairs:
+                grouped: dict[str, str] = {}
+                for index, (name, hexv) in enumerate(pairs):
+                    key = _slug(name) if name else f"support-{index + 1}"
+                    while key in grouped:
+                        key = f"{key}-{index + 1}"
+                    grouped[key] = hexv
+                color_map[role] = grouped
             continue
         hexv = _hex_of(spec) if isinstance(spec, dict) else str(spec).strip()
         if hexv:
@@ -837,7 +1063,13 @@ def _design_front_matter(brand: dict[str, Any]) -> dict[str, Any]:
         elif isinstance(spec, str):
             family = spec.strip()
         if family:
-            typography[role] = {"fontFamily": family}
+            entry: dict[str, Any] = {"fontFamily": family}
+            if isinstance(spec, dict):
+                if spec.get("weight") is not None:
+                    entry["fontWeight"] = spec["weight"]
+                if spec.get("tracking") is not None:
+                    entry["letterSpacing"] = spec["tracking"]
+            typography[role] = entry
 
     shape = design.get("shape") if isinstance(design.get("shape"), dict) else {}
     radius: Any = shape.get("radius", "soft")
@@ -859,7 +1091,15 @@ def _design_front_matter(brand: dict[str, Any]) -> dict[str, Any]:
         fm["description"] = purpose
     if typography:
         fm["typography"] = typography
-    fm["rounded"] = {radius: f"{unit}px"}
+    rounded_map: dict[str, Any] = {radius: f"{unit}px"}
+    custom_radius = shape.get("radius")
+    if isinstance(custom_radius, dict):
+        # Custom step overrides ride beside the profile so the object survives
+        # the round-trip (the profile alone only carries the default scale).
+        for key in ("xs", "sm", "md", "lg", "xl"):
+            if key in custom_radius:
+                rounded_map[key] = f"{int(custom_radius[key])}px"
+    fm["rounded"] = rounded_map
     fm["spacing"] = {"base": unit}
     return fm
 
@@ -955,18 +1195,95 @@ def _design_metadata(brand: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def _table_cell(value: Any) -> str:
+    """Single-line markdown cell: collapse whitespace, neutralise pipes."""
+
+    return " ".join(str(value).split()).replace("|", "·")
+
+
+def _design_colors_table(brand: dict[str, Any]) -> str:
+    """``| Papel | Token | Hex | Nota |`` — the lossless name/note carrier."""
+
+    design = brand.get("design") if isinstance(brand.get("design"), dict) else {}
+    colors = design.get("colors") if isinstance(design.get("colors"), dict) else {}
+    lines = ["| Papel | Token | Hex | Nota |", "| --- | --- | --- | --- |"]
+    for role in COLOR_ROLES:
+        spec = colors.get(role)
+        if spec is None:
+            continue
+        items = spec if isinstance(spec, list) else [spec]
+        for index, item in enumerate(items):
+            token = role if index == 0 else f"{role}-{index + 1}"
+            if isinstance(item, dict):
+                name = str(item.get("name") or role.capitalize())
+                hexv = _hex_of(item)
+                note = str(item.get("note") or "")
+            else:
+                name, hexv, note = role.capitalize(), _hex_of(item), ""
+            lines.append(
+                f"| {_table_cell(name)} | {token} | {_table_cell(hexv)} | {_table_cell(note)} |"
+            )
+    return "\n".join(lines)
+
+
+def _design_type_table(brand: dict[str, Any]) -> str:
+    """``| Papel | Peso | Tracking | Caixa |`` — weight/tracking/case carrier."""
+
+    design = brand.get("design") if isinstance(brand.get("design"), dict) else {}
+    type_block = design.get("type") if isinstance(design.get("type"), dict) else {}
+    lines = ["| Papel | Peso | Tracking | Caixa |", "| --- | --- | --- | --- |"]
+    for role, default_weight in (("display", 600), ("body", 400)):
+        spec = type_block.get(role)
+        spec = spec if isinstance(spec, dict) else {}
+        weight = spec.get("weight", default_weight)
+        tracking = spec.get("tracking", "normal")
+        case = spec.get("case", "none")
+        lines.append(
+            f"| {role} | {_table_cell(weight)} | {_table_cell(tracking)} | {_table_cell(case)} |"
+        )
+    return "\n".join(lines)
+
+
+def _design_voice_table(brand: dict[str, Any]) -> str:
+    """``| Campo | Valor |`` voice carrier; empty when the brand has no voice."""
+
+    voice = brand.get("voice")
+    if not isinstance(voice, dict):
+        return ""
+
+    def joined(key: str) -> str:
+        items = voice.get(key) or []
+        return "; ".join(str(item) for item in items) if isinstance(items, list) else str(items)
+
+    rows = [
+        ("Resumo", voice.get("summary") or ""),
+        ("Princípios", joined("principles")),
+        ("Evitar", joined("avoid")),
+        ("Pessoa", voice.get("person") or "você"),
+        ("Emoji", voice.get("emoji") or "none"),
+    ]
+    lines = ["| Campo | Valor |", "| --- | --- |"]
+    for key, value in rows:
+        lines.append(f"| {key} | {_table_cell(value)} |")
+    return "\n".join(lines)
+
+
 def new_design(brand: dict[str, Any]) -> str:
     """Render a canonical ``DESIGN.md`` from a v2 brand dict.
 
-    Fills the YAML front matter and the ``## Overview`` metadata table from
-    ``brand``; every prose section is seeded with ``[placeholder]`` lines for the
-    agent to write. Extension sections (Iconography, Imagery, Logo, Recipes)
-    follow the canonical ones in order.
+    Fills the YAML front matter, the ``## Overview`` metadata table and the
+    lossless prose tables (Colors, Typography, Voice & Content Strategy) from
+    ``brand``; every other prose section is seeded with ``[placeholder]`` lines
+    for the agent to write. Extension sections (Iconography, Imagery, Logo,
+    Recipes) follow the canonical ones in order.
     """
 
     template = TEMPLATE_FILE.read_text(encoding="utf-8")
     text = template.replace("{{FRONT_MATTER}}", _dump_yaml(_design_front_matter(brand)))
-    return text.replace("{{META_TABLE}}", _design_metadata(brand))
+    text = text.replace("{{META_TABLE}}", _design_metadata(brand))
+    text = text.replace("{{COLORS_TABLE}}", _design_colors_table(brand))
+    text = text.replace("{{TYPE_TABLE}}", _design_type_table(brand))
+    return text.replace("{{VOICE_TABLE}}", _design_voice_table(brand))
 
 
 def apply_compiled(doc: DesignDoc, compiled: dict[str, Any]) -> str:

@@ -12,10 +12,18 @@ description: "Compor perfumes de autor em pequenos lotes, para quem prefere mem�
 typography:
   display:
     fontFamily: "Cormorant Garamond"
+    fontWeight: 500
+    letterSpacing: "0.01em"
   body:
     fontFamily: "Inter"
+    fontWeight: 300
 rounded:
   soft: "8px"
+  xs: "0px"
+  sm: "2px"
+  md: "4px"
+  lg: "8px"
+  xl: "12px"
 spacing:
   base: 8
 ---
@@ -50,11 +58,25 @@ spacing:
 
 ## Colors
 
-[placeholder — explique a paleta: papel (`canvas`), superfície (`surface`), tinta (`ink`), cor de ação (`primary`) e apoio (`accent`/`support`). Não repita os hex: eles vivem no front matter. Tokens semânticos e overrides de modo escuro são derivados pelo compilador e não se editam à mão.]
+[placeholder — explique a paleta: papel (`canvas`), superfície (`surface`), tinta (`ink`), cor de ação (`primary`) e apoio (`accent`/`support`). A tabela abaixo é o registro lossless de nome, token, hex e nota de cada cor; os hex normativos vivem no front matter. Tokens semânticos e overrides de modo escuro são derivados pelo compilador e não se editam à mão.]
+
+| Papel | Token | Hex | Nota |
+| --- | --- | --- | --- |
+| Noite | canvas | #0B0A09 |  |
+| Fumê | surface | #16130F |  |
+| Marfim | ink | #F2EBDD |  |
+| Ouro Velho | primary | #C6A15B |  |
+| Ameixa | accent | #6E3B52 |  |
+| Pedra | support | #8C8577 |  |
 
 ## Typography
 
-[placeholder — explique os papéis de `display` e `body`, as famílias e a escala. Nunca use `max-width` para forçar quebra de título; a medida de leitura vale só para prosa corrida.]
+[placeholder — explique os papéis de `display` e `body`, as famílias e a escala. A tabela abaixo registra peso, tracking e caixa de cada papel. Nunca use `max-width` para forçar quebra de título; a medida de leitura vale só para prosa corrida.]
+
+| Papel | Peso | Tracking | Caixa |
+| --- | --- | --- | --- |
+| display | 500 | 0.01em | none |
+| body | 300 | normal | none |
 
 ## Layout
 
@@ -74,7 +96,16 @@ spacing:
 
 ## Voice & Content Strategy
 
-[placeholder — descreva a pessoa (você), o tempo verbal, o uso de emoji e o que evitar. Sem jargão de marketing e sem inventar números, clientes ou depoimentos.]
+[placeholder — descreva a pessoa (você), o tempo verbal, o uso de emoji e o que evitar. Sem jargão de marketing e sem inventar números, clientes ou depoimentos. A tabela abaixo é o registro lossless da voz (resumo, princípios, evitar, pessoa, emoji).]
+
+| Campo | Valor |
+| --- | --- |
+| Resumo | Descreve matéria e memória; nunca promete status. |
+| Princípios | substantivo concreto; ritmo lento; silêncio entre frases |
+| Evitar | superlativo; urgência; nome de celebridade |
+| Pessoa | você |
+| Emoji | none |
+
 Frase autoral. [placeholder — escreva a frase de assinatura da marca; fatos não confirmados ficam como placeholder e aparecem na nota de entrega.]
 
 ## Components

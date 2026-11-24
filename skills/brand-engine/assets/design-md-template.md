@@ -10,11 +10,15 @@
 
 ## Colors
 
-[placeholder — explique a paleta: papel (`canvas`), superfície (`surface`), tinta (`ink`), cor de ação (`primary`) e apoio (`accent`/`support`). Não repita os hex: eles vivem no front matter. Tokens semânticos e overrides de modo escuro são derivados pelo compilador e não se editam à mão.]
+[placeholder — explique a paleta: papel (`canvas`), superfície (`surface`), tinta (`ink`), cor de ação (`primary`) e apoio (`accent`/`support`). A tabela abaixo é o registro lossless de nome, token, hex e nota de cada cor; os hex normativos vivem no front matter. Tokens semânticos e overrides de modo escuro são derivados pelo compilador e não se editam à mão.]
+
+{{COLORS_TABLE}}
 
 ## Typography
 
-[placeholder — explique os papéis de `display` e `body`, as famílias e a escala. Nunca use `max-width` para forçar quebra de título; a medida de leitura vale só para prosa corrida.]
+[placeholder — explique os papéis de `display` e `body`, as famílias e a escala. A tabela abaixo registra peso, tracking e caixa de cada papel. Nunca use `max-width` para forçar quebra de título; a medida de leitura vale só para prosa corrida.]
+
+{{TYPE_TABLE}}
 
 ## Layout
 
@@ -34,7 +38,10 @@
 
 ## Voice & Content Strategy
 
-[placeholder — descreva a pessoa (você), o tempo verbal, o uso de emoji e o que evitar. Sem jargão de marketing e sem inventar números, clientes ou depoimentos.]
+[placeholder — descreva a pessoa (você), o tempo verbal, o uso de emoji e o que evitar. Sem jargão de marketing e sem inventar números, clientes ou depoimentos. A tabela abaixo é o registro lossless da voz (resumo, princípios, evitar, pessoa, emoji).]
+
+{{VOICE_TABLE}}
+
 Frase autoral. [placeholder — escreva a frase de assinatura da marca; fatos não confirmados ficam como placeholder e aparecem na nota de entrega.]
 
 ## Components

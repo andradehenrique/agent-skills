@@ -66,13 +66,12 @@ def checker():
 
 
 def brand(fixture: str) -> dict:
-    """Full-fidelity v2 dict for the render assertions (voice, colour names,
-    custom type weights, named gradients). DESIGN.md cannot round-trip those
-    fields, so render tests read the source v2 JSON kept on disk for the
-    migrator; the path-based tests below exercise load_brand on .design.md."""
-    return json.loads(
-        (FIXTURES / f"{fixture}.brand.json").read_text(encoding="utf-8")
-    )
+    """v2 dict for the render assertions, from the canonical DESIGN.md.
+
+    ``design_md.load_design(...).brand`` round-trips voice, colour names,
+    custom type weights/tracking/case and named gradients losslessly, so the
+    render tests exercise exactly the representation production produces."""
+    return dm.load_design(FIXTURES / f"{fixture}.design.md").brand
 
 
 def render(fmt: str, theme: str | None = None, fixture: str = "forno-e-brasa") -> str:

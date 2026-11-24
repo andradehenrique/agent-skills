@@ -12,8 +12,10 @@ description: "Levar pizza de fermentação longa e assada na lenha para a mesa d
 typography:
   display:
     fontFamily: "Fraunces"
+    fontWeight: 600
   body:
     fontFamily: "Source Sans 3"
+    fontWeight: 400
 rounded:
   soft: "8px"
 spacing:
@@ -50,11 +52,25 @@ spacing:
 
 ## Colors
 
-[placeholder — explique a paleta: papel (`canvas`), superfície (`surface`), tinta (`ink`), cor de ação (`primary`) e apoio (`accent`/`support`). Não repita os hex: eles vivem no front matter. Tokens semânticos e overrides de modo escuro são derivados pelo compilador e não se editam à mão.]
+[placeholder — explique a paleta: papel (`canvas`), superfície (`surface`), tinta (`ink`), cor de ação (`primary`) e apoio (`accent`/`support`). A tabela abaixo é o registro lossless de nome, token, hex e nota de cada cor; os hex normativos vivem no front matter. Tokens semânticos e overrides de modo escuro são derivados pelo compilador e não se editam à mão.]
+
+| Papel | Token | Hex | Nota |
+| --- | --- | --- | --- |
+| Creme | canvas | #F4E9D8 | superfície clara |
+| Massa | surface | #FFFBF4 | cartão e card |
+| Tinta | ink | #241A14 | texto e contorno |
+| Brasa | primary | #A6402F | ação e assinatura |
+| Terracota | accent | #C97B4A | apoio quente |
+| Oliva | support | #5F6B45 | frescor e contraste |
 
 ## Typography
 
-[placeholder — explique os papéis de `display` e `body`, as famílias e a escala. Nunca use `max-width` para forçar quebra de título; a medida de leitura vale só para prosa corrida.]
+[placeholder — explique os papéis de `display` e `body`, as famílias e a escala. A tabela abaixo registra peso, tracking e caixa de cada papel. Nunca use `max-width` para forçar quebra de título; a medida de leitura vale só para prosa corrida.]
+
+| Papel | Peso | Tracking | Caixa |
+| --- | --- | --- | --- |
+| display | 600 | normal | none |
+| body | 400 | normal | none |
 
 ## Layout
 
@@ -74,7 +90,16 @@ spacing:
 
 ## Voice & Content Strategy
 
-[placeholder — descreva a pessoa (você), o tempo verbal, o uso de emoji e o que evitar. Sem jargão de marketing e sem inventar números, clientes ou depoimentos.]
+[placeholder — descreva a pessoa (você), o tempo verbal, o uso de emoji e o que evitar. Sem jargão de marketing e sem inventar números, clientes ou depoimentos. A tabela abaixo é o registro lossless da voz (resumo, princípios, evitar, pessoa, emoji).]
+
+| Campo | Valor |
+| --- | --- |
+| Resumo | Fala de forno, farinha e bairro; convida sem cerimônia. |
+| Princípios | frase curta; matéria concreta; calor sem exagero |
+| Evitar | gourmetização; superlativo; promessa de entrega |
+| Pessoa | você |
+| Emoji | none |
+
 Frase autoral. [placeholder — escreva a frase de assinatura da marca; fatos não confirmados ficam como placeholder e aparecem na nota de entrega.]
 
 ## Components
