@@ -4,7 +4,7 @@ Run with the stdlib runner (pytest is unavailable in this repo)::
 
     python3 skills/brand-engine/tests/test_smoke.py
 
-The smoke test uses the coherent ``omnia.brand.json`` fixture and generates
+The smoke test uses the coherent ``omnia.design.md`` fixture and generates
 every entry in ``new_page.FORMATS`` into a temp directory. Each file must be a
 complete page (no ``{{`` leftovers), pass ``check_page.check_page`` with zero
 ERROR, and stay format-specific: ``onepage`` and ``report`` must differ in
@@ -25,7 +25,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
-OMNIA = FIXTURES / "omnia.brand.json"
+OMNIA = FIXTURES / "omnia.design.md"
 TITLE = "Omnia Labs"
 
 sys.path.insert(0, str(SCRIPTS))

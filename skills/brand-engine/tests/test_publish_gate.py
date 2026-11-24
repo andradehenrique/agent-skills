@@ -25,7 +25,7 @@ SKILL = ROOT / "SKILL.md"
 EVALS = ROOT / "evals" / "evals.json"
 README = ROOT.parents[1] / "README.md"
 SCRIPTS = ROOT / "scripts"
-SAMPLE_BRAND = Path(__file__).resolve().parent / "fixtures" / "forno-e-brasa.brand.json"
+SAMPLE_BRAND = Path(__file__).resolve().parent / "fixtures" / "forno-e-brasa.design.md"
 
 FORMATS = (
     "manual",

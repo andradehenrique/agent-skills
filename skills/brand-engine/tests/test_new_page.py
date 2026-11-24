@@ -41,6 +41,8 @@ except ImportError as exc:  # pragma: no cover - only on the first red run
 else:
     IMPORT_ERROR = None
 
+import design_md as dm  # noqa: E402
+
 EXPECTED_FORMATS = (
     "manual",
     "onepage",
@@ -64,7 +66,13 @@ def checker():
 
 
 def brand(fixture: str) -> dict:
-    return generator().load_brand(FIXTURES / f"{fixture}.brand.json")
+    """Full-fidelity v2 dict for the render assertions (voice, colour names,
+    custom type weights, named gradients). DESIGN.md cannot round-trip those
+    fields, so render tests read the source v2 JSON kept on disk for the
+    migrator; the path-based tests below exercise load_brand on .design.md."""
+    return json.loads(
+        (FIXTURES / f"{fixture}.brand.json").read_text(encoding="utf-8")
+    )
 
 
 def render(fmt: str, theme: str | None = None, fixture: str = "forno-e-brasa") -> str:
@@ -73,7 +81,7 @@ def render(fmt: str, theme: str | None = None, fixture: str = "forno-e-brasa") -
 
 def generate(fmt: str, out: str | Path, **kwargs: object) -> str:
     mod = generator()
-    path = mod.new_page(fmt, FIXTURES / "forno-e-brasa.brand.json", "Forno & Brasa", out, **kwargs)
+    path = mod.new_page(fmt, FIXTURES / "forno-e-brasa.design.md", "Forno & Brasa", out, **kwargs)
     assert isinstance(path, Path), f"new_page must return a path, got {type(path)}"
     return path.read_text(encoding="utf-8")
 
@@ -356,10 +364,10 @@ def test_restyle_updates_theme_blocks_and_preserves_body() -> None:
         assert marker != original
         target.write_text(marker, encoding="utf-8")
 
-        data = json.loads((FIXTURES / "forno-e-brasa.brand.json").read_text(encoding="utf-8"))
+        data = brand("forno-e-brasa")
         data["design"]["colors"]["primary"]["hex"] = "#123456"
-        brand_file = Path(tmp) / "brand.json"
-        brand_file.write_text(json.dumps(data), encoding="utf-8")
+        brand_file = Path(tmp) / "DESIGN.md"
+        brand_file.write_text(dm.new_design(data), encoding="utf-8")
 
         mod.restyle(target, brand_file)  # in place, no --force
 
@@ -383,7 +391,7 @@ def test_restyle_cli_refuses_incompatible_flags() -> None:
             code = mod.main(
                 [
                     "--brand",
-                    str(FIXTURES / "forno-e-brasa.brand.json"),
+                    str(FIXTURES / "forno-e-brasa.design.md"),
                     "--restyle",
                     "--theme",
                     "dark",
@@ -396,10 +404,10 @@ def test_restyle_cli_refuses_incompatible_flags() -> None:
         assert "--restyle" in message and "--theme" in message
         assert target.read_text(encoding="utf-8") == before
 
-        data = json.loads((FIXTURES / "forno-e-brasa.brand.json").read_text(encoding="utf-8"))
+        data = brand("forno-e-brasa")
         data["design"]["colors"]["primary"]["hex"] = "#123456"
-        brand_file = Path(tmp) / "brand.json"
-        brand_file.write_text(json.dumps(data), encoding="utf-8")
+        brand_file = Path(tmp) / "DESIGN.md"
+        brand_file.write_text(dm.new_design(data), encoding="utf-8")
 
         with contextlib.redirect_stderr(io.StringIO()):
             code = mod.main(
@@ -547,7 +555,7 @@ def test_new_page_refuses_overwrite() -> None:
 
         mod.new_page(
             "blank",
-            FIXTURES / "forno-e-brasa.brand.json",
+            FIXTURES / "forno-e-brasa.design.md",
             "Outro título",
             target,
             force=True,

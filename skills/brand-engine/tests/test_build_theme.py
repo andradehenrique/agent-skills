@@ -19,7 +19,7 @@ from typing import Any, Callable
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
-SAMPLE_BRAND = FIXTURES / "forno-e-brasa.brand.json"
+SAMPLE_BRAND = FIXTURES / "forno-e-brasa.design.md"
 SAMPLE_DESIGN = FIXTURES / "minimal.design.md"
 
 sys.path.insert(0, str(SCRIPTS))
@@ -41,11 +41,21 @@ def builder():
 
 
 def fixture(name: str) -> Path:
-    return FIXTURES / f"{name}.brand.json"
+    return FIXTURES / f"{name}.design.md"
 
 
 def brand_data(name: str = "forno-e-brasa") -> dict[str, Any]:
-    return json.loads(fixture(name).read_text(encoding="utf-8"))
+    """Full-fidelity, mutable v2 dict for validation/compilation tests.
+
+    ``design_md.load_design(...).brand`` cannot round-trip the ``voice`` block,
+    colour ``name``/``note``, custom type weights/tracking/case, a custom radius
+    object, or a gradient that names colours. The mutation and theme-compilation
+    tests assert on those fields, so they read the source v2 JSON (kept on disk
+    for the migrator) rather than the lossy DESIGN.md reconstruction.
+    """
+    return json.loads(
+        fixture(name).with_name(f"{name}.brand.json").read_text(encoding="utf-8")
+    )
 
 
 def expect_error(

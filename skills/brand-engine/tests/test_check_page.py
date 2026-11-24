@@ -20,7 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
-BRAND = FIXTURES / "forno-e-brasa.brand.json"
+BRAND = FIXTURES / "forno-e-brasa.design.md"
 
 sys.path.insert(0, str(SCRIPTS))
 
