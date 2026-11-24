@@ -152,6 +152,24 @@ def test_full_v2_roundtrip(tmp_path):
         assert loaded["design"]["shape"]["radius"] == source["design"]["shape"]["radius"], name
 
 
+def test_design_front_matter_omits_non_dimension_letter_spacing():
+    """``letterSpacing`` is only written for real dimensions (the linter rule)."""
+
+    brand = _source_brand("omnia")
+    brand["design"]["type"]["display"]["tracking"] = "normal"
+    brand["design"]["type"]["body"]["tracking"] = "-0.01em"
+
+    fm = dm._design_front_matter(brand)
+
+    assert "letterSpacing" not in fm["typography"]["display"]
+    assert fm["typography"]["body"]["letterSpacing"] == "-0.01em"
+
+    for value in ("none", "", "  "):
+        brand["design"]["type"]["body"]["tracking"] = value
+        fm = dm._design_front_matter(brand)
+        assert "letterSpacing" not in fm["typography"]["body"], value
+
+
 def test_semicolons_survive_roundtrip(tmp_path):
     """Separators inside list carriers are escaped, not silently split."""
 

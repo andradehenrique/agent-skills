@@ -1086,6 +1086,16 @@ def _dump_yaml(data: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+# A real CSS dimension: px/em/rem (optionally negative/decimal) or a plain
+# numeric value. ``normal``/``none``/``""`` are not dimensions and must not be
+# written as ``letterSpacing`` (the linter rejects them).
+_DIMENSION_RE = re.compile(r"^-?\d*\.?\d+(?:px|em|rem|%)?$")
+
+
+def _is_dimension(value: Any) -> bool:
+    return bool(_DIMENSION_RE.match(str(value).strip()))
+
+
 def _design_front_matter(brand: dict[str, Any]) -> dict[str, Any]:
     """Build the normative YAML front matter from a v2 brand dict.
 
@@ -1142,8 +1152,9 @@ def _design_front_matter(brand: dict[str, Any]) -> dict[str, Any]:
             if isinstance(spec, dict):
                 if spec.get("weight") is not None:
                     entry["fontWeight"] = spec["weight"]
-                if spec.get("tracking") is not None:
-                    entry["letterSpacing"] = spec["tracking"]
+                tracking = spec.get("tracking")
+                if tracking is not None and _is_dimension(tracking):
+                    entry["letterSpacing"] = tracking
             typography[role] = entry
 
     shape = design.get("shape") if isinstance(design.get("shape"), dict) else {}

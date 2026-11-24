@@ -1666,32 +1666,24 @@ def _compiled_front_matter(model: _Model, brand: dict[str, Any]) -> dict[str, An
 
     fm = design_md._design_front_matter(brand)
 
-    # Brand input palette, normalized: support is always a list of colour objects.
-    palette: dict[str, Any] = {}
-    support: list[dict[str, str]] = []
-    for color in model.colors:
-        entry: dict[str, str] = {"name": color.name, "hex": color.hex}
-        if color.note:
-            entry["note"] = color.note
-        if color.role == "support":
-            support.append(entry)
-        else:
-            palette[color.role] = entry
-    if support:
-        palette["support"] = support
-
-    # Derived semantic colors. The colliding role names (canvas/surface/primary/
-    # accent) stay as the approved inputs above; the remaining light tokens are
-    # recorded alongside them, and the full dark set lives under ``colors.dark``.
+    # ``_design_front_matter`` already emits the brand palette in the linter's
+    # shape (hex strings; ``support`` as a scalar or a name->hex map). Keep it
+    # and merge the derived light semantic tokens only where a role is absent;
+    # ``canvas``/``surface``/``primary``/``accent`` and ``support`` keep the
+    # approved values. Dark overrides are a map of strings, never a nested
+    # colour object.
+    colors = fm.get("colors")
+    if not isinstance(colors, dict):
+        colors = {}
+        fm["colors"] = colors
     if "light" in model.modes:
         light = _semantic_tokens(model, "light")
         for key in SEMANTIC_COLOR_KEYS:
-            if key in ("canvas", "surface", "primary", "accent"):
-                continue
-            palette[key] = light[key]
+            if key not in colors:
+                colors[key] = light[key]
     if "dark" in model.modes:
-        palette["dark"] = _semantic_tokens(model, "dark")
-    fm["colors"] = palette
+        dark = _semantic_tokens(model, "dark")
+        colors["dark"] = {key: dark[key] for key in SEMANTIC_COLOR_KEYS}
 
     # No ``recipe`` key here on purpose. Writing the resolved brand-wide recipe
     # into the front matter re-pins the default: ``recipes.recipe_for`` would
@@ -1712,16 +1704,47 @@ def _compiled_front_matter(model: _Model, brand: dict[str, Any]) -> dict[str, An
     fm["stack"] = {
         name: layout[f"stack-{name}"] for name in ("tight", "compact", "block", "section")
     }
-    fm["components"] = {
-        "button": {"min-height": "var(--b-control-md)"},
-        "input": {"min-height": "var(--b-control-lg)", "border-color": "var(--b-line-input)"},
-        "chip": {"min-height": "var(--b-control-sm)"},
-        "icon": {"size": "var(--b-icon-20)"},
-        "tile": {"size": "var(--b-tile-40)"},
-        "card": {"background": "var(--b-surface)", "radius": "var(--b-radius-md)"},
-        "stack": {"gap": "var(--b-stack-block)"},
-        "container": {"max-width": "var(--b-container)"},
-    }
+    # Components use only the linter's sub-token vocabulary
+    # (backgroundColor, textColor, typography, rounded, padding, size, height,
+    # width) and reference tokens that exist in this compiled map. Geometry
+    # comes from the layout tokens; radius falls back to the active profile.
+    rounded_map = fm.get("rounded") if isinstance(fm.get("rounded"), dict) else {}
+    profile = next(iter(rounded_map), None)
+
+    def rounded_ref(*preferred: str) -> str | None:
+        for key in preferred:
+            if key in rounded_map:
+                return f"{{rounded.{key}}}"
+        return f"{{rounded.{profile}}}" if profile else None
+
+    def color_ref(key: str) -> str | None:
+        return f"{{colors.{key}}}" if key in colors else None
+
+    components: dict[str, dict[str, str]] = {}
+
+    def add(name: str, **tokens: str | None) -> None:
+        entry = {key: value for key, value in tokens.items() if value is not None}
+        if entry:
+            components[name] = entry
+
+    add(
+        "button",
+        height=layout["control-md"],
+        rounded=rounded_ref("sm"),
+        backgroundColor=color_ref("primary"),
+        textColor=color_ref("on-primary"),
+    )
+    add("input", height=layout["control-lg"], rounded=rounded_ref("sm"))
+    add("chip", height=layout["control-sm"], rounded=rounded_ref("full"))
+    add("icon", size=layout["icon-20"])
+    add("tile", size=layout["tile-40"])
+    add(
+        "card",
+        rounded=rounded_ref("md"),
+        backgroundColor=color_ref("surface"),
+        textColor=color_ref("fg"),
+    )
+    fm["components"] = components
     return fm
 
 

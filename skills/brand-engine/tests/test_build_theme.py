@@ -792,6 +792,73 @@ def test_compiled_design_md_round_trips(tmp_path) -> None:
     assert "## Overview" in text
 
 
+def test_compiled_real_omnia_is_lint_shaped(tmp_path) -> None:
+    """A migrated real brand compiles to the front-matter shapes the linter wants.
+
+    Regression for the Task 10 acceptance run: the compiled DESIGN.md used to
+    overwrite ``colors`` with ``{name, hex, note}`` objects and a ``support``
+    list, emit ``letterSpacing: normal`` and unknown component sub-tokens.
+    """
+
+    import migrate_brand_json as mig
+
+    mod = builder()
+    source = next(FIXTURES.glob("omnia*.json"))
+    design = mig.migrate(source, tmp_path)
+    built = mod.build_theme(design, force=True)
+    compiled = built.compiled
+
+    colors = compiled["colors"]
+    for key, value in colors.items():
+        if key == "dark":
+            assert isinstance(value, dict) and value, key
+            assert all(isinstance(item, str) for item in value.values()), key
+        elif key == "support":
+            assert not isinstance(value, list), "support must not be a YAML list"
+            assert isinstance(value, str) or (
+                isinstance(value, dict)
+                and all(isinstance(item, str) for item in value.values())
+            ), key
+        else:
+            assert isinstance(value, str), (
+                f"colors.{key} must be a CSS colour string (got {value!r})"
+            )
+
+    # The written DESIGN.md must reload into the same colour shape (no objects,
+    # no support list); a regression here is what made real brands unclean.
+    reloaded = dm.load_design(design)
+    written = reloaded.tokens["colors"]
+    for key, value in written.items():
+        if key == "dark":
+            assert isinstance(value, dict), key
+            assert all(isinstance(item, str) for item in value.values()), key
+        else:
+            assert not isinstance(value, (list, dict)) or key == "support", key
+    assert isinstance(written["canvas"], str)
+
+    for role, spec in compiled["typography"].items():
+        spacing = spec.get("letterSpacing")
+        assert spacing not in ("normal", "none", ""), (role, spacing)
+
+    allowed = {
+        "backgroundColor",
+        "textColor",
+        "typography",
+        "rounded",
+        "padding",
+        "size",
+        "height",
+        "width",
+    }
+    for name, spec in compiled["components"].items():
+        assert spec, name
+        for token, value in spec.items():
+            assert token in allowed, (name, token)
+            for group, key in re.findall(r"\{([a-z-]+)\.([a-z0-9-]+)\}", value):
+                assert group in compiled, (name, token, group)
+                assert key in compiled[group], (name, token, f"{{{group}.{key}}}")
+
+
 def test_built_design_md_keeps_per_format_geometry(tmp_path) -> None:
     """The documented build flow must not re-pin the brand-wide recipe.
 
