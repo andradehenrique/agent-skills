@@ -836,6 +836,70 @@ def test_demo_note_is_empty_in_real_mode() -> None:
     assert "data-demo-note" in mod.render_page("blank", brand("brutalist"), "X")
 
 
+def test_demo_single_cell_metric_uses_the_whole_string_as_value() -> None:
+    data = brand("omnia")
+    data["demo"]["Métrica 1"] = "99,9% de disponibilidade no trimestre"
+
+    for fmt in EXPECTED_FORMATS:
+        html = generator().render_page(fmt, data, "Omnia Labs")
+        assert "[placeholder" not in html.lower(), fmt
+
+    deck = generator().render_page("deck", data, "Omnia Labs")
+    assert "99,9% de disponibilidade no trimestre" in deck
+    assert "resultado do período" in deck
+
+
+def test_demo_render_raises_when_a_placeholder_reaches_the_page() -> None:
+    data = brand("omnia")
+    data["demo"]["Métrica 2"] = "12 · [placeholder — complete] · no mês"
+
+    try:
+        generator().render_page("onepage", data, "Omnia Labs")
+    except RuntimeError as exc:
+        assert "[placeholder" in str(exc)
+    else:
+        raise AssertionError("demo render must reject a leaked [placeholder]")
+
+
+def test_ai_ops_brand_has_no_food_specific_scaffolding() -> None:
+    data = brand("omnia")
+    forbidden = ("mesa", "pão", "forno", "salão", "jantar", "café da casa")
+
+    for fmt in ("app", "brand-kit", "report"):
+        html = generator().render_page(fmt, data, "Omnia Labs").lower()
+        for word in forbidden:
+            assert word not in html, f"{fmt} leaks {word!r} for an AI/ops brand"
+
+
+def test_demo_drops_mid_string_placeholders_from_brand_scalars() -> None:
+    data = brand("omnia")
+    data["purpose"] = "Marca de bairro. [placeholder — complete]"
+    data["persona"] = "Pessoas do bairro. [placeholder — complete]"
+    data["territory"] = "Território claro. [placeholder — complete]"
+    data["archetype"] = "Sábio [placeholder — complete]"
+    data["voice"]["summary"] = "Fala direta. [placeholder — complete]"
+    data["design"]["imagery"]["treatment"] = "Luz lateral. [placeholder — complete]"
+    data["design"]["logo"]["notes"] = "Geometria aberta. [placeholder — complete]"
+    data["design"]["colors"]["primary"]["note"] = "Cor de ação. [placeholder — complete]"
+
+    for fmt in EXPECTED_FORMATS:
+        html = generator().render_page(fmt, data, "Omnia Labs")
+        assert "[placeholder" not in html.lower(), fmt
+
+    manual = generator().render_page("manual", data, "Omnia Labs")
+    assert "Uma marca em demonstração" in manual
+    assert "Fala curta, concreta e sem superlativo." in manual
+    assert "Geometria e proporção definidas na fase de logo." in manual
+    assert "luz natural e recorte limpo" in manual
+
+
+def test_real_mode_keeps_the_per_cell_kpi_placeholders() -> None:
+    html = generator().render_page("onepage", real_brand(), "Forno & Brasa")
+
+    assert "[00]" in html
+    assert "[placeholder — indicador]" in html
+
+
 # ---------------------------------------------------------------------------
 # Overwrite protection and CLI
 # ---------------------------------------------------------------------------

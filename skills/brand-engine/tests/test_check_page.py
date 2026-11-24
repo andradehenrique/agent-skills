@@ -685,6 +685,21 @@ def test_demo_page_requires_the_note() -> None:
     assert not has(clean, "content"), findings(clean)
 
 
+def test_demo_note_must_carry_visible_marker_text() -> None:
+    unlabelled = build(
+        '<p data-demo-note class="text-xs text-fg-subtle">Rótulo</p>',
+        mode="demo",
+    )
+    finding = assert_rule(unlabelled, "content")
+    assert "conteúdo fictício" in finding or "Demonstração" in finding, finding
+
+    labelled = build(
+        '<p data-demo-note class="text-xs text-fg-subtle">conteúdo fictício</p>',
+        mode="demo",
+    )
+    assert not has(labelled, "content"), findings(labelled)
+
+
 def test_demo_page_bans_placeholders() -> None:
     leaked = build(
         '<p class="mt-2 text-sm text-fg-muted">[placeholder — dado]</p>',

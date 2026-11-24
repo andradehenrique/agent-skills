@@ -26,7 +26,8 @@ Rules cover the Task 3 HTML contract:
 - static a11y: accessible names, table ``caption``/``th``/``scope``, duplicate
   ids, dangling ARIA/fragment references, no inline handlers on ``div``;
 - content mode: a page declaring ``<body data-content="demo">`` must carry the
-  visible ``[data-demo-note]`` label and must not contain a ``[placeholder``;
+  visible ``[data-demo-note]`` label, whose text says "Demonstração" or
+  "conteúdo fictício", and must not contain a ``[placeholder``;
   ``data-content="real"`` must not carry the demo label and may keep
   placeholders (WARN otherwise); a page without the attribute is not checked;
 - tokens only: no bare hex, palette utilities, raw colours or arbitrary colours
@@ -2001,8 +2002,9 @@ def _check_content(doc: _Document, html: str) -> list[str]:
 
     Demo is the default of the generator, but the checker only enforces the
     contract when the page declares it: a demo page must carry the visible
-    ``[data-demo-note]`` label and must not contain a ``[placeholder``; a real
-    page must not carry the demo label and may keep placeholders.
+    ``[data-demo-note]`` label, whose text must say "Demonstração" or
+    "conteúdo fictício", and must not contain a ``[placeholder``; a real page
+    must not carry the demo label and may keep placeholders.
     """
 
     body = doc.body
@@ -2010,18 +2012,32 @@ def _check_content(doc: _Document, html: str) -> list[str]:
     if mode not in ("demo", "real"):
         return []
 
-    has_note = any("data-demo-note" in element.attrs for element in doc.elements)
+    note_elements = [
+        element for element in doc.elements if "data-demo-note" in element.attrs
+    ]
+    note_text = " ".join(element.text() for element in note_elements).lower()
+    has_note_text = "demonstração" in note_text or "conteúdo fictício" in note_text
+    has_note = bool(note_elements)
     has_placeholder = "[placeholder" in html.lower()
 
     if mode == "demo":
         findings: list[str] = []
-        if not has_note:
+        if not note_elements:
             findings.append(
                 _finding(
                     "ERROR",
                     "content",
                     'demo page needs the visible label '
                     '([data-demo-note] "Demonstração · conteúdo fictício")',
+                )
+            )
+        elif not has_note_text:
+            findings.append(
+                _finding(
+                    "ERROR",
+                    "content",
+                    'the demo label must read "Demonstração" or "conteúdo '
+                    'fictício", not just carry [data-demo-note]',
                 )
             )
         if has_placeholder:

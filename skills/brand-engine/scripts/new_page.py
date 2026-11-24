@@ -223,14 +223,14 @@ CONTENT_COPY: dict[str, tuple[str, str]] = {
         "[placeholder — próximo passo, com dono e prazo.]",
     ),
     "DEMO_UTILITY_LINE": ("Demonstração · v1.0", "[placeholder — ambiente · versão]"),
-    "DEMO_ACTION": ("Peça hoje", "[placeholder — ação]"),
-    "DEMO_FIELD_LABEL": ("Mesa ou cliente", "[placeholder — rótulo do campo]"),
+    "DEMO_ACTION": ("Fale hoje", "[placeholder — ação]"),
+    "DEMO_FIELD_LABEL": ("Cliente ou código", "[placeholder — rótulo do campo]"),
     "DEMO_FIELD_HELP": (
-        "Use o número da mesa ou o nome do cliente.",
+        "Use o código do registro ou o nome do cliente.",
         "[placeholder — ajuda curta, sempre visível.]",
     ),
     "DEMO_CALLOUT": (
-        "O forno abre às 18h; o salão, às 18h30.",
+        "Atendimento das 9h às 18h; o retorno, até 18h30.",
         "[placeholder — contexto que muda a decisão de quem lê.]",
     ),
     "DEMO_STATE_NOTE": (
@@ -241,18 +241,18 @@ CONTENT_COPY: dict[str, tuple[str, str]] = {
         "Crie o primeiro item para ver a lista aqui.",
         "[placeholder — a saída do estado vazio.]",
     ),
-    "DEMO_KIT_ITEM_A": ("Pão de fermentação longa", "[placeholder — item A]"),
-    "DEMO_KIT_ITEM_B": ("Café da casa", "[placeholder — item B]"),
+    "DEMO_KIT_ITEM_A": ("Plano principal", "[placeholder — item A]"),
+    "DEMO_KIT_ITEM_B": ("Serviço principal", "[placeholder — item B]"),
     "DEMO_KIT_STATUS_A": ("Concluído", "[placeholder — status]"),
     "DEMO_KIT_STATUS_B": ("Em andamento", "[placeholder — status]"),
     "DEMO_KIT_VALUE_A": ("36 h", "[00]"),
     "DEMO_KIT_VALUE_B": ("12", "[00]"),
     "DEMO_FEEDBACK_SUCCESS": (
-        "Pedido confirmado; o preparo começa em seguida.",
+        "Registro confirmado; o andamento começa em seguida.",
         "[placeholder — confirmação com o próximo passo.]",
     ),
     "DEMO_FEEDBACK_WARNING": (
-        "A mesa fica reservada por 15 minutos.",
+        "O registro fica reservado por 15 minutos.",
         "[placeholder — o risco e como evitá-lo.]",
     ),
     "DEMO_FEEDBACK_DANGER": (
@@ -260,11 +260,11 @@ CONTENT_COPY: dict[str, tuple[str, str]] = {
         "[placeholder — o que falhou e o que fazer agora.]",
     ),
     "DEMO_FEEDBACK_INFO": (
-        "O forno abre às 18h.",
+        "Atendimento das 9h às 18h.",
         "[placeholder — contexto que evita uma dúvida.]",
     ),
     "DEMO_BODY_SAMPLE": (
-        "Pão de fermentação longa, café coado e conversa sem pressa: "
+        "Plano claro, resposta curta e conversa sem pressa: "
         "o texto da marca soa assim.",
         "[placeholder — um parágrafo curto de amostra.]",
     ),
@@ -278,19 +278,19 @@ CONTENT_COPY: dict[str, tuple[str, str]] = {
         "visual.]",
     ),
     "DEMO_DECK_MINI_PHRASE": (
-        "A fila caiu sem contratar.",
+        "O tempo caiu sem contratar.",
         "[placeholder — a frase que fica]",
     ),
     "DEMO_DECK_MINI_PAGE": ("01 / 06", "[placeholder — 01 / 00]"),
     "DEMO_DECK_MINI_SECTION": ("O caso", "[placeholder — seção]"),
     "DEMO_MANUAL_WRONG": (
-        "A melhor pizza da cidade, com ingredientes selecionados e "
+        "A melhor empresa da cidade, com detalhes selecionados e "
         "atendimento diferenciado.",
         "[placeholder — a mesma informação em tom oposto: genérica, sem "
         "ponto de vista e sem prova.]",
     ),
     # onepage
-    "DEMO_CTA_PRIMARY": ("Ver a oferta de hoje", "[placeholder — ação principal]"),
+    "DEMO_CTA_PRIMARY": ("Ver a oferta principal", "[placeholder — ação principal]"),
     "DEMO_CTA_SECONDARY": ("Como funciona", "[placeholder — ação secundária]"),
     "DEMO_PROOF_INTRO": (
         "Os números do caso fictício, com base e período em cada cartão.",
@@ -306,14 +306,14 @@ CONTENT_COPY: dict[str, tuple[str, str]] = {
         "Três decisões do caso fictício, do primeiro contato à entrega.",
         "[placeholder — uma linha explicando o mecanismo, não o benefício.]",
     ),
-    "DEMO_REASON_1_TITLE": ("Massa com tempo", "[placeholder — razão 01]"),
+    "DEMO_REASON_1_TITLE": ("Processo com tempo", "[placeholder — razão 01]"),
     "DEMO_REASON_1_BODY": (
-        "Fermentação longa e forno a lenha, sem atalho no processo.",
+        "Método consistente, sem atalho no processo.",
         "[placeholder — duas linhas de sustentação.]",
     ),
-    "DEMO_REASON_2_TITLE": ("Salão sem pressa", "[placeholder — razão 02]"),
+    "DEMO_REASON_2_TITLE": ("Atendimento sem pressa", "[placeholder — razão 02]"),
     "DEMO_REASON_2_BODY": (
-        "A equipe conhece o bairro e ajusta o ritmo da noite.",
+        "A equipe conhece a operação e ajusta o ritmo do período.",
         "[placeholder — duas linhas de sustentação.]",
     ),
     "DEMO_REASON_3_TITLE": ("Prova declarada", "[placeholder — razão 03]"),
@@ -321,26 +321,26 @@ CONTENT_COPY: dict[str, tuple[str, str]] = {
         "Cada número do caso traz base e período ao lado.",
         "[placeholder — duas linhas de sustentação.]",
     ),
-    "DEMO_FINAL_TITLE": ("Peça a oferta de hoje", "[placeholder — chamada final]"),
+    "DEMO_FINAL_TITLE": ("Conheça a oferta de hoje", "[placeholder — chamada final]"),
     "DEMO_FINAL_BODY": (
-        "Chame a casa no contato e receba o menu do dia.",
+        "Chame a equipe no contato e receba a proposta do dia.",
         "[placeholder — próximo passo, com dono e prazo.]",
     ),
-    "DEMO_FINAL_ACTION": ("Falar com a casa", "[placeholder — ação]"),
+    "DEMO_FINAL_ACTION": ("Falar com a equipe", "[placeholder — ação]"),
     # report
     "DEMO_REPORT_STATUS": (
         "Período encerrado com a meta batida",
         "[placeholder — estado do período]",
     ),
     "DEMO_REPORT_STATUS_NOTE": (
-        "O recorte fictício cobre 90 dias e compara o salão com o trimestre "
-        "anterior, sem novas contratações.",
+        "O recorte fictício cobre 90 dias e compara a operação com o "
+        "trimestre anterior, sem novas contratações.",
         "[placeholder — o que mudou, contra qual base e o que isso permite "
         "concluir.]",
     ),
     "DEMO_REPORT_DATA_INTRO": (
-        "Dados fictícios do bloco Demo, coletados no salão e no balcão; "
-        "pedidos de entrega ficam fora.",
+        "Dados fictícios do bloco Demo, coletados na operação; "
+        "registros de outro canal ficam fora.",
         "[placeholder — como os dados foram coletados e o que fica de fora.]",
     ),
     "DEMO_REPORT_CAPTION": (
@@ -352,11 +352,11 @@ CONTENT_COPY: dict[str, tuple[str, str]] = {
     "DEMO_REPORT_TREND_2": ("−12%", "[-00%]"),
     "DEMO_REPORT_TREND_3": ("estável", "[00%]"),
     "DEMO_REPORT_CHART_INTRO": (
-        "Pedidos por semana no caso fictício; a série destaca o sábado.",
+        "Registros por semana no caso fictício; a série destaca o período de pico.",
         "[placeholder — o que a série mostra, unidade e recorte.]",
     ),
     "DEMO_REPORT_CHART_ALT": (
-        "Série de demonstração: 36, 44, 41 e 52 pedidos por semana; os "
+        "Série de demonstração: 36, 44, 41 e 52 registros por semana; os "
         "mesmos dados estão na tabela.",
         "[placeholder — série do período; os mesmos dados estão na tabela de "
         "dados.]",
@@ -370,18 +370,18 @@ CONTENT_COPY: dict[str, tuple[str, str]] = {
         '["Sem 1", "Sem 2", "Sem 3", "Sem 4"]',
         '["[01]", "[02]", "[03]", "[04]"]',
     ),
-    "DEMO_CHART_SERIES": ('"Pedidos por semana"', '"[placeholder — série]"'),
+    "DEMO_CHART_SERIES": ('"Registros por semana"', '"[placeholder — série]"'),
     "DEMO_CHART_DATA": ("[36, 44, 41, 52]", "[0, 0, 0, 0]"),
     "DEMO_FINDING_1": (
-        "O turno extra de produção absorveu o pico de sábado.",
+        "O turno extra absorveu o pico do período.",
         "[placeholder — o que os dados mostram, em uma frase.]",
     ),
     "DEMO_EVIDENCE_1": (
-        "Evidência: tabela de dados · Pedidos por semana.",
+        "Evidência: tabela de dados · Registros por semana.",
         "Evidência: [placeholder — tabela ou seção].",
     ),
     "DEMO_FINDING_2": (
-        "A recompra subiu no trimestre sem aumentar o salão.",
+        "A recompra subiu no trimestre sem aumentar a equipe.",
         "[placeholder — o que os dados mostram, em uma frase.]",
     ),
     "DEMO_EVIDENCE_2": (
@@ -389,7 +389,7 @@ CONTENT_COPY: dict[str, tuple[str, str]] = {
         "Evidência: [placeholder — tabela ou seção].",
     ),
     "DEMO_FINDING_3": (
-        "A espera medida toda noite virou rotina da equipe.",
+        "O tempo medido a cada ciclo virou rotina da equipe.",
         "[placeholder — o que os dados mostram, em uma frase.]",
     ),
     "DEMO_EVIDENCE_3": (
@@ -398,72 +398,72 @@ CONTENT_COPY: dict[str, tuple[str, str]] = {
     ),
     # app
     "DEMO_APP_AREA": ("Operação", "[placeholder — área]"),
-    "DEMO_APP_TITLE": ("Pedidos do dia", "[placeholder — título da página]"),
+    "DEMO_APP_TITLE": ("Registros do dia", "[placeholder — título da página]"),
     "DEMO_APP_DESCRIPTION": (
-        "Acompanhe os pedidos do salão e do balcão em um só lugar.",
+        "Acompanhe os registros da operação em um só lugar.",
         "[placeholder — o que esta tela resolve, para quem e com qual recorte.]",
     ),
     "DEMO_APP_LIST_TITLE": ("Registros recentes", "[placeholder — registro]"),
     "DEMO_APP_SEARCH": ("nome ou código", "[placeholder — nome ou código]"),
     "DEMO_APP_STATUS_ALL": ("Todos", "[placeholder — todos]"),
     "DEMO_APP_TABLE_CAPTION": (
-        "Pedidos do dia no caso fictício; o resumo acima usa o mesmo recorte.",
+        "Registros do dia no caso fictício; o resumo acima usa o mesmo recorte.",
         "[placeholder — recorte e período da lista; a mesma informação "
         "aparece no resumo.]",
     ),
-    "DEMO_APP_COL_ITEM": ("Pedido", "[placeholder — item]"),
-    "DEMO_APP_ROW_1_ITEM": ("Mesa 4 · jantar", "[placeholder — item 01]"),
+    "DEMO_APP_COL_ITEM": ("Registro", "[placeholder — item]"),
+    "DEMO_APP_ROW_1_ITEM": ("Cliente 4 · período", "[placeholder — item 01]"),
     "DEMO_APP_ROW_1_DATE": ("Hoje, 19h20", "[placeholder — data]"),
-    "DEMO_APP_ROW_1_VALUE": ("R$ 184", "[00]"),
-    "DEMO_APP_ROW_2_ITEM": ("Mesa 9 · balcão", "[placeholder — item 02]"),
+    "DEMO_APP_ROW_1_VALUE": ("12", "[00]"),
+    "DEMO_APP_ROW_2_ITEM": ("Cliente 9 · período", "[placeholder — item 02]"),
     "DEMO_APP_ROW_2_DATE": ("Hoje, 20h05", "[placeholder — data]"),
-    "DEMO_APP_ROW_2_VALUE": ("R$ 96", "[00]"),
-    "DEMO_APP_ROW_3_ITEM": ("Entrega · centro", "[placeholder — item 03]"),
+    "DEMO_APP_ROW_2_VALUE": ("8", "[00]"),
+    "DEMO_APP_ROW_3_ITEM": ("Solicitação · período", "[placeholder — item 03]"),
     "DEMO_APP_ROW_3_DATE": ("Ontem, 21h10", "[placeholder — data]"),
-    "DEMO_APP_ROW_3_VALUE": ("R$ 74", "[00]"),
+    "DEMO_APP_ROW_3_VALUE": ("5", "[00]"),
     "DEMO_APP_EMPTY_BODY": (
-        "Crie o primeiro pedido para ver a lista aqui.",
+        "Crie o primeiro registro para ver a lista aqui.",
         "[placeholder — o que fazer quando a lista está vazia.]",
     ),
     "DEMO_APP_ERROR_TITLE": (
-        "Não foi possível carregar os pedidos.",
+        "Não foi possível carregar os registros.",
         "[placeholder — o que falhou, em uma frase]",
     ),
     "DEMO_APP_ERROR_BODY": (
-        "Tente de novo; os pedidos já salvos continuam na lista.",
+        "Tente de novo; os registros já salvos continuam na lista.",
         "[placeholder — o que fazer agora; não apague os dados que ainda são "
         "válidos.]",
     ),
-    "DEMO_APP_FORM_TITLE": ("Novo pedido", "[placeholder — formulário]"),
+    "DEMO_APP_FORM_TITLE": ("Novo registro", "[placeholder — formulário]"),
     "DEMO_APP_FORM_INTRO": (
-        "Cria um pedido no salão e libera o preparo na cozinha.",
+        "Cria um registro na operação e libera o andamento.",
         "[placeholder — o que este formulário cria ou altera e o que acontece "
         "ao salvar.]",
     ),
-    "DEMO_APP_FIELD_A": ("Mesa ou cliente", "[placeholder — rótulo do campo]"),
+    "DEMO_APP_FIELD_A": ("Cliente ou código", "[placeholder — rótulo do campo]"),
     "DEMO_APP_FIELD_B": ("Tipo", "[placeholder — rótulo do campo]"),
     "DEMO_APP_FIELD_C": ("Observação", "[placeholder — rótulo do campo]"),
     "DEMO_APP_HELP_A": (
-        "Use o número da mesa ou o nome do cliente.",
+        "Use o código do registro ou o nome do cliente.",
         "[placeholder — formato esperado.]",
     ),
     "DEMO_APP_HELP_B": (
-        "Salão, balcão ou entrega.",
+        "Presencial, remoto ou digital.",
         "[placeholder — como escolher entre as opções.]",
     ),
     "DEMO_APP_HELP_C": (
-        "Alergias e trocas, em uma linha.",
+        "Observações e ajustes, em uma linha.",
         "[placeholder — o que evitar e por quê.]",
     ),
-    "DEMO_APP_OPTION_A": ("Salão", "[placeholder — opção]"),
-    "DEMO_APP_OPTION_B": ("Entrega", "[placeholder — opção]"),
-    "DEMO_APP_CHART_TITLE": ("Pedidos por dia", "[placeholder — tendência]"),
+    "DEMO_APP_OPTION_A": ("Presencial", "[placeholder — opção]"),
+    "DEMO_APP_OPTION_B": ("Digital", "[placeholder — opção]"),
+    "DEMO_APP_CHART_TITLE": ("Registros por dia", "[placeholder — tendência]"),
     "DEMO_APP_CHART_INTRO": (
-        "Últimos sete dias do caso fictício; a série destaca o sábado.",
+        "Últimos sete dias do caso fictício; a série destaca o período de pico.",
         "[placeholder — unidade, recorte e o que a série destaca.]",
     ),
     "DEMO_APP_CHART_ALT": (
-        "Série de demonstração: 36, 44, 41 e 52 pedidos; os mesmos valores "
+        "Série de demonstração: 36, 44, 41 e 52 registros; os mesmos valores "
         "estão na tabela de registros.",
         "[placeholder — série do período; os mesmos valores estão na tabela "
         "de registros.]",
@@ -477,32 +477,32 @@ CONTENT_COPY: dict[str, tuple[str, str]] = {
         "Dados da equipe, preferências de aviso e saída da conta.",
         "[placeholder — dados da conta, preferências e saída.]",
     ),
-    "DEMO_APP_MODAL_TITLE": ("Novo pedido", "[placeholder — título do modal]"),
+    "DEMO_APP_MODAL_TITLE": ("Novo registro", "[placeholder — título do modal]"),
     "DEMO_APP_MODAL_BODY": (
         "Abre o formulário com os campos vazios e salva ao confirmar.",
         "[placeholder — o que esta ação faz e o que muda depois.]",
     ),
-    "DEMO_APP_MODAL_FIELD": ("Mesa ou cliente", "[placeholder — rótulo do campo]"),
+    "DEMO_APP_MODAL_FIELD": ("Cliente ou código", "[placeholder — rótulo do campo]"),
     # deck
     "DEMO_DECK_CHAPTER": ("O caso", "[placeholder — nome do capítulo]"),
     "DEMO_DECK_CHAPTER_LINE": (
-        "O que mudou no bairro em três meses.",
+        "O que mudou na operação em três meses.",
         "[placeholder — uma linha sobre o que vem.]",
     ),
     "DEMO_DECK_TITLE": (
-        "A fila de sábado caiu sem contratar.",
+        "O tempo de espera caiu sem contratar.",
         "[placeholder — título que afirma algo]",
     ),
     "DEMO_DECK_POINT_1_TITLE": (
-        "Produção em dois turnos",
+        "Operação em dois turnos",
         "[placeholder — ponto curto]",
     ),
     "DEMO_DECK_POINT_1_BODY": (
-        "O forno passou a assar em dois turnos no fim de semana.",
+        "A operação passou a rodar em dois turnos no período de pico.",
         "[placeholder — duas linhas no máximo.]",
     ),
     "DEMO_DECK_POINT_2_TITLE": (
-        "Salão com o mesmo time",
+        "Equipe sem crescer",
         "[placeholder — ponto curto]",
     ),
     "DEMO_DECK_POINT_2_BODY": (
@@ -514,7 +514,7 @@ CONTENT_COPY: dict[str, tuple[str, str]] = {
         "[placeholder — ponto curto]",
     ),
     "DEMO_DECK_POINT_3_BODY": (
-        "O tempo do pedido à mesa passou a ser medido toda noite.",
+        "O tempo do início à entrega passou a ser medido a cada ciclo.",
         "[placeholder — duas linhas no máximo.]",
     ),
     "DEMO_DECK_CLOSING_TITLE": (
@@ -522,38 +522,29 @@ CONTENT_COPY: dict[str, tuple[str, str]] = {
         "[placeholder — próximo passo]",
     ),
     "DEMO_DECK_CLOSING_BODY": (
-        "Abrir dois turnos no fim de semana e medir a espera.",
+        "Abrir dois turnos no período de pico e medir a espera.",
         "[placeholder — uma ação concreta, com dono e prazo.]",
     ),
     # social
     "DEMO_SOCIAL_OBJECTIVE": (
-        "Post de demonstração: apresentar a oferta do dia e pedir o pedido "
+        "Post de demonstração: apresentar a oferta do dia e pedir o contato "
         "no direct.",
         "[placeholder — objetivo do post e CTA.]",
     ),
-    "DEMO_SOCIAL_PHRASE_FALLBACK": (
-        "Oferta de demonstração, feita para o dia de hoje.",
-        "[placeholder — uma frase que interrompe o feed.]",
-    ),
-    "DEMO_SOCIAL_ACTION": ("Peça hoje", "[placeholder — ação]"),
-    "DEMO_SOCIAL_PROFILE": ("", "[placeholder — @perfil]"),
+    "DEMO_SOCIAL_ACTION": ("Fale hoje", "[placeholder — ação]"),
     "DEMO_SOCIAL_STORY_OBJECTIVE": (
-        "Três telas: a oferta, o processo e o pedido.",
+        "Três telas: a oferta, o processo e o contato.",
         "[placeholder — sequência de 1–3 telas e o que cada uma pede.]",
     ),
     "DEMO_SOCIAL_STEP": ("01/03", "[placeholder — 01/03]"),
     "DEMO_SOCIAL_IDEA": (
-        "A massa descansa 36 horas antes de virar pão.",
+        "O processo começa antes do primeiro contato.",
         "[placeholder — uma ideia por tela.]",
     ),
     "DEMO_SOCIAL_SWIPE": ("Arraste para cima", "[placeholder — arraste para cima]"),
     "DEMO_SOCIAL_LINK": (
-        "Peça no link da bio · hoje até 15h",
+        "Fale no link da bio · hoje até 15h",
         "[placeholder — link ou cupom com validade]",
-    ),
-    "DEMO_SOCIAL_IMAGE_OBJECTIVE": (
-        "Imagem de demonstração: {imagem2}.",
-        "[placeholder — o que a imagem precisa mostrar e onde entra o recorte.]",
     ),
     "DEMO_SOCIAL_IMAGE_CAPTION": (
         "Imagem de demonstração; troque por foto com direito de uso.",
@@ -990,10 +981,14 @@ def _is_demo(brand: dict) -> bool:
 
 
 def _clean_demo_text(brand: dict, value: object, fallback: str) -> str:
-    """Demo copy must never surface a ``[placeholder]`` from the brand prose."""
+    """Demo copy must never surface a ``[placeholder]`` from the brand prose.
+
+    The marker may sit mid-string (``"Marca de bairro. [placeholder …]"``), so
+    the whole value is dropped, not just values that start with it.
+    """
 
     text = str(value or "").strip()
-    if _is_demo(brand) and text.lower().startswith("[placeholder"):
+    if _is_demo(brand) and "[placeholder" in text.lower():
         return fallback
     return text
 
@@ -1015,10 +1010,21 @@ def _copy(brand: dict, key: str) -> str:
 
 
 def _metric_parts(value: str) -> tuple[str, str, str]:
-    parts = [part.strip() for part in str(value).split("·")]
-    while len(parts) < 3:
-        parts.append("")
-    return parts[0], parts[1], parts[2]
+    """Split a demo metric on ``·`` only when the cell carries the parts.
+
+    A refined single-cell metric (``"99,9% de disponibilidade no trimestre"``)
+    is the whole value; base and period stay empty instead of leaking a
+    placeholder in derived copy.
+    """
+
+    parts = [part.strip() for part in str(value).split("·") if part.strip()]
+    if len(parts) >= 3:
+        return parts[0], parts[1], parts[2]
+    if len(parts) == 2:
+        return parts[0], parts[1], ""
+    if parts:
+        return parts[0], "", ""
+    return "", "", ""
 
 
 def _handle(company: str) -> str:
@@ -1125,7 +1131,7 @@ def _content_mapping(brand: dict) -> dict[str, str]:
             "[placeholder — ação 01 · dono · prazo]",
         ),
         "DEMO_REPORT_ACTION_2": (
-            f"Medir a espera no salão toda semana · {name2} · 60 dias",
+            f"Medir a espera na operação toda semana · {name2} · 60 dias",
             "[placeholder — ação 02 · dono · prazo]",
         ),
         "DEMO_REPORT_ACTION_3": (
@@ -1147,33 +1153,32 @@ def _content_mapping(brand: dict) -> dict[str, str]:
             "[+00%]",
         ),
         "DEMO_DECK_NUMBER_MEANING": (
-            m1_base or "[placeholder — o que o número significa]",
+            m1_base or "resultado do período",
             "[placeholder — o que o número significa]",
         ),
         "DEMO_DECK_NUMBER_BASE": (
             f"{m1_period} · {company}".strip(" ·")
-            if (m1_period or company)
-            else "[placeholder — base de comparação e período.]",
+            or "período do bloco Demo",
             "[placeholder — base de comparação e período.]",
         ),
         "DEMO_DECK_CLOSING_CONTACT": (
-            contact or "[placeholder — contato · canal]",
+            contact or "contato@example.com",
             "[placeholder — contato · canal]",
         ),
         "DEMO_APP_ROW_1_PERSON": (
-            name1 or "[placeholder — pessoa]",
+            name1 or "Pessoa de demonstração",
             "[placeholder — pessoa]",
         ),
         "DEMO_APP_ROW_2_PERSON": (
-            name2 or "[placeholder — pessoa]",
+            name2 or "Pessoa de demonstração",
             "[placeholder — pessoa]",
         ),
         "DEMO_APP_ROW_3_PERSON": (
-            name1 or "[placeholder — pessoa]",
+            name1 or "Pessoa de demonstração",
             "[placeholder — pessoa]",
         ),
         "DEMO_APP_PRODUCT": (
-            f"{company} · pedidos" if company else "Pedidos",
+            f"{company} · registros" if company else "Registros",
             "[placeholder — produto]",
         ),
         "DEMO_SOCIAL_HANDLE": (
@@ -1185,14 +1190,14 @@ def _content_mapping(brand: dict) -> dict[str, str]:
             "[placeholder — @perfil]",
         ),
         "DEMO_SOCIAL_PHRASE": (
-            offer or CONTENT_COPY["DEMO_SOCIAL_PHRASE_FALLBACK"][0],
-            CONTENT_COPY["DEMO_SOCIAL_PHRASE_FALLBACK"][1],
+            offer or "Oferta de demonstração, feita para o dia de hoje.",
+            "[placeholder — uma frase que interrompe o feed.]",
         ),
         "DEMO_SOCIAL_IMAGE_OBJECTIVE": (
             f"Imagem de demonstração: {image2}."
             if image2
-            else CONTENT_COPY["DEMO_SOCIAL_IMAGE_OBJECTIVE"][0],
-            CONTENT_COPY["DEMO_SOCIAL_IMAGE_OBJECTIVE"][1],
+            else "Imagem de demonstração do caso fictício.",
+            "[placeholder — o que a imagem precisa mostrar e onde entra o recorte.]",
         ),
         "DEMO_KIT_PROMISE": (
             "Oferta de demonstração para o dia de hoje",
@@ -1209,8 +1214,6 @@ def _content_mapping(brand: dict) -> dict[str, str]:
         mapping[key] = _esc(demo_value if mode == "demo" else real_value)
 
     return mapping
-
-
 
 
 DEFAULT_NAV: dict[str, str] = {"conteudo": "Conteúdo"}
@@ -1505,7 +1508,7 @@ def _color_cards(brand: dict) -> str:
     pantone = "a confirmar na prova" if _is_demo(brand) else "[placeholder — confirmar]"
     for role, color in _color_entries(brand):
         slug = _slugify(color["name"])
-        note = color.get("note") or "sem nota"
+        note = _clean_demo_text(brand, color.get("note"), "sem nota") or "sem nota"
         cards.append(
             "\n".join(
                 (
@@ -1598,9 +1601,11 @@ def _spacing_rows(unit: int) -> str:
 
 
 def _voice_summary(brand: dict) -> str:
-    summary = str(brand["voice"]["summary"] or "")
-    if _is_demo(brand) and summary.strip().lower().startswith("[placeholder"):
-        summary = "Fala curta, concreta e sem superlativo."
+    summary = _clean_demo_text(
+        brand,
+        brand["voice"]["summary"],
+        "Fala curta, concreta e sem superlativo.",
+    )
     return _esc(summary)
 
 
@@ -1612,7 +1617,7 @@ def _voice_rules(brand: dict) -> str:
         items = [
             item
             for item in values
-            if not (demo and str(item).strip().lower().startswith("[placeholder"))
+            if not (demo and "[placeholder" in str(item).lower())
         ]
         return "\n                ".join(
             f"<li>{_esc(item)}</li>" for item in items
@@ -1662,7 +1667,7 @@ def _voice_rules(brand: dict) -> str:
 def _logo_name(brand: dict) -> str:
     name = brand["design"]["logo"].get("name")
     if not name or (
-        _is_demo(brand) and str(name).strip().lower().startswith("[placeholder")
+        _is_demo(brand) and "[placeholder" in str(name).lower()
     ):
         # Demo mode never leaves a placeholder: the brand name is the safe label.
         name = brand.get("name") if _is_demo(brand) else "[placeholder — nome do logo]"
@@ -1912,7 +1917,10 @@ def _prose_html(prose: str, demo: bool = False) -> str:
         nonlocal paragraph, bullets, numbered
         if paragraph:
             text = " ".join(line.strip() for line in paragraph if line.strip())
-            if text and not text.startswith("[placeholder"):
+            if text and not (
+                text.startswith("[placeholder")
+                or (demo and "[placeholder" in text.lower())
+            ):
                 blocks.append(
                     f'<p class="text-sm text-fg-muted">{_inline_markdown(text)}</p>'
                 )
@@ -1920,7 +1928,7 @@ def _prose_html(prose: str, demo: bool = False) -> str:
             items = "".join(
                 f"<li>{_inline_markdown(item)}</li>"
                 for item in bullets
-                if not (demo and item.strip().startswith("[placeholder"))
+                if not (demo and "[placeholder" in item.lower())
             )
             if items:
                 blocks.append(
@@ -1931,7 +1939,7 @@ def _prose_html(prose: str, demo: bool = False) -> str:
             items = "".join(
                 f"<li>{_inline_markdown(item)}</li>"
                 for item in numbered
-                if not (demo and item.strip().startswith("[placeholder"))
+                if not (demo and "[placeholder" in item.lower())
             )
             if items:
                 blocks.append(
@@ -2193,7 +2201,7 @@ def _placehold(width: int, height: int, text: str, bg: str, fg: str) -> str:
 
 
 def _demo_subject(demo: dict[str, str], index: int) -> str:
-    return str(demo.get(f"Imagem {index}") or "Objetos da marca sobre mesa clara")
+    return str(demo.get(f"Imagem {index}") or "Objetos da marca sobre superfície clara")
 
 
 def demo_image(
@@ -2500,7 +2508,7 @@ def render_page(
         for item in brand["attributes"]
         if not (
             _is_demo(brand)
-            and str(item).strip().lower().startswith("[placeholder")
+            and "[placeholder" in str(item).lower()
         )
     ]
     if _is_demo(brand) and not attributes:
@@ -2540,7 +2548,7 @@ def render_page(
             _clean_demo_text(
                 brand,
                 brand["persona"],
-                "Pessoas que chegam pelo bairro e decidem no balcão.",
+                "Pessoas que chegam pelo bairro e decidem no atendimento.",
             )
         ),
         "TERRITORY": _esc(
@@ -2637,6 +2645,14 @@ def render_page(
     leftover = re.findall(r"\{\{[A-Z0-9_]+\}\}", page)
     if leftover:
         raise RuntimeError(f"unreplaced placeholders in {fmt}: {sorted(set(leftover))}")
+
+    # Belt and braces: the demo label promises fictional copy, so a leaked
+    # placeholder must fail the render instead of reaching the checker.
+    if _is_demo(brand) and "[placeholder" in page.lower():
+        raise RuntimeError(
+            f"demo render for {fmt} still contains a [placeholder]; "
+            "demo copy must be fictional (use Conteúdo | real for gaps)"
+        )
     return page
 
 
