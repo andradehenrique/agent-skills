@@ -21,6 +21,12 @@ Every page embeds, in this order:
 2. the logo sprite as ``<svg><symbol ...>`` at the very top of ``<body>``;
 3. the per-format skeleton.
 
+The composition recipe selected by ``recipes.recipe_for`` (per format, then
+brand-wide, then the format default) is marked on
+``<body data-recipe="...">`` and gives ``<main>`` its ``be-container--*``
+class. The recipe does not change the skeleton: it changes the chrome,
+container and density around it.
+
 Token rules inherited from the theme builder (binding):
 
 - body text uses ``text-fg`` / ``text-fg-muted`` / ``text-link``, never
@@ -91,6 +97,7 @@ from build_theme import (
     render_theme,
     resolve_brand_path,
 )
+from recipes import container_class, recipe_for
 
 HERE = Path(__file__).resolve().parent
 ASSETS = HERE.parent / "assets"
@@ -1058,6 +1065,37 @@ def _set_initial_theme(page: str, mode: str | None) -> str:
     return re.sub(r"<html\b([^>]*)>", replace, page, count=1)
 
 
+def _mark_recipe(body: str, recipe: str) -> str:
+    """Tag ``<body>`` with the recipe and give ``<main>`` its container class."""
+
+    container = container_class(recipe)
+
+    def add_recipe(match: re.Match[str]) -> str:
+        tag, attrs = match.group(1), match.group(2)
+        if "data-recipe=" in attrs:
+            return match.group(0)
+        return f'<{tag}{attrs} data-recipe="{_esc(recipe)}">'
+
+    body = re.sub(r"<(body)\b([^>]*)>", add_recipe, body, count=1)
+
+    def add_container(match: re.Match[str]) -> str:
+        tag, attrs = match.group(1), match.group(2)
+        classes = re.search(r'\bclass="([^"]*)"', attrs)
+        if classes is None:
+            return f'<{tag}{attrs} class="{container}">'
+        current = classes.group(1).split()
+        if container in current:
+            return match.group(0)
+        updated = (
+            attrs[: classes.start(1)]
+            + " ".join([container, *current])
+            + attrs[classes.end(1) :]
+        )
+        return f"<{tag}{updated}>"
+
+    return re.sub(r"<(main)\b([^>]*)>", add_container, body, count=1)
+
+
 def render_page(fmt: str, brand: dict, title: str, theme: str | None = None) -> str:
     """Render one format from a v2 brand object (raw or normalized)."""
 
@@ -1081,6 +1119,7 @@ def render_page(fmt: str, brand: dict, title: str, theme: str | None = None) -> 
 
     theme_default, theme_lock, toggle, initial = _theme_parts(theme, brand)
     safe_title = _esc(title)
+    recipe = recipe_for(fmt, design)
 
     mapping = {
         "TITLE": safe_title,
@@ -1138,6 +1177,7 @@ def render_page(fmt: str, brand: dict, title: str, theme: str | None = None) -> 
     }
 
     body = _read(f"skeletons/{fmt}.html")
+    body = _mark_recipe(body, recipe)
     for key, value in mapping.items():
         body = body.replace("{{" + key + "}}", value)
     body = _resolve_icon_family(body, brand)

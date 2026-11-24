@@ -73,6 +73,7 @@ from pathlib import Path
 from typing import Any, Iterable, NamedTuple
 
 import design_md
+from recipes import RECIPES
 
 # ---------------------------------------------------------------------------
 # Contract constants
@@ -902,10 +903,15 @@ def _parse_composition(design: dict[str, Any]) -> dict[str, Any]:
         "grid": grid,
     }
 
-    # ``recipe`` (the active layout recipe) and ``recipes`` (format -> recipe map)
-    # are accepted here; the selection logic lives in a later task.
+    # ``recipe`` (the layout recipe active for this brand/page) and ``recipes``
+    # (format -> recipe map) share the recipe vocabulary in scripts/recipes.py;
+    # selection precedence lives in ``recipes.recipe_for``.
     if "recipe" in block:
-        composition["recipe"] = _text(block.get("recipe"), "design.composition.recipe")
+        composition["recipe"] = _choice(
+            _text(block.get("recipe"), "design.composition.recipe"),
+            "design.composition.recipe",
+            RECIPES,
+        )
     if "recipes" in block:
         recipes_raw = block.get("recipes")
         if not isinstance(recipes_raw, dict):
@@ -914,8 +920,10 @@ def _parse_composition(design: dict[str, Any]) -> dict[str, Any]:
                 "mapping format to recipe"
             )
         composition["recipes"] = {
-            _text(fmt, "design.composition.recipes key"): _text(
-                recipe, f"design.composition.recipes[{fmt!r}]"
+            _text(fmt, "design.composition.recipes key"): _choice(
+                _text(recipe, f"design.composition.recipes[{fmt!r}]"),
+                f"design.composition.recipes[{fmt!r}]",
+                RECIPES,
             )
             for fmt, recipe in recipes_raw.items()
         }
