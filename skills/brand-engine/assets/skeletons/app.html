@@ -1,30 +1,9 @@
 <body class="min-h-svh bg-canvas font-sans text-fg antialiased" data-format="app">
   <a href="#conteudo" class="be-skip">Pular para o conteúdo</a>
 
-  <!-- app:topbar · navegação persistente. No celular o menu abre em disclosure nativo (<details>), sem JS. -->
-  <header data-region="topbar" class="sticky top-0 z-30 border-b border-line bg-canvas">
-    <div class="flex items-center gap-3 px-3 py-2 sm:px-4">
-      <!-- logo: breathing area / área de respiro = S (var(--b-space-1)) em todos os lados. -->
-      {{LOGO_HEADER}}
-      <div class="ms-auto flex items-center gap-2">
-        <a href="#conteudo" class="hidden text-sm text-link no-underline hover:underline sm:inline">Ajuda</a>
-        <details data-region="mobile-menu" class="relative lg:hidden">
-          <summary aria-label="Abrir menu" class="inline-flex size-6 cursor-pointer list-none items-center justify-center rounded-md border border-line-input bg-surface text-fg-muted hover:bg-surface-muted hover:text-fg [&::-webkit-details-marker]:hidden">
-            <iconify-icon icon="fluent:navigation-24-regular" aria-hidden="true" class="text-base"></iconify-icon>
-          </summary>
-          <nav aria-label="Menu móvel" class="absolute end-0 z-40 mt-2 w-40 rounded-lg border border-line bg-surface-raised p-2 shadow-2">
-            <ul class="space-y-1 text-sm">
-              <li><a href="#conteudo" aria-current="page" class="block rounded-md bg-primary-soft px-2 py-1 text-on-primary-soft no-underline">Visão geral</a></li>
-              <li><a href="#lista" class="block rounded-md px-2 py-1 text-fg-muted no-underline hover:bg-surface-muted hover:text-fg">Registros</a></li>
-              <li><a href="#formulario" class="block rounded-md px-2 py-1 text-fg-muted no-underline hover:bg-surface-muted hover:text-fg">Novo registro</a></li>
-              <li><a href="#tendencia" class="block rounded-md px-2 py-1 text-fg-muted no-underline hover:bg-surface-muted hover:text-fg">Relatórios</a></li>
-            </ul>
-          </nav>
-        </details>
-        {{THEME_TOGGLE}}
-      </div>
-    </div>
-  </header>
+  <!-- app:topbar · navegação persistente; o disclosure móvel vem do header shell. -->
+  <!-- logo: breathing area / área de respiro = S (var(--b-space-1)) em todos os lados. -->
+  <div data-region="topbar">{{HEADER}}</div>
 
   <div class="lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
 
@@ -70,7 +49,7 @@
       </nav>
     </aside>
 
-    <main id="conteudo" class="min-w-0 px-3 py-4 sm:px-4 lg:px-6">
+    <main id="conteudo" class="be-container min-w-0 py-4">
 
       <!-- app:page-header · um h1, uma ação principal. -->
       <div class="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-4">
@@ -319,12 +298,7 @@
     </main>
   </div>
 
-  <footer class="border-t border-line">
-    <div class="flex flex-wrap items-center justify-between gap-3 px-3 py-3 text-xs text-fg-subtle sm:px-4">
-      <span>{{BRAND_NAME}}</span>
-      <span>[placeholder — ambiente · versão · suporte]</span>
-    </div>
-  </footer>
+  {{FOOTER}}
 
   <script>
     (function () {

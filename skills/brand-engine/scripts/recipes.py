@@ -106,15 +106,13 @@ DENSITY: dict[str, str] = {
     "poster": "variable",
 }
 
-# Container value -> main container class. ``frame`` is reserved vocabulary for
-# a framed content column; ``shell`` and ``poster`` manage their own width, so
-# both render the full-width container.
+# Container value -> main container class. ``shell`` and ``poster`` manage their
+# own width, so both render the full-width container.
 _CONTAINER_CLASS: dict[str, str] = {
     "reading": "be-container--reading",
     "contained": "be-container--contained",
     "wide": "be-container--wide",
     "full": "be-container--full",
-    "frame": "be-container--frame",
     "shell": "be-container--full",
 }
 

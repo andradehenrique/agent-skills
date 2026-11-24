@@ -1,20 +1,17 @@
 <body class="min-h-svh bg-canvas font-sans text-fg antialiased" data-format="manual">
   <a href="#conteudo" class="be-skip">Pular para o conteúdo</a>
 
-  <!-- manual:cover · faixa de marca, um h1, sem números inventados. -->
-  <header class="bg-band text-on-band">
-    <div class="mx-auto max-w-4xl px-3 pb-8 pt-4 sm:px-4 md:pb-10">
-      <div class="flex items-center justify-between gap-3">
-        {{LOGO_HEADER}}
-        {{THEME_TOGGLE}}
-      </div>
-      <p class="mt-8 text-xs font-semibold uppercase tracking-widest text-band-accent">Manual de marca</p>
-      <h1 class="mt-2 max-w-3xl text-3xl font-semibold tracking-tight md:text-6xl">{{TITLE}}</h1>
-      <p class="mt-3 max-w-2xl text-lg text-on-band-muted">{{PURPOSE}}</p>
-    </div>
-  </header>
+  <!-- chrome: header/footer come from assets/partials; the recipe picks the variant. -->
+  {{HEADER}}
 
-  <main id="conteudo" class="mx-auto max-w-4xl space-y-10 px-3 py-8 sm:px-4 md:space-y-12">
+  <main id="conteudo" class="be-container space-y-10 py-8 md:space-y-12">
+
+    <!-- manual:cover · um h1, sem números inventados. -->
+    <section data-page="cover" class="bg-band p-4 text-on-band md:p-6" aria-labelledby="manual-title">
+      <p class="text-xs font-semibold uppercase tracking-widest text-band-accent">Manual de marca</p>
+      <h1 id="manual-title" class="mt-2 max-w-3xl text-3xl font-semibold tracking-tight md:text-6xl">{{TITLE}}</h1>
+      <p class="mt-3 max-w-2xl text-lg text-on-band-muted">{{PURPOSE}}</p>
+    </section>
 
     <section aria-labelledby="proposito">
       <h2 id="proposito" class="text-2xl font-semibold tracking-tight md:text-3xl">Propósito e posicionamento</h2>
@@ -275,12 +272,7 @@
 
   </main>
 
-  <footer class="border-t border-line">
-    <div class="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-3 py-4 text-xs text-fg-subtle sm:px-4">
-      <span>{{BRAND_NAME}}</span>
-      <span>Manual gerado a partir de brand.json · [placeholder — versão e data]</span>
-    </div>
-  </footer>
+  {{FOOTER}}
   {{ICONIFY_SCRIPT}}
   {{CHART_SCRIPT}}
 </body>

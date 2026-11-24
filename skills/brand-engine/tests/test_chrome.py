@@ -1,0 +1,282 @@
+"""Tests for the page chrome: headers, footers, toggle and containers.
+
+The recipe chooses the chrome: ``recipes.HEADER``/``FOOTER``/``TOGGLE`` pick
+one partial each and the container class bounds ``<main>``. The chrome is
+rendered from ``assets/partials`` so a page stays a single file.
+
+Run with the stdlib runner (pytest is unavailable in this repo)::
+
+    python3 skills/brand-engine/tests/test_chrome.py
+"""
+
+from __future__ import annotations
+
+import html
+import re
+import sys
+import tempfile
+from pathlib import Path
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS = ROOT / "scripts"
+PARTIALS = ROOT / "assets" / "partials"
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
+
+sys.path.insert(0, str(SCRIPTS))
+
+try:  # RED phase: the chrome renderers may not exist yet.
+    import new_page as npg
+    import recipes
+except ImportError as exc:  # pragma: no cover - only on the first red run
+    npg = None  # type: ignore[assignment]
+    recipes = None  # type: ignore[assignment]
+    IMPORT_ERROR = exc
+else:
+    IMPORT_ERROR = None
+
+import design_md as dm  # noqa: E402
+
+HEADER_VARIANTS = ("minimal", "bar", "band", "editorial", "shell")
+FOOTER_VARIANTS = ("minimal", "columns", "cta", "utility")
+
+
+def generator():
+    assert npg is not None, f"new_page not importable ({IMPORT_ERROR})"
+    return npg
+
+
+def brand_data() -> dict:
+    return dm.load_design(FIXTURES / "forno-e-brasa.design.md").brand
+
+
+def start_tag(html: str, tag: str) -> str:
+    match = re.search(rf"<{tag}\b[^>]*>", html)
+    assert match, f"page has no <{tag}> start tag"
+    return match.group(0)
+
+
+# ---------------------------------------------------------------------------
+# The three tests from the task brief
+# ---------------------------------------------------------------------------
+
+
+def test_header_and_footer_vary_by_recipe() -> None:
+    launch = generator().render_page("onepage", brand_data(), "Título")
+    assert 'data-chrome="bar"' in launch
+    assert 'data-chrome="columns"' in launch
+
+    editorial_brand = brand_data()
+    editorial_brand["design"]["composition"] = {"recipe": "editorial"}
+    editorial = generator().render_page("onepage", editorial_brand, "Título")
+    assert 'data-chrome="minimal"' in editorial
+    assert 'data-chrome="bar"' not in editorial
+    assert 'data-chrome="columns"' not in editorial
+
+
+def test_toggle_shape_follows_radius() -> None:
+    sharp = brand_data()
+    sharp["design"]["shape"]["radius"] = "sharp"
+    page = generator().render_page("onepage", sharp, "Título")
+    assert "be-toggle--square" in page
+
+    round_brand = brand_data()
+    round_brand["design"]["shape"]["radius"] = "round"
+    page = generator().render_page("onepage", round_brand, "Título")
+    assert "be-toggle--pill" in page
+
+    page = generator().render_page("onepage", brand_data(), "Título")
+    assert "be-toggle--soft" in page
+
+
+def test_page_is_single_file() -> None:
+    page = generator().render_page("onepage", brand_data(), "Título")
+    assert '<link rel="stylesheet" href="brand/theme.css">' not in page
+    assert "--b-container:" in page
+    assert "--b-section-y:" in page
+
+
+def test_container_bleed_and_section() -> None:
+    page = generator().render_page("onepage", brand_data(), "Título")
+    assert "be-container--contained" in page
+    assert "be-section" in page
+    assert ".be-bleed { width: 100%; max-width: none; }" in page
+
+
+def test_recipe_change_requires_force() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        brand_path = Path(tmp) / "brand" / "DESIGN.md"
+        brand_path.parent.mkdir()
+        brand_path.write_text(dm.new_design(brand_data()), encoding="utf-8")
+        out = Path(tmp) / "index.html"
+        generator().new_page("onepage", brand_path, "Título", out)
+        try:
+            generator().new_page("onepage", brand_path, "Título", out)
+        except FileExistsError:
+            pass
+        else:
+            raise AssertionError("recomposition must not overwrite without --force")
+
+
+# ---------------------------------------------------------------------------
+# Partials and renderers
+# ---------------------------------------------------------------------------
+
+
+def test_every_chrome_partial_exists_and_is_marked() -> None:
+    for variant in HEADER_VARIANTS:
+        path = PARTIALS / f"header-{variant}.html"
+        assert path.is_file(), f"missing header partial: {path.name}"
+        text = path.read_text(encoding="utf-8")
+        assert f'data-chrome="{variant}"' in text, path.name
+        assert text.lstrip().startswith("<header"), path.name
+        assert "{{THEME_TOGGLE}}" in text, f"{path.name} has no toggle slot"
+        assert "data-nav-disclosure" in text, f"{path.name} has no 375px disclosure"
+        assert "<h1" not in text, f"{path.name} must not carry an h1"
+    for variant in FOOTER_VARIANTS:
+        path = PARTIALS / f"footer-{variant}.html"
+        assert path.is_file(), f"missing footer partial: {path.name}"
+        text = path.read_text(encoding="utf-8")
+        assert f'data-chrome="{variant}"' in text, path.name
+        assert text.lstrip().startswith("<footer"), path.name
+        assert "{{BRAND_NAME}}" in text, f"{path.name} has no brand name"
+        assert "<h1" not in text, f"{path.name} must not carry an h1"
+
+
+def test_render_header_and_footer_follow_the_recipe() -> None:
+    mod = generator()
+    brand = brand_data()
+
+    bar = mod.render_header("launch", brand)
+    assert 'data-chrome="bar"' in bar
+    assert "data-theme-toggle" in bar
+    assert "{{" not in bar
+
+    document = mod.render_header("document", brand)
+    assert 'data-chrome="band"' in document
+    assert 'data-chrome="bar"' not in document
+
+    assert mod.render_header("poster", brand) == ""
+    assert mod.render_footer("poster", brand) == ""
+
+    footer = mod.render_footer("launch", brand)
+    assert 'data-chrome="columns"' in footer
+    assert html.escape(brand["name"]) in footer
+    assert "{{" not in footer
+
+
+def test_render_header_uses_sections_for_nav_and_cta() -> None:
+    mod = generator()
+    header = mod.render_header(
+        "launch",
+        brand_data(),
+        {"historia": "História", "contato": "Contato"},
+    )
+    assert 'href="#historia"' in header
+    assert ">História<" in header
+    assert 'href="#contato"' in header
+
+    default = mod.render_header("launch", brand_data())
+    assert 'href="#conteudo"' in default, "the default nav needs a safe anchor"
+
+
+def test_toggle_variants_and_accessible_control() -> None:
+    mod = generator()
+    brand = brand_data()
+
+    icon = mod.render_toggle("launch", brand)
+    assert "be-toggle" in icon and "be-toggle--icon" in icon
+    assert 'aria-label="Alternar tema claro/escuro"' in icon
+    assert 'aria-pressed="false"' in icon
+    assert "type=\"button\"" in icon
+
+    label = mod.render_toggle("document", brand)
+    assert "be-toggle--label" in label
+    assert "Tema" in label
+
+    floating = mod.render_toggle("launch", brand, placement="floating")
+    assert "data-theme-toggle" in floating
+    assert "iconify-icon" not in floating, (
+        "blank/deck/social do not load Iconify; the floating toggle needs inline SVG"
+    )
+
+
+# ---------------------------------------------------------------------------
+# Wiring in the rendered pages
+# ---------------------------------------------------------------------------
+
+
+def test_no_tailwind_max_width_on_the_main_container() -> None:
+    mod = generator()
+    brand = brand_data()
+    for fmt in mod.FORMATS:
+        page = mod.render_page(fmt, brand, "Título")
+        main = start_tag(page, "main")
+        assert "max-w-" not in main, (fmt, main)
+        assert "mx-auto" not in main, (fmt, main)
+
+
+def test_landing_page_sections_use_the_section_primitive() -> None:
+    page = generator().render_page("onepage", brand_data(), "Título")
+    assert 'class="be-section"' in page or "be-section " in page
+    main = start_tag(page, "main")
+    assert "be-container" in main
+    assert "be-container--contained" in main
+
+
+def test_chrome_boundaries_per_format() -> None:
+    mod = generator()
+    brand = brand_data()
+
+    onepage = mod.render_page("onepage", brand, "Título")
+    assert 'data-chrome="bar"' in onepage
+    assert 'data-chrome="columns"' in onepage
+
+    report = mod.render_page("report", brand, "Título")
+    assert 'data-chrome="band"' in report
+    assert 'data-chrome="minimal"' in report
+
+    manual = mod.render_page("manual", brand, "Título")
+    assert 'data-chrome="band"' in manual
+    assert manual.lower().count("<h1") == 1, "the manual keeps one h1 in the content"
+
+    app = mod.render_page("app", brand, "Título")
+    assert 'data-chrome="shell"' in app
+    assert 'data-chrome="utility"' in app
+
+    blank = mod.render_page("blank", brand, "Título")
+    assert "<header" not in blank, "blank keeps its floating toggle, no header"
+    assert "<footer" not in blank, "blank keeps no footer"
+    assert "data-theme-toggle" in blank
+
+    deck = mod.render_page("deck", brand, "Título")
+    assert 'data-chrome="' not in deck, "deck keeps its format chrome"
+
+    social = mod.render_page("social", brand, "Título")
+    assert 'data-chrome="' not in social, "social keeps its format chrome"
+
+
+def test_theme_chrome_respects_single_mode_brand() -> None:
+    mod = generator()
+    light_only = dm.load_design(FIXTURES / "brutalist.design.md").brand
+    page = mod.render_page("onepage", light_only, "Título")
+    # The base shell CSS names the selector; the button is what must be gone.
+    assert "data-theme-toggle aria-label" not in page
+    assert 'data-chrome="bar"' in page
+
+    # A both-mode brand rendered with an explicit lock also drops the button.
+    locked = mod.render_page("onepage", brand_data(), "Título", "light-only")
+    assert "data-theme-toggle aria-label" not in locked
+    assert 'data-theme-lock="light"' in locked
+
+
+if __name__ == "__main__":
+    failures = 0
+    for name, fn in list(globals().items()):
+        if name.startswith("test_") and callable(fn):
+            try:
+                fn()
+            except Exception as exc:  # noqa: BLE001 - stdlib runner reports every failure
+                failures += 1
+                print(f"FAIL {name}: {type(exc).__name__}: {exc}")
+            else:
+                print(f"PASS {name}")
+    raise SystemExit(1 if failures else 0)

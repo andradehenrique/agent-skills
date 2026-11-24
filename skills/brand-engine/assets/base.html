@@ -137,6 +137,59 @@
   }
 }
 </style>
+<style>
+/* ---------- layout primitives ----------
+   Unlayered on purpose: a Tailwind ``max-w-*`` utility (utilities layer) must
+   not outrank the recipe container. The skeletons keep ``max-w-*`` on prose
+   blocks only, never on the page shell. */
+.be-container { width: 100%; max-width: var(--b-container); margin-inline: auto; padding-inline: var(--b-gutter); }
+.be-container--reading { max-width: min(var(--b-measure), var(--b-container)); }
+.be-container--wide { max-width: var(--b-container-wide); }
+.be-container--full { max-width: none; padding-inline: var(--b-gutter); }
+.be-bleed { width: 100%; max-width: none; }
+.be-section { padding-block: var(--b-section-y); }
+.be-stack > * + * { margin-block-start: var(--b-space-4); }
+.be-chrome { min-height: var(--b-chrome-h); }
+
+/* The deck owns its 1280x720 stage; its recipe class is a marker, not a frame. */
+.be-deck.be-container--full { max-width: 960px; padding-inline: 0; }
+html[data-deck-mode="present"] .be-deck.be-container--full { max-width: none; }
+
+/* ---------- theme toggle (shape from the brand radius, size from --b-control-sm) ---------- */
+.be-toggle {
+  display: inline-flex; align-items: center; justify-content: center;
+  gap: var(--b-space-1);
+  min-height: var(--b-control-sm); min-width: var(--b-control-sm);
+  padding-inline: var(--b-space-1);
+  border: 1px solid var(--b-line-input);
+  background: var(--b-surface); color: var(--b-fg-muted);
+  font-family: inherit; font-size: var(--b-text-sm); line-height: 1; cursor: pointer;
+}
+.be-toggle:hover { background: var(--b-surface-muted); color: var(--b-fg); }
+.be-toggle:focus-visible { outline: 2px solid var(--b-focus); outline-offset: 2px; }
+.be-toggle--square { border-radius: 0; }
+.be-toggle--soft { border-radius: var(--b-radius-sm); }
+.be-toggle--pill { border-radius: var(--b-radius-full); }
+.be-toggle--label { padding-inline: var(--b-space-2); }
+.be-toggle__label { font-weight: var(--b-weight-display); }
+.be-toggle--segmented { gap: 0; padding-inline: var(--b-space-1); }
+.be-toggle__segment {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: var(--b-space-4); padding: var(--b-space-1); border-radius: inherit;
+}
+.be-toggle--switch { padding-inline: var(--b-space-1); }
+.be-toggle__track {
+  display: inline-flex; align-items: center;
+  width: var(--b-space-8); height: var(--b-space-4);
+  padding: var(--b-space-1); border-radius: var(--b-radius-full);
+  background: var(--b-surface-muted);
+}
+.be-toggle__knob {
+  display: block; width: var(--b-space-2); height: var(--b-space-2);
+  border-radius: var(--b-radius-full); background: var(--b-fg-muted);
+}
+[data-theme="dark"] .be-toggle__knob { margin-inline-start: auto; }
+</style>
 <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@{{TAILWIND_VERSION}}"></script>
 <style type="text/tailwindcss">
 {{TAILWIND_THEME}}

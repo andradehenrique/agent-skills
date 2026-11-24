@@ -1,18 +1,11 @@
 <body class="min-h-svh bg-canvas font-sans text-fg antialiased" data-format="brand-kit">
   <a href="#conteudo" class="be-skip">Pular para o conteúdo</a>
 
-  <header class="border-b border-line bg-canvas">
-    <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-3 py-3 sm:px-4">
-      <!-- logo: breathing area / área de respiro = S (var(--b-space-1)) em todos os lados. -->
-      {{LOGO_HEADER}}
-      <div class="flex items-center gap-2">
-        <a href="#aplicacoes" class="hidden text-sm text-link no-underline hover:underline sm:inline">Aplicações</a>
-        {{THEME_TOGGLE}}
-      </div>
-    </div>
-  </header>
+  <!-- chrome: header/footer come from assets/partials; the recipe picks the variant. -->
+  <!-- logo: breathing area / área de respiro = S (var(--b-space-1)) em todos os lados. -->
+  {{HEADER}}
 
-  <main id="conteudo" class="mx-auto max-w-6xl space-y-10 px-3 py-8 sm:px-4 md:space-y-12">
+  <main id="conteudo" class="be-container space-y-10 py-8 md:space-y-12">
 
     <!-- brand-kit:cover · prova viva do sistema, não um segundo manual. -->
     <section aria-labelledby="kit-title">
@@ -442,11 +435,6 @@
 
   </main>
 
-  <footer class="border-t border-line">
-    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-3 py-4 text-xs text-fg-subtle sm:px-4">
-      <span>{{BRAND_NAME}}</span>
-      <span>Kit vivo gerado a partir de brand.json · [placeholder — versão e data]</span>
-    </div>
-  </footer>
+  {{FOOTER}}
   {{ICONIFY_SCRIPT}}
 </body>

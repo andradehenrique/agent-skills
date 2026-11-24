@@ -1,0 +1,21 @@
+<header data-chrome="minimal" class="border-b border-line bg-canvas">
+  <div class="be-container be-container--wide be-chrome flex items-center justify-between gap-3">
+    <!-- logo: breathing area / área de respiro = S (var(--b-space-1)) em todos os lados. -->
+    {{LOGO_HEADER}}
+    <div class="flex items-center gap-2">
+      {{CTA}}
+      <nav aria-label="Navegação principal" class="hidden text-sm sm:block">
+        <ul class="flex items-center gap-2">{{NAV}}</ul>
+      </nav>
+      <details data-nav-disclosure class="relative sm:hidden">
+        <summary aria-label="Abrir menu" class="be-toggle be-toggle--soft inline-flex cursor-pointer list-none items-center justify-center text-fg-muted [&::-webkit-details-marker]:hidden">
+          <iconify-icon icon="fluent:navigation-24-regular" aria-hidden="true" class="text-base"></iconify-icon>
+        </summary>
+        <nav aria-label="Menu" class="absolute end-0 z-40 mt-2 w-56 rounded-lg border border-line bg-surface-raised p-2 shadow-2">
+          <ul class="space-y-1 text-sm">{{NAV}}</ul>
+        </nav>
+      </details>
+      {{THEME_TOGGLE}}
+    </div>
+  </div>
+</header>

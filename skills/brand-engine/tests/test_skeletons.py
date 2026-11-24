@@ -33,10 +33,12 @@ def test_onepage_uses_v2_tokens_and_icons() -> None:
     page = read("onepage.html")
     for needle in ("bg-surface", "text-fg-muted", "iconify-icon"):
         assert needle in page, f"onepage.html is missing {needle!r}"
-    # The toggle is rendered from the shared placeholder; accept either form.
-    assert "{{THEME_TOGGLE}}" in page or "data-theme-toggle" in page, (
-        "onepage.html is missing the theme toggle"
-    )
+    # The toggle moved into the recipe header partial; the skeleton carries
+    # {{HEADER}} and the partial carries {{THEME_TOGGLE}}.
+    assert any(
+        marker in page
+        for marker in ("{{THEME_TOGGLE}}", "{{HEADER}}", "data-theme-toggle")
+    ), "onepage.html is missing the theme toggle"
     assert "bg-blue-" not in page, "onepage.html still uses a palette utility"
     hexes = HEX_RE.findall(page)
     assert not hexes, f"onepage.html hardcodes hex colours: {hexes}"
@@ -129,7 +131,9 @@ def test_app_has_landmarks_and_navigation() -> None:
     )
     assert 'data-region="topbar"' in page, "app.html needs the topbar marker"
     assert 'data-region="sidebar"' in page, "app.html needs the sidebar marker"
-    assert 'data-region="mobile-menu"' in page, "app.html needs the mobile menu"
+    assert (
+        'data-region="mobile-menu"' in page or "{{HEADER}}" in page
+    ), "app.html needs the mobile menu (rendered by the shell header partial)"
     assert page.count("<h1") == 1, "app.html needs exactly one <h1>"
     assert 'data-format="app"' in page
     hexes = HEX_RE.findall(page)
@@ -198,9 +202,21 @@ def test_brand_kit_has_mini_cases() -> None:
 
 def test_brand_kit_has_theme_toggle() -> None:
     page = read("brand-kit.html")
-    # The toggle is rendered from the shared placeholder; accept either form.
-    assert "{{THEME_TOGGLE}}" in page or "data-theme-toggle" in page, (
-        "brand-kit.html is missing the theme toggle"
+    # The toggle lives in the recipe header partial the skeleton includes.
+    assert any(
+        marker in page
+        for marker in ("{{THEME_TOGGLE}}", "{{HEADER}}", "data-theme-toggle")
+    ), "brand-kit.html is missing the theme toggle"
+
+
+def test_shell_header_carries_the_app_mobile_menu() -> None:
+    shell = (ASSETS / "partials" / "header-shell.html").read_text(encoding="utf-8")
+    assert 'data-region="mobile-menu"' in shell, (
+        "header-shell.html needs the app mobile menu marker"
+    )
+    assert "data-nav-disclosure" in shell, "header-shell.html needs the 375px disclosure"
+    assert re.search(r'<nav[^>]*\baria-label="[^"]+"', shell), (
+        "header-shell.html needs a labelled nav"
     )
 
 

@@ -24,8 +24,9 @@ Every page embeds, in this order:
 The composition recipe selected by ``recipes.recipe_for`` (per format, then
 brand-wide, then the format default) is marked on
 ``<body data-recipe="...">`` and gives ``<main>`` its ``be-container--*``
-class. The recipe does not change the skeleton: it changes the chrome,
-container and density around it.
+class. It also selects the header, footer and theme-toggle partials from
+``assets/partials``. The recipe does not change the skeleton: it changes the
+chrome, container and density around it.
 
 Token rules inherited from the theme builder (binding):
 
@@ -48,7 +49,10 @@ External CDNs are conditional:
 Public API::
 
     new_page(fmt, brand, title, out, theme=None, force=False) -> Path
-    render_page(fmt, brand, title, theme=None) -> str
+    render_page(fmt, brand, title, theme=None, sections=None) -> str
+    render_header(recipe, brand, sections=None) -> str
+    render_footer(recipe, brand, sections=None) -> str
+    render_toggle(recipe, brand, placement="header") -> str
 
 ``brand`` is a ``brand.json`` path (``new_page``) or the raw dict returned by
 ``build_theme.load_brand`` (``render_page``). ``out`` is either an ``.html``
@@ -97,7 +101,13 @@ from build_theme import (
     render_theme,
     resolve_brand_path,
 )
-from recipes import container_class, recipe_for
+from recipes import (
+    FOOTER,
+    HEADER,
+    TOGGLE,
+    container_class,
+    recipe_for,
+)
 
 HERE = Path(__file__).resolve().parent
 ASSETS = HERE.parent / "assets"
@@ -326,14 +336,7 @@ ICON_SUN = (
     '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>'
     "</svg>"
 )
-THEME_TOGGLE = (
-    '<button type="button" data-theme-toggle aria-label="Alternar tema claro/escuro" '
-    'aria-pressed="false" class="inline-flex size-6 items-center justify-center rounded-full '
-    'border border-line-input bg-surface text-fg-muted hover:bg-surface-muted hover:text-fg">'
-    + ICON_MOON
-    + ICON_SUN
-    + "</button>"
-)
+
 
 # Placeholder sprite. The generator has no logo geometry in brand.json: the
 # approved logo.svg from the theme/logo phase replaces this mark's path.
@@ -559,6 +562,203 @@ def _logo_size_samples(variant: str, name: str) -> str:
             f'<div class="border border-dashed border-line-strong p-1">{body}</div>'
         )
     return "\n        ".join(items)
+
+
+# ---------------------------------------------------------------------------
+# Chrome: headers, footers, theme toggle and the recipe container
+# ---------------------------------------------------------------------------
+
+DEFAULT_NAV: dict[str, str] = {"conteudo": "Conteúdo"}
+
+# Brand radius profile -> toggle shape. Sharp is square, soft keeps the small
+# radius, round becomes a pill.
+_TOGGLE_SHAPE: dict[str, str] = {
+    "sharp": "be-toggle--square",
+    "soft": "be-toggle--soft",
+    "round": "be-toggle--pill",
+}
+
+
+def _chrome_variant(table: dict[str, str], recipe: str, kind: str) -> str:
+    if recipe not in table:
+        raise ValueError(
+            f"unknown recipe {recipe!r} for {kind} chrome "
+            f"(choose from {', '.join(table)})"
+        )
+    return table[recipe]
+
+
+def _radius_profile(brand: dict) -> str:
+    """Return ``sharp``/``soft``/``round`` from ``design.shape.radius``.
+
+    The parser expands a named profile into per-step pixels before the renderer
+    sees it, so the profile is inferred from the radius scale itself.
+    """
+
+    radius = ((brand.get("design") or {}).get("shape") or {}).get("radius", "soft")
+    if isinstance(radius, str):
+        profile = radius.strip().lower()
+        return profile if profile in _TOGGLE_SHAPE else "soft"
+    if isinstance(radius, dict):
+        try:
+            medium = float(radius.get("md", 12))
+        except (TypeError, ValueError):
+            return "soft"
+        if medium <= 2:
+            return "sharp"
+        if medium >= 16:
+            return "round"
+    return "soft"
+
+
+def _both_modes(brand: dict) -> bool:
+    modes = (
+        ((brand.get("design") or {}).get("theme") or {}).get("modes")
+        or DEFAULT_THEME_MODES
+    )
+    return "light" in modes and "dark" in modes
+
+
+def _toggle_icon(brand: dict, semantic: str, placement: str) -> str:
+    """Sun/moon glyph for the toggle.
+
+    ``placement="header"`` uses the brand icon family (the page loads Iconify);
+    the floating, deck and social placements stay inline SVG because those
+    formats do not load the Iconify CDN.
+    """
+
+    if placement == "header":
+        name = _icon_name(brand, semantic)
+        return (
+            f'<iconify-icon icon="{_esc(name)}" aria-hidden="true" '
+            f'class="be-icon-{semantic} text-base"></iconify-icon>'
+        )
+    return ICON_MOON if semantic == "moon" else ICON_SUN
+
+
+def render_toggle(recipe: str, brand: dict, placement: str = "header") -> str:
+    """Render the theme toggle for ``recipe`` (``""`` for a single-mode brand)."""
+
+    variant = _chrome_variant(TOGGLE, recipe, "toggle")
+    if not _both_modes(brand):
+        return ""
+
+    shape = _TOGGLE_SHAPE[_radius_profile(brand)]
+    sun = _toggle_icon(brand, "sun", placement)
+    moon = _toggle_icon(brand, "moon", placement)
+    if variant == "label":
+        inner = f'<span class="be-toggle__label">Tema</span>{moon}{sun}'
+    elif variant == "segmented":
+        inner = (
+            f'<span class="be-toggle__segment">{sun}</span>'
+            f'<span class="be-toggle__segment">{moon}</span>'
+        )
+    elif variant == "switch":
+        inner = (
+            '<span class="be-toggle__track" aria-hidden="true">'
+            '<span class="be-toggle__knob"></span></span>'
+            '<span class="be-toggle__label">Tema</span>'
+        )
+    else:
+        inner = moon + sun
+    return (
+        '<button type="button" data-theme-toggle '
+        'aria-label="Alternar tema claro/escuro" aria-pressed="false" '
+        f'class="be-toggle be-toggle--{variant} {shape}">{inner}</button>'
+    )
+
+
+def _nav_and_cta(
+    sections: dict[str, str] | None,
+) -> tuple[str, str]:
+    """Nav items and the header CTA, both anchored to real page sections."""
+
+    if sections is not None and not isinstance(sections, dict):
+        raise ValueError("sections must map a section id to its label")
+    entries = dict(sections) if sections else dict(DEFAULT_NAV)
+    items = "\n            ".join(
+        f'<li><a href="#{_esc(slug)}" '
+        'class="block rounded-md px-2 py-1 text-fg-muted no-underline '
+        f'hover:bg-surface-muted hover:text-fg">{_esc(label)}</a></li>'
+        for slug, label in entries.items()
+    )
+    cta = ""
+    if sections and "contato" in sections:
+        label = sections.get("contato") or "Contato"
+        cta = (
+            '<a href="#contato" class="inline-flex h-6 items-center rounded-md '
+            "border border-line-input px-3 text-sm font-semibold text-fg no-underline "
+            f'hover:bg-surface-muted">{_esc(label)}</a>'
+        )
+    return items, cta
+
+
+def _fill_chrome(
+    markup: str,
+    recipe: str,
+    brand: dict,
+    sections: dict[str, str] | None,
+) -> str:
+    design = brand.get("design") or {}
+    name = str(brand.get("name") or "Brand")
+    logo_variant = str((design.get("logo") or {}).get("variant") or "C")
+    nav, cta = _nav_and_cta(sections)
+    mapping = {
+        "LOGO_HEADER": _lockup(logo_variant, name),
+        "BRAND_NAME": _esc(name),
+        "NAV": nav,
+        "CTA": cta,
+        "THEME_TOGGLE": render_toggle(recipe, brand),
+    }
+    for key, value in mapping.items():
+        markup = markup.replace("{{" + key + "}}", value)
+    leftover = re.findall(r"\{\{[A-Z0-9_]+\}\}", markup)
+    if leftover:
+        raise RuntimeError(
+            f"unreplaced chrome placeholders: {sorted(set(leftover))}"
+        )
+    return markup.strip()
+
+
+def _strip_theme_toggle(markup: str) -> str:
+    """Drop a rendered toggle when the page theme is explicitly locked."""
+
+    return re.sub(
+        r'<button[^>]*\bdata-theme-toggle\b[^>]*>.*?</button>\s*',
+        "",
+        markup,
+        flags=re.S,
+    )
+
+
+def render_header(
+    recipe: str,
+    brand: dict,
+    sections: dict[str, str] | None = None,
+) -> str:
+    """Render the header partial the recipe selects (``""`` for ``none``)."""
+
+    variant = _chrome_variant(HEADER, recipe, "header")
+    if variant == "none":
+        return ""
+    return _fill_chrome(
+        _read(f"partials/header-{variant}.html"), recipe, brand, sections
+    )
+
+
+def render_footer(
+    recipe: str,
+    brand: dict,
+    sections: dict[str, str] | None = None,
+) -> str:
+    """Render the footer partial the recipe selects (``""`` for ``none``)."""
+
+    variant = _chrome_variant(FOOTER, recipe, "footer")
+    if variant == "none":
+        return ""
+    return _fill_chrome(
+        _read(f"partials/footer-{variant}.html"), recipe, brand, sections
+    )
 
 
 def _color_entries(brand: dict) -> list[tuple[str, dict]]:
@@ -1010,8 +1210,8 @@ def _gradient_section(brand: dict) -> str:
     )
 
 
-def _theme_parts(theme: str | None, brand: dict) -> tuple[str, str, str, str | None]:
-    """Resolve ``(default, lock_attr, toggle_html, initial_mode)`` for the page."""
+def _theme_parts(theme: str | None, brand: dict) -> tuple[str, str, bool, str | None]:
+    """Resolve ``(default, lock_attr, wants_toggle, initial_mode)`` for the page."""
 
     block = brand["design"]["theme"]
     modes = tuple(block.get("modes") or DEFAULT_THEME_MODES)
@@ -1030,7 +1230,7 @@ def _theme_parts(theme: str | None, brand: dict) -> tuple[str, str, str, str | N
                 "theme 'system' needs a brand with both light and dark modes "
                 f"(this brand has: {', '.join(modes)})"
             )
-        return "system", "", THEME_TOGGLE, None
+        return "system", "", True, None
 
     if theme.endswith("-only"):
         mode = theme[: -len("-only")]
@@ -1038,7 +1238,7 @@ def _theme_parts(theme: str | None, brand: dict) -> tuple[str, str, str, str | N
             raise ValueError(
                 f"theme {theme!r} is not available: brand modes are {', '.join(modes)}"
             )
-        return mode, f' data-theme-lock="{mode}"', "", mode
+        return mode, f' data-theme-lock="{mode}"', False, mode
 
     if theme not in modes:
         raise ValueError(
@@ -1047,9 +1247,9 @@ def _theme_parts(theme: str | None, brand: dict) -> tuple[str, str, str, str | N
 
     if not both:
         # A single-mode brand is always locked and renders no toggle.
-        return theme, f' data-theme-lock="{theme}"', "", theme
+        return theme, f' data-theme-lock="{theme}"', False, theme
 
-    return theme, "", THEME_TOGGLE, theme
+    return theme, "", True, theme
 
 
 def _set_initial_theme(page: str, mode: str | None) -> str:
@@ -1096,8 +1296,18 @@ def _mark_recipe(body: str, recipe: str) -> str:
     return re.sub(r"<(main)\b([^>]*)>", add_container, body, count=1)
 
 
-def render_page(fmt: str, brand: dict, title: str, theme: str | None = None) -> str:
-    """Render one format from a v2 brand object (raw or normalized)."""
+def render_page(
+    fmt: str,
+    brand: dict,
+    title: str,
+    theme: str | None = None,
+    sections: dict[str, str] | None = None,
+) -> str:
+    """Render one format from a v2 brand object (raw or normalized).
+
+    ``sections`` maps a section id to its label and feeds the chrome nav; Task 7
+    fills it from DESIGN.md prose. The default nav links to ``#conteudo``.
+    """
 
     if fmt not in FORMATS:
         raise ValueError(f"unknown format {fmt!r} (choose from {', '.join(FORMATS)})")
@@ -1117,9 +1327,15 @@ def render_page(fmt: str, brand: dict, title: str, theme: str | None = None) -> 
     logo_notes = design["logo"].get("notes") or "Geometria e proporção definidas na fase de logo."
     unit = design["shape"]["unit"]
 
-    theme_default, theme_lock, toggle, initial = _theme_parts(theme, brand)
+    theme_default, theme_lock, wants_toggle, initial = _theme_parts(theme, brand)
     safe_title = _esc(title)
     recipe = recipe_for(fmt, design)
+    placement = "floating" if fmt in ("blank", "deck", "social") else "header"
+    toggle = render_toggle(recipe, brand, placement) if wants_toggle else ""
+    header = render_header(recipe, brand, sections)
+    if not wants_toggle:
+        header = _strip_theme_toggle(header)
+    footer = render_footer(recipe, brand, sections)
 
     mapping = {
         "TITLE": safe_title,
@@ -1167,6 +1383,8 @@ def render_page(fmt: str, brand: dict, title: str, theme: str | None = None) -> 
         "LOGO_SIZE_SAMPLES": _logo_size_samples(variant, name),
         "LOGO_BREATHING": f"{unit}px",
         "THEME_TOGGLE": toggle,
+        "HEADER": header,
+        "FOOTER": footer,
         "THEME_DEFAULT": theme_default,
         "THEME_LOCK": theme_lock,
         "THEME_JS": _inline_script(THEME_JS),
