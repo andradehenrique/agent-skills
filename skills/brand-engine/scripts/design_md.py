@@ -11,6 +11,9 @@ layers, mirroring the Google ``@google/design.md`` format:
 2. **Markdown prose** with the canonical ``##`` sections. The ``## Overview``
    section carries a ``| Campo | Valor |`` metadata table that records the
    discovery decisions (purpose, persona, language, theme, recipes, aceite...).
+   ``brand["content"]`` is ``demo`` (default) or ``real``; in demo mode the
+   ``## Demo`` section carries the fictional content table, and
+   ``brand["demo"]`` is the defaults-filled field dict (empty in real mode).
 
 This module turns that document into a :class:`DesignDoc`. ``doc.brand`` is a
 v2-shaped dict (the shape ``build_theme._build_model`` consumes); ``doc.tokens``
@@ -49,6 +52,8 @@ import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+
+from demo import DEMO_FIELDS, default_demo, demo_contact, demo_legal
 
 # ---------------------------------------------------------------------------
 # Public contract
@@ -91,6 +96,7 @@ CANONICAL_META_KEYS: tuple[str, ...] = (
     "Arquétipo",
     "Atributos",
     "Idioma",
+    "Conteúdo",
     "Tema",
     "Escala",
     "Unidade",
@@ -129,6 +135,7 @@ def _fold(value: Any) -> str:
 
 
 _CANON: dict[str, str] = {_fold(key): key for key in CANONICAL_META_KEYS}
+_DEMO_CANON: dict[str, str] = {_fold(field): field for field in DEMO_FIELDS}
 
 
 def _split_front_matter(markdown: str) -> tuple[str | None, str]:
@@ -424,6 +431,25 @@ def _voice_table(sections: dict[str, str]) -> dict[str, str]:
     return _section_table(_find_section(sections, "voicecontentstrategy"))
 
 
+def parse_demo(sections: dict[str, str]) -> dict[str, str]:
+    """Read ``## Demo``'s ``| Campo | Valor |`` table.
+
+    Keys are canonical :data:`demo.DEMO_FIELDS` entries (labels match
+    accent-insensitively); rows outside that set are ignored. Only the rows the
+    table actually carries are returned, so the caller merges them over
+    :func:`demo.default_demo` and a partial hand-written table stays usable.
+    """
+
+    result: dict[str, str] = {}
+    for row in _table_rows(_find_section(sections, "demo")):
+        if len(row) < 2:
+            continue
+        key = _DEMO_CANON.get(_fold(row[0]))
+        if key and row[1]:
+            result[key] = row[1]
+    return result
+
+
 # ---------------------------------------------------------------------------
 # YAML front matter (PyYAML primary; dtcg export fallback)
 # ---------------------------------------------------------------------------
@@ -636,6 +662,35 @@ def _color_obj(
         "hex": _hex_of(value),
         "note": str(row.get("note") or ""),
     }
+
+
+def _content_mode(brand: dict[str, Any]) -> str:
+    """Return ``"demo"`` (the default) or ``"real"`` from the content mode."""
+
+    mode = str(brand.get("content") or "demo").strip().lower()
+    return "real" if mode == "real" else "demo"
+
+
+def _demo_block(
+    brand: dict[str, Any], rows: dict[str, str] | None = None
+) -> dict[str, str]:
+    """``default_demo`` merged with the ``## Demo`` rows that override it.
+
+    A custom ``Empresa`` without its own contact/legal rows updates the derived
+    ``example.com`` address and the reserved CNPJ, so the block never mixes a
+    company with another company's contact data.
+    """
+
+    values = default_demo(brand)
+    rows = rows or {}
+    values.update({key: value for key, value in rows.items() if value})
+    if rows.get("Empresa"):
+        company = rows["Empresa"]
+        if not rows.get("Contato"):
+            values["Contato"] = demo_contact(company)
+        if not rows.get("Legal"):
+            values["Legal"] = demo_legal(company)
+    return values
 
 
 def _build_brand(
@@ -922,6 +977,7 @@ def _build_brand(
         "version": 2,
         "name": fm.get("name") or "Brand",
         "language": bare("Idioma") or "pt-BR",
+        "content": "real" if bare("Conteúdo").lower() == "real" else "demo",
         "purpose": bare("Propósito"),
         "persona": bare("Persona"),
         "territory": bare("Território"),
@@ -932,6 +988,9 @@ def _build_brand(
     }
     if voice is not None:
         brand["voice"] = voice
+    brand["demo"] = (
+        _demo_block(brand, parse_demo(sections)) if brand["content"] == "demo" else {}
+    )
     return brand
 
 
@@ -1277,6 +1336,7 @@ def _design_metadata(brand: dict[str, Any]) -> str:
             _join_list([str(a) for a in (brand.get("attributes") or [])]),
         ),
         ("Idioma", brand.get("language") or ""),
+        ("Conteúdo", _content_mode(brand)),
         ("Tema", tema),
         ("Escala", f"base {scale.get('base', 16)}; ratio {scale.get('ratio', 1.25)}"),
         ("Unidade", shape.get("unit", 8)),
@@ -1389,22 +1449,56 @@ def _design_voice_table(brand: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def _design_demo_section(brand: dict[str, Any]) -> str:
+    """``## Demo`` heading + ``| Campo | Valor |`` table, or ``""`` in real mode.
+
+    Demo is the default; the table is filled from ``brand['demo']`` and falls
+    back to :func:`demo.default_demo` so a brand without a hand-written block
+    still renders complete fictional content. Real mode omits the section: the
+    v0.3 placeholder contract is unchanged and demo content is never implied.
+    """
+
+    if _content_mode(brand) != "demo":
+        return ""
+    values = _demo_block(
+        brand,
+        brand.get("demo") if isinstance(brand.get("demo"), dict) else {},
+    )
+    lines = [
+        "## Demo",
+        "",
+        "Caso fictício de demonstração: empresa, pessoas, números, contato e dados "
+        "legais são inventados. Substitua antes de publicar.",
+        "",
+        "| Campo | Valor |",
+        "| --- | --- |",
+    ]
+    for field in DEMO_FIELDS:
+        lines.append(f"| {field} | {_table_cell(values.get(field, ''))} |")
+    return "\n".join(lines)
+
+
 def new_design(brand: dict[str, Any]) -> str:
     """Render a canonical ``DESIGN.md`` from a v2 brand dict.
 
     Fills the YAML front matter, the ``## Overview`` metadata table and the
     lossless prose tables (Colors, Typography, Voice & Content Strategy) from
     ``brand``; every other prose section is seeded with ``[placeholder]`` lines
-    for the agent to write. Extension sections (Iconography, Imagery, Logo,
-    Recipes) follow the canonical ones in order.
+    for the agent to write. In demo mode (the default) a ``## Demo`` table sits
+    between Overview and Colors; in real mode the section is omitted and no demo
+    content is written. Extension sections (Iconography, Imagery, Logo, Recipes)
+    follow the canonical ones in order.
     """
 
     template = TEMPLATE_FILE.read_text(encoding="utf-8")
     text = template.replace("{{FRONT_MATTER}}", _dump_yaml(_design_front_matter(brand)))
     text = text.replace("{{META_TABLE}}", _design_metadata(brand))
+    text = text.replace("{{DEMO_SECTION}}", _design_demo_section(brand))
     text = text.replace("{{COLORS_TABLE}}", _design_colors_table(brand))
     text = text.replace("{{TYPE_TABLE}}", _design_type_table(brand))
-    return text.replace("{{VOICE_TABLE}}", _design_voice_table(brand))
+    text = text.replace("{{VOICE_TABLE}}", _design_voice_table(brand))
+    # Real mode removes the demo section, leaving an empty template slot.
+    return re.sub(r"\n{3,}", "\n\n", text)
 
 
 def apply_compiled(doc: DesignDoc, compiled: dict[str, Any]) -> str:

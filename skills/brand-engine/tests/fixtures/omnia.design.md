@@ -34,6 +34,7 @@ spacing:
 | Arquétipo | Sábio |
 | Atributos | claro; humano; preciso; sem jargão |
 | Idioma |  |
+| Conteúdo | demo |
 | Tema | light, dark; default light |
 | Escala | base 16; ratio 1.25 |
 | Unidade | 8 |
@@ -49,6 +50,27 @@ spacing:
 | Grid | 12 |
 | Receitas |  |
 | Aceite | true |
+
+## Demo
+
+Caso fictício de demonstração: empresa, pessoas, números, contato e dados legais são inventados. Substitua antes de publicar.
+
+| Campo | Valor |
+| --- | --- |
+| Empresa | Maré Labs |
+| Oferta | Plataforma de agentes para triagem e resposta de operação |
+| Pessoa 1 | Marina Alves · head de operações |
+| Pessoa 2 | Téo Ramos · product designer |
+| Métrica 1 | 38% · menos tempo na triagem de pedidos · em 90 dias |
+| Métrica 2 | 4,2× · mais solicitações resolvidas por pessoa · por trimestre |
+| Métrica 3 | 11 min · para a primeira resposta ao cliente · na média semanal |
+| Depoimento | A gente parou de discutir planilha e passou a olhar o mesmo número. |
+| Autor | Marina Alves · head de operações · Maré Labs |
+| Contato | contato@marelabs.example.com |
+| Legal | Maré Labs Ltda · CNPJ 00.000.000/0001-00 |
+| Imagem 1 | Mãos sobre um caderno ao lado do notebook, luz de janela |
+| Imagem 2 | Duas pessoas diante de um quadro de tarefas, sem pose |
+| Case | Maré Labs levou o atendimento de três planilhas para um fluxo único em seis semanas. |
 
 ## Colors
 

@@ -105,13 +105,15 @@ def test_new_design_has_sections_in_order(tmp_path):
     doc = dm.load_design(FIXTURE)
     text = dm.new_design(doc.brand)
     heads = [line[3:].strip() for line in text.splitlines() if line.startswith("## ")]
-    assert heads[:4] == ["Overview", "Colors", "Typography", "Layout"]
+    # ``## Demo`` is the extension inserted between Overview and Colors.
+    assert heads[:4] == ["Overview", "Demo", "Colors", "Typography"]
     # NOTE: `heads` holds section names with the "## " marker stripped, so the
     # two extension headings are checked by name (and as raw "## " lines in the
     # document) rather than as "## Iconography"/"## Recipes" list elements.
     assert "Iconography" in heads and "Recipes" in heads
     assert "## Iconography" in text and "## Recipes" in text
     assert "| Receitas |" in text
+    assert "| Conteúdo | demo |" in text and "| Campo | Valor |" in text
 
 
 def test_apply_compiled_preserves_prose(tmp_path):
@@ -306,6 +308,95 @@ def test_support_group_roundtrip(tmp_path):
     none["design"]["colors"].pop("support")
     assert "support:" not in dm.new_design(none)
     assert "support" not in _roundtrip(none, tmp_path)["design"]["colors"]
+
+
+# ---------------------------------------------------------------------------
+# Demo content model: Conteúdo + the ## Demo table (demo default, real mode)
+# ---------------------------------------------------------------------------
+
+
+def test_content_defaults_to_demo_and_fills_the_demo_block():
+    brand = dm.load_design(FIXTURE).brand
+
+    assert brand["content"] == "demo"
+    assert set(brand["demo"]) == set(dm.DEMO_FIELDS)
+    for field in dm.DEMO_FIELDS:
+        assert brand["demo"][field].strip(), field
+        assert "[placeholder" not in brand["demo"][field].lower(), field
+
+
+def test_demo_section_sits_between_overview_and_colors():
+    text = dm.new_design(dm.load_design(FIXTURE).brand)
+
+    assert "| Conteúdo | demo |" in text
+    assert text.index("## Overview") < text.index("## Demo") < text.index("## Colors")
+    assert "| Campo | Valor |" in text.split("## Demo", 1)[1].split("## Colors", 1)[0]
+
+
+def test_parses_a_custom_demo_table(tmp_path):
+    brand = dm.load_design(FIXTURE).brand
+    text = re.sub(
+        r"(?m)^\| Empresa \|.*$", "| Empresa | Casa Fornalha |", dm.new_design(brand)
+    )
+    text = re.sub(
+        r"(?m)^\| Oferta \|.*$", "| Oferta | Pizza de fermentação longa |", text
+    )
+    path = tmp_path / "DESIGN.md"
+    path.write_text(text, encoding="utf-8")
+
+    loaded = dm.load_design(path)
+
+    assert loaded.brand["content"] == "demo"
+    assert loaded.brand["demo"]["Empresa"] == "Casa Fornalha"
+    assert loaded.brand["demo"]["Oferta"] == "Pizza de fermentação longa"
+    # Rows the table leaves out keep their derived defaults.
+    assert loaded.brand["demo"]["Pessoa 1"]
+    assert set(loaded.brand["demo"]) == set(dm.DEMO_FIELDS)
+
+
+def test_demo_table_roundtrip(tmp_path):
+    brand = dm.load_design(FIXTURE).brand
+    custom = dict(brand["demo"])
+    custom["Empresa"] = "Casa Fornalha"
+    custom["Métrica 1"] = "48 h · de fermentação · por lote"
+    brand["demo"] = custom
+
+    loaded = _roundtrip(brand, tmp_path)
+
+    assert loaded["content"] == "demo"
+    assert loaded["demo"] == custom
+
+
+def test_real_mode_has_no_demo_section(tmp_path):
+    brand = dm.load_design(FIXTURE).brand
+    brand["content"] = "real"
+    brand["demo"] = {}
+
+    text = dm.new_design(brand)
+    assert "| Conteúdo | real |" in text
+    assert "## Demo" not in text
+    assert "| Empresa |" not in text
+
+    path = tmp_path / "DESIGN.md"
+    path.write_text(text, encoding="utf-8")
+    loaded = dm.load_design(path)
+    assert loaded.brand["content"] == "real"
+    assert loaded.brand["demo"] == {}
+
+
+def test_normalize_brand_preserves_content_and_demo():
+    import build_theme as bt  # noqa: PLC0415 - scripts path is set above
+
+    brand = dm.load_design(FIXTURE).brand
+    normalized = bt.normalize_brand(brand)
+    assert normalized["content"] == "demo"
+    assert normalized["demo"] == brand["demo"]
+
+    brand["content"] = "real"
+    brand["demo"] = {}
+    normalized = bt.normalize_brand(brand)
+    assert normalized["content"] == "real"
+    assert normalized["demo"] == {}
 
 
 def test_no_json_reads_in_general_helpers():

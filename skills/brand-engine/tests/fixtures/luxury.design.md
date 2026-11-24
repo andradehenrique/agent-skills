@@ -40,6 +40,7 @@ spacing:
 | Arquétipo | Amante |
 | Atributos | sóbrio; sensorial; raro; atemporal |
 | Idioma |  |
+| Conteúdo | demo |
 | Tema | dark; default dark |
 | Escala | base 16; ratio 1.25 |
 | Unidade | 8 |
@@ -55,6 +56,27 @@ spacing:
 | Grid | 12 |
 | Receitas |  |
 | Aceite | false |
+
+## Demo
+
+Caso fictício de demonstração: empresa, pessoas, números, contato e dados legais são inventados. Substitua antes de publicar.
+
+| Campo | Valor |
+| --- | --- |
+| Empresa | Atelier Vértice |
+| Oferta | Perfume autoral em lotes pequenos, com memória de vidro e madeira |
+| Pessoa 1 | Lia Prado · consultora de coleção |
+| Pessoa 2 | Tomás Reis · sócio fundador |
+| Métrica 1 | 60 · frascos por lote · a cada edição |
+| Métrica 2 | 3 · edições por ano · desde a abertura |
+| Métrica 3 | 92% · de recompra entre clientes do clube · em 12 meses |
+| Depoimento | Prefiro um cheiro que volta depois do dia a um que grita na hora. |
+| Autor | Lia Prado · consultora de coleção · Atelier Vértice |
+| Contato | contato@ateliervertice.example.com |
+| Legal | Atelier Vértice Ltda · CNPJ 00.000.000/0001-00 |
+| Imagem 1 | Frasco de vidro sobre pedra clara, sombra longa |
+| Imagem 2 | Bancada de ateliê com frascos e anotações |
+| Case | Atelier Vértice lançou a primeira coleção em lotes pequenos e esgotou em duas semanas. |
 
 ## Colors
 

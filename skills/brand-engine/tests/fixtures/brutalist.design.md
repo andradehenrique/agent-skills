@@ -35,6 +35,7 @@ spacing:
 | Arquétipo | Rebelde |
 | Atributos | cru; direto; urbano; político |
 | Idioma |  |
+| Conteúdo | demo |
 | Tema | light; default light |
 | Escala | base 16; ratio 1.333 |
 | Unidade | 4 |
@@ -50,6 +51,27 @@ spacing:
 | Grid | 6 |
 | Receitas |  |
 | Aceite | false |
+
+## Demo
+
+Caso fictício de demonstração: empresa, pessoas, números, contato e dados legais são inventados. Substitua antes de publicar.
+
+| Campo | Valor |
+| --- | --- |
+| Empresa | Coletivo Alvorada |
+| Oferta | Programa de exposições e oficinas abertas no centro da cidade |
+| Pessoa 1 | Davi Lins · educador do programa |
+| Pessoa 2 | Caio Bastos · arquiteto responsável |
+| Métrica 1 | 14 · oficinas gratuitas · por semestre |
+| Métrica 2 | 2,3 mil · visitantes por exposição · na temporada de outono |
+| Métrica 3 | 68% · de público que voltou · em 6 meses |
+| Depoimento | A cidade já tem o material; falta só abrir a porta e deixar entrar. |
+| Autor | Davi Lins · educador do programa · Coletivo Alvorada |
+| Contato | contato@coletivoalvorada.example.com |
+| Legal | Coletivo Alvorada Ltda · CNPJ 00.000.000/0001-00 |
+| Imagem 1 | Fachada de concreto com sombra dura ao meio-dia |
+| Imagem 2 | Rua movimentada vista de cima, pessoas em trânsito |
+| Case | Coletivo Alvorada ocupou um galpão vazio e abriu a programação em três meses. |
 
 ## Colors
 

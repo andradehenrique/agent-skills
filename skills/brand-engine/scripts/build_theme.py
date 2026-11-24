@@ -18,6 +18,10 @@ Contract (schema v2, the final one -- there is no v1 compatibility)::
       "territory": "...",                # required
       "archetype": "...",                # required
       "attributes": ["...", ...],        # required, non-empty
+      "content": "demo" | "real",        # optional, defaults to "demo"
+      "demo": {                          # demo-only fictional content block
+        "Empresa": "...", "Oferta": "...", ...   # see scripts/demo.py
+      },
       "voice": {                         # optional, see DEFAULT_VOICE
         "summary": "...", "principles": ["..."], "avoid": ["..."],
         "person": "você", "emoji": "none" | "social-only"
@@ -73,6 +77,7 @@ from pathlib import Path
 from typing import Any, Iterable, NamedTuple
 
 import design_md
+from demo import default_demo
 from recipes import RECIPES
 
 # ---------------------------------------------------------------------------
@@ -1117,10 +1122,32 @@ def normalize_brand(brand: dict[str, Any]) -> dict[str, Any]:
     the parser defaults ``feedback``, ``charts``, ``type``, ``shape``, ``theme``,
     ``icons``, ``imagery``, ``composition`` and ``logo``, so the generator
     consumes this defaults-filled object instead.
+
+    ``content``/``demo`` are copied through as well: demo is the default and a
+    demo block missing rows is filled from :func:`demo.default_demo`; real mode
+    always carries an empty ``demo`` dict.
     """
 
     model = _build_model(brand)
     design = brand.get("design") or {}
+
+    # Demo content rides through the normalized brand: rendering in Task 2 reads
+    # ``content``/``demo`` from here. Real mode carries an empty demo block.
+    content = str(brand.get("content") or "demo").strip().lower()
+    if content not in ("demo", "real"):
+        content = "demo"
+    raw_demo = brand.get("demo")
+    demo = (
+        {key: str(value) for key, value in raw_demo.items() if str(value).strip()}
+        if isinstance(raw_demo, dict)
+        else {}
+    )
+    if content == "demo":
+        merged_demo = default_demo(brand)
+        merged_demo.update(demo)
+        demo = merged_demo
+    else:
+        demo = {}
 
     def type_block(stack: str, weight: int, tracking: str, case: str) -> dict[str, Any]:
         return {
@@ -1176,6 +1203,8 @@ def normalize_brand(brand: dict[str, Any]) -> dict[str, Any]:
             "logo": dict(model.logo),
         },
         "aceite": brand.get("aceite"),
+        "content": content,
+        "demo": demo,
     }
 
 

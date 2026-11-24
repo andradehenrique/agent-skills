@@ -8,6 +8,8 @@
 
 {{META_TABLE}}
 
+{{DEMO_SECTION}}
+
 ## Colors
 
 [placeholder — explique a paleta: papel (`canvas`), superfície (`surface`), tinta (`ink`), cor de ação (`primary`) e apoio (`accent`/`support`). A tabela abaixo é o registro lossless de nome, token, hex e nota de cada cor; os hex normativos vivem no front matter. Tokens semânticos e overrides de modo escuro são derivados pelo compilador e não se editam à mão.]

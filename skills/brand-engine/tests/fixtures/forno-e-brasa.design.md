@@ -34,6 +34,7 @@ spacing:
 | Arquétipo | O Criador |
 | Atributos | rústico; caloroso; direto; artesanal |
 | Idioma |  |
+| Conteúdo | demo |
 | Tema | light, dark; default light |
 | Escala | base 16; ratio 1.25 |
 | Unidade | 8 |
@@ -49,6 +50,27 @@ spacing:
 | Grid | 12 |
 | Receitas |  |
 | Aceite | false |
+
+## Demo
+
+Caso fictício de demonstração: empresa, pessoas, números, contato e dados legais são inventados. Substitua antes de publicar.
+
+| Campo | Valor |
+| --- | --- |
+| Empresa | Casa Maré |
+| Oferta | Pizza de fermentação longa assada na lenha, para o jantar de bairro |
+| Pessoa 1 | Rafa Nunes · sócio e pizzaiolo |
+| Pessoa 2 | João Peixoto · chef de produção |
+| Métrica 1 | 48 h · de fermentação da massa · em cada lote |
+| Métrica 2 | 120 · pizzas por noite · no fim de semana |
+| Métrica 3 | 18 min · do pedido à mesa · na média da casa |
+| Depoimento | O cliente sente quando a massa descansou o tempo certo; a casa também. |
+| Autor | Rafa Nunes · sócio e pizzaiolo · Casa Maré |
+| Contato | contato@casamare.example.com |
+| Legal | Casa Maré Ltda · CNPJ 00.000.000/0001-00 |
+| Imagem 1 | Mesa de madeira com pizza recém-saída do forno |
+| Imagem 2 | Massa aberta com farinha nas mãos, close |
+| Case | Casa Maré dobrou os pedidos de sábado sem aumentar a equipe de salão. |
 
 ## Colors
 
