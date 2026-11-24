@@ -1,10 +1,16 @@
 # DESIGN.md — the canonical brand state
 
-`brand/DESIGN.md` is the only source of truth in the v0.3 contract. It is a
+`brand/DESIGN.md` is the only source of truth in the v0.4 contract. It is a
 valid `@google/design.md` document, readable by a person and by an agent without
 a private parser, and it is the file `build_theme.py` compiles and `new_page.py`
 consumes. `brand.json` is retired: it is never read or written in the normal
 flow (see [Migration](#migration)).
+
+The document also records the **content mode**. `Conteúdo | demo` (the default)
+adds a `## Demo` table with fictional company, offer, people, metrics, quote,
+contact, legal data, image subjects and case; every generated material fills
+from it and is visibly labeled. `Conteúdo | real` omits the section: supplied
+facts enter and every missing fact stays `[placeholder]`.
 
 The document has two layers:
 
@@ -19,6 +25,7 @@ The document has two layers:
 - [Resolution](#resolution)
 - [Front matter](#front-matter)
 - [The Overview metadata table](#the-overview-metadata-table)
+- [Demo content](#demo-content)
 - [Sections](#sections)
 - [Lossless prose tables](#lossless-prose-tables)
 - [The compiled block](#the-compiled-block)
@@ -126,6 +133,7 @@ never breaks.
 | Arquétipo | um |
 | Atributos | lista curta |
 | Idioma | `pt-BR` |
+| Conteúdo | `demo` (default) or `real` |
 | Tema | `light, dark`; default `light` |
 | Escala | `base 16; ratio 1.25` |
 | Unidade | `4` or `8` |
@@ -145,9 +153,64 @@ never breaks.
 
 `Idioma` is the BCP-47 tag emitted as `<html lang>`; `Receitas` is the
 format → recipe map that `recipes.recipe_for` reads; `Aceite` is a record, not
-an enforcement (Gate 2 is prompt-only). The brand-wide `Receita` is the fallback
+an enforcement (Gate 2 is prompt-only). `Conteúdo` selects the content mode:
+blank/absent defaults to `demo`, and any value other than `demo`/`real` is an
+error instead of a silent fallback. The brand-wide `Receita` is the fallback
 when a format has no entry, and it is the one recipe setting `apply_compiled`
 preserves because it never touches prose.
+
+## Demo content
+
+Demo is the default because a field of `[placeholder]` does not show tone,
+density, proof or image. The `## Demo` section sits between `## Overview` and
+`## Colors` and uses the same `| Campo | Valor |` shape, but here the second
+column carries the fictional content itself — do not copy the descriptions
+below into the document.
+
+| Campo | Valor |
+|---|---|
+| Empresa | cliente ou caso fictício |
+| Oferta | produto/serviço fictício em uma linha |
+| Pessoa 1 | nome · papel |
+| Pessoa 2 | nome · papel |
+| Métrica 1 | valor · base · período |
+| Métrica 2 | valor · base · período |
+| Métrica 3 | valor · base · período |
+| Métrica 4 | valor · base · período |
+| Depoimento | citação fictícia |
+| Autor | nome · papel · empresa |
+| Contato | e-mail/telefone fictícios (`example.com`) |
+| Legal | razão social/CNPJ fictícios (`00.000.000/0001-00`) |
+| Imagem 1 | assunto/alt da imagem demo |
+| Imagem 2 | assunto/alt da imagem demo |
+| Case | uma linha de contexto do caso |
+
+`scripts/demo.py` exposes `demo.default_demo(brand)` (a plausible case derived
+from `name`, `purpose`, `persona`, `territory`, `attributes` and the niche, with
+a generic fallback), `demo.DEMO_FIELDS` (the exact keys above, in write order)
+and `demo.merge_demo(brand, rows)` (defaults completed by the table overrides).
+The parser returns a complete block in `brand["demo"]`; row values win, blank
+rows fall back to the default, and an overridden `Empresa` re-derives
+`Contato`, `Legal`, `Autor` and `Case` when those rows are still the default, so
+one fictional company never carries another company's contact, attribution or
+case.
+
+Rules for the block:
+
+- All of it is fiction. No real client, person, award or trademark; contact is
+  always on `example.com` and legal data always uses `00.000.000/0001-00`.
+- Every field is a short single line; metrics keep `valor · base · período` so a
+  format can split them.
+- The agent refines the block in phase 2; the generator only fills it.
+- In real mode the whole section is omitted, `brand["demo"]` is `{}`, supplied
+  facts stay as written and missing facts stay `[placeholder]`.
+
+Rendering follows the mode: demo pages get `data-content="demo"`, the visible
+“Demonstração · conteúdo fictício” note and no `[placeholder]`; real pages get
+`data-content="real"`, no demo note and keep placeholders. Demo images are an
+inline SVG in brand tokens for `abstract`/`illustration` and a themed
+`placehold.co` for `photo`, always with a demonstration caption and never a
+base64 photo.
 
 ## Sections
 
@@ -156,6 +219,7 @@ Canonical sections, in this order (the linter checks order and known headings):
 | Section | Carries |
 |---|---|
 | `## Overview` | The pitch, the metadata table and the why of the route. |
+| `## Demo` | Demo-mode only: the fictional case table (see above). Real mode omits it. |
 | `## Colors` | Palette rationale and the lossless colors table. |
 | `## Typography` | Display/body roles, scale equation and the lossless type table. |
 | `## Layout` | Unit, grid, measure and the per-section container policy. |
@@ -314,15 +378,18 @@ npx -y @google/design.md@0.4.0 export --format dtcg brand/DESIGN.md
 A legacy `brand.json` (schema v2) is converted once, in one direction:
 
 ```bash
-python3 scripts/migrate_brand_json.py --brand brand.json --out brand
+python3 scripts/migrate_brand_json.py --brand brand.json --out brand [--content real|demo]
 ```
 
 The script reads the JSON, seeds the per-format `Receitas` map from the
 discovery direction, renders `brand/DESIGN.md` and keeps the JSON untouched; ask
-the user to delete it after validating. There is no reverse export and no dual
-parser. If `brand/DESIGN.md` already exists the script stops unless `--force`.
-Existing pages and apps are not rewritten by the migration: it converts the
-brand, not the site.
+the user to delete it after validating. `--content` defaults to **`real`**: an
+existing v0.3 brand never becomes fiction by surprise, so supplied facts stay
+and missing facts remain `[placeholder]` with no `## Demo` section. Pass
+`--content demo` only when the user explicitly wants the labeled fictional
+case. There is no reverse export and no dual parser. If `brand/DESIGN.md`
+already exists the script stops unless `--force`. Existing pages and apps are
+not rewritten by the migration: it converts the brand, not the site.
 
 ## Checklist
 
@@ -331,8 +398,10 @@ brand, not the site.
       radius profile and the unit; no derived token is hand-written.
 - [ ] `colors.dark` (or `colors.light` for a dark-first brand) carries only the
       overrides of the non-default mode.
-- [ ] The `| Campo | Valor |` table is complete, including `Idioma`, `Receitas`
-      and `Aceite`.
+- [ ] The `| Campo | Valor |` table is complete, including `Idioma`, `Conteúdo`,
+      `Receitas` and `Aceite`.
+- [ ] In demo mode the `## Demo` table has all fifteen fields and is all fiction
+      (`example.com`, reserved CNPJ); in real mode the section is absent.
 - [ ] Canonical sections are in order; Iconography, Imagery, Logo and Recipes
       have real prose.
 - [ ] The colors, typography and voice tables match the tokens.

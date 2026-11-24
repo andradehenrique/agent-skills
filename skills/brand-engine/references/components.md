@@ -401,7 +401,9 @@ photo to name a person.
 </figure>
 ```
 
-**Rules:** no invented testimonial; a quote without a source is a placeholder.
+**Rules:** in demo mode the quote and attribution come from `## Demo` and are
+declared fiction by the page label; in real mode no invented testimonial — a
+quote without a source is a placeholder.
 Keep the quote short enough to read at a glance. **A11y:** `blockquote` plus
 `figcaption` associates attribution; quotation marks are typographic, not the
 only signal.
@@ -471,7 +473,9 @@ a component never invents its own margin. Iconography is support, never the
 protagonist: one family, one stroke, sizes from `be-icon--16/20/24/32`, one glyph
 per idea and a label beside it — the app exception still needs a 44px target and
 an accessible name. Imagery follows the brand's mode and treatment; no stock
-photo, no heavy filter, no decorative image, and every missing asset is a
-`placehold.co` placeholder listed in the delivery note. Text and icons align on
+photo, no heavy filter, no decorative image. In demo mode the image is the
+inline SVG illustration or themed `placehold.co` demo asset with its
+demonstration caption; in real mode every missing asset is a `placehold.co`
+placeholder listed in the delivery note. Text and icons align on
 the text baseline, not with optical padding. See [grid.md](grid.md),
 [iconography.md](iconography.md) and [imagery.md](imagery.md).

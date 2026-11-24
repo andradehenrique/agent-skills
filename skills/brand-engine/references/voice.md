@@ -129,11 +129,17 @@ recognizable in all six contexts even when the tone changes.
 - If a loanword is genuinely the clearest term, use it once and be consistent.
   Never mix “delivery” and “entrega” in the same page.
 
-## Copy sem fatos — placeholder + Nota
+## Copy sem fatos — demo rotulado ou placeholder + Nota
 
-No invented facts. This includes numbers, dates, years in business, addresses,
-hours, prices, client names, awards, certifications, testimonials, comparisons
-(“a melhor”, “número 1”) and causes.
+The gate is no **unlabeled** fabrication. In demo mode (the default) the copy
+comes from the `## Demo` block: a fictional company, people, metrics, quote,
+contact and legal data, derived from the niche and labeled on every artifact.
+That fiction never borrows a real client, person, award or trademark, and no
+number is presented as real proof.
+
+In `Conteúdo | real`, do not invent facts. This includes numbers, dates, years in
+business, addresses, hours, prices, client names, awards, certifications,
+testimonials, comparisons (“a melhor”, “número 1”) and causes.
 
 1. If the fact is essential, ask once.
 2. If it is still missing, write `[placeholder — what is needed]` in the copy.
@@ -144,6 +150,10 @@ Bad: “Há 20 anos no mercado, a melhor clínica da cidade.”
 Good: “Consulta em [placeholder — prazo]. [placeholder — especialidade e
 convênios].”
 Nota: “Preencher prazo, especialidade e convênios antes de publicar.”
+
+In demo mode the Nota instead lists the fictional pieces and says “substitua
+antes de publicar”; the page label and `data-content="demo"` carry the warning
+inside the artifact.
 
 Every number needs a base and period (“[placeholder] atendimentos em
 [placeholder], contra [placeholder] no período anterior”). Pantone values are
@@ -179,5 +189,6 @@ message that will be read defensively.
 - [ ] No emoji outside social; at most one there, with approval.
 - [ ] Inclusive language; no gendered generic or ableist idiom.
 - [ ] No decorative foreign word; one term per concept.
-- [ ] No invented fact; every gap is `[placeholder]` + listed in the Nota.
+- [ ] Demo copy comes from `## Demo`, is labeled and stays fiction; real-mode
+      gaps are `[placeholder]` + listed in the Nota.
 - [ ] The same text was not pasted from another format.

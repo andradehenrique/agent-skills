@@ -1,4 +1,4 @@
-"""Contract tests for the brand-engine v0.3 references.
+"""Contract tests for the brand-engine v0.4 references.
 
 The references are the executable documentation the skill points to: they must
 resolve from ``SKILL.md``, stay lean, and describe the v0.3 contract that
@@ -271,6 +271,7 @@ def test_design_md_documents_the_state_contract() -> None:
         "Arquétipo",
         "Atributos",
         "Idioma",
+        "Conteúdo",
         "Tema",
         "Feedback",
         "Charts",
@@ -396,6 +397,98 @@ def test_design_md_compiled_example_matches_the_linter_vocabulary() -> None:
             assert re.search(rf"(?m)^\s*{re.escape(token)}:", example), (
                 f"component reference {{{group}.{token}}} is undefined in the example"
             )
+
+
+def test_design_md_documents_demo_content() -> None:
+    text = read_ref("design-md")
+    lowered = text.lower()
+
+    assert re.search(r"(?m)^\| Conteúdo \|", text), (
+        "design-md.md must document the Conteúdo metadata row"
+    )
+    assert "## Demo" in text, "design-md.md must document the ## Demo section"
+    demo_block = re.split(r"(?m)^## Demo\b", text, maxsplit=1)[1].split("\n## ", 1)[0]
+    demo_fields = (
+        "Empresa",
+        "Oferta",
+        "Pessoa 1",
+        "Pessoa 2",
+        "Métrica 1",
+        "Métrica 2",
+        "Métrica 3",
+        "Métrica 4",
+        "Depoimento",
+        "Autor",
+        "Contato",
+        "Legal",
+        "Imagem 1",
+        "Imagem 2",
+        "Case",
+    )
+    for field in demo_fields:
+        assert re.search(rf"(?m)^\| {re.escape(field)} \|", demo_block), (
+            f"the documented ## Demo table is missing {field!r}"
+        )
+
+    for fragment in ("default_demo", "merge_demo", "example.com", "00.000.000/0001-00"):
+        assert fragment in demo_block, (
+            f"design-md.md must document the demo default/merge contract ({fragment!r})"
+        )
+    assert "demo" in lowered and "real" in lowered, (
+        "design-md.md must contrast demo and real modes"
+    )
+    assert "[placeholder" in text, "real mode keeps [placeholder]"
+    assert "--content" in text and "default" in lowered, (
+        "the migration must document --content and its real default"
+    )
+    assert "data-content=" in text, "the rendered content marker must be documented"
+
+
+def test_references_document_demo_and_real_copy() -> None:
+    for name in ("formats", "sections", "components", "voice", "imagery"):
+        text = read_ref(name)
+        lowered = text.lower()
+        assert "demo" in lowered and "real" in lowered, (
+            f"{name}.md must document both content modes"
+        )
+        assert "## demo" in lowered or "`## demo`" in lowered, (
+            f"{name}.md must point at the ## Demo block"
+        )
+        assert "placeholder" in lowered, (
+            f"{name}.md must keep the real-mode placeholder rule"
+        )
+        assert "fict" in lowered, (
+            f"{name}.md must say demo content is fictional"
+        )
+
+    imagery = read_ref("imagery")
+    assert "inline SVG" in imagery and "placehold.co" in imagery, (
+        "imagery.md must document the demo SVG/placehold image paths"
+    )
+    assert "demonstração" in imagery.lower(), (
+        "imagery.md must document the demonstration image caption"
+    )
+
+
+def test_grid_catalog_uses_the_catalog_container() -> None:
+    text = read_ref("grid")
+    row = next(
+        line for line in text.splitlines() if line.startswith("| `catalog` |")
+    )
+    assert "wide" not in row.lower(), (
+        "grid.md must not call the catalog container 'wide'"
+    )
+    assert "catalog 1360px" in row, "grid.md must name the catalog container"
+
+
+def test_discovery_container_list_matches_recipes() -> None:
+    text = read_ref("discovery")
+    row = next(
+        line for line in text.splitlines() if line.startswith("| **Container** |")
+    )
+    assert "catalog" in row.lower(), "discovery.md must list the catalog container"
+    assert "wide" not in row.lower(), "discovery.md must not list a 'wide' container"
+    assert "frame" not in row.lower(), "discovery.md must not list a 'frame' container"
 
 
 def test_formats_has_all_formats() -> None:

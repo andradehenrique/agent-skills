@@ -76,9 +76,27 @@ it.
 - Deck and social safe zones are part of the crop: keep the subject out of the
   UI overlay area.
 
+## Demo vs. real images
+
+Content mode decides what an image is before it decides where it comes from.
+Demo images are fiction tied to the niche, never a real client's asset.
+
+- **Demo (default):** `abstract` and `illustration` render a small **inline SVG**
+  in the brand's tokens (canvas, primary, accent, ink) with `role="img"`, a
+  `<title>`, an `aria-label` and the caption “Ilustração de demonstração”.
+  `photo` renders a themed `placehold.co` with the demo subject from `## Demo`
+  (Imagem 1/2), the usual light/dark swap and the caption “Imagem de
+  demonstração”. No base64, no photo file, no external SVG, no stock photo.
+- **Real:** use the asset the user supplied; while it is missing, keep the
+  `placehold.co` placeholder with the intended subject and no demo caption. The
+  alt describes the intention and the gap is listed in the delivery note.
+- **`mode: none`:** both modes show the same “Sem imagem de banco” texture note;
+  no image is forced into the page.
+
 ## Placeholders and alt
 
-While the real asset is missing, use `placehold.co` with the brand's colors:
+In real mode, while the real asset is missing, use `placehold.co` with the
+brand's colors:
 
 ```
 https://placehold.co/{w}x{h}/{bg}/{fg}?text=...
@@ -104,4 +122,7 @@ https://placehold.co/{w}x{h}/{bg}/{fg}?text=...
 - [ ] The avoid list was respected: no stock, no heavy filter, no decoration.
 - [ ] Ratios are explicit; `width`/`height` are set; crops keep the subject.
 - [ ] Placeholders use `placehold.co`, the brand colors and an intention text.
-- [ ] `alt` describes the intention; every placeholder is in the Nota.
+- [ ] Demo images are inline SVG (`abstract`/`illustration`) or themed
+      `placehold.co` (`photo`), always captioned as demonstration; real images
+      are supplied assets or placeholders with no demo caption.
+- [ ] `alt` describes the intention; every real-mode placeholder is in the Nota.

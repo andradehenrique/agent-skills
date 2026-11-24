@@ -8,7 +8,9 @@ brand, and the copy the section has to deliver. It is a catalog, not a renderer:
 
 Rules that apply to every section: one idea per section; tokens only; no bare
 hex or palette utility; one `h1` on the page; headings in order; every number has
-a base and a period; unresolved facts stay `[placeholder]` and appear in the
+a base and a period. Demo is the default: names, proofs, quotes and images come
+from the `## Demo` block, the page is labeled and no `[placeholder]` remains. In
+`Conteúdo | real`, unresolved facts stay `[placeholder]` and appear in the
 delivery note.
 
 ## Hero
@@ -32,8 +34,9 @@ more weight than another paragraph.
 a quote with name and role; or a compact logo row. One proof type per section.
 **Classes/tokens:** `dl` grid with `border-t-2 border-primary`, `tabular-nums`,
 `text-fg-muted`, `text-fg-subtle` for the base.
-**Copy job:** evidence, not adjectives. “X, compared with Y, in period Z.” If the
-number is not verified, it stays `[placeholder]`.
+**Copy job:** evidence, not adjectives. “X, compared with Y, in period Z.” In
+demo mode the number comes from `## Demo` as declared fiction; in real mode an
+unverified number stays `[placeholder]`.
 
 ## Features
 
@@ -110,8 +113,9 @@ relevance; a founder note when it adds context.
 **Classes/tokens:** `grid gap-4 sm:grid-cols-2 md:grid-cols-3`, avatar with
 `rounded-full border border-line`, `text-sm text-fg-muted`, `bg-primary
 text-on-primary` for initials.
-**Copy job:** name, role and why this person matters here. No invented title,
-credential, photo or bio.
+**Copy job:** name, role and why this person matters here. Demo uses the people
+from `## Demo` and labels them; real mode invents no title, credential, photo or
+bio — missing facts stay `[placeholder]`.
 
 ## Logos
 

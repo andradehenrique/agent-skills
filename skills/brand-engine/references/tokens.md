@@ -186,7 +186,7 @@ couples them as `text-<step>`; `7xl`/`8xl` serve hero/deck and body uses `text-b
 | Block | Values |
 |---|---|
 | `icons` | `family`: `fluent`/`lucide`/`phosphor`/`tabler`; `size` 8–64 (default 16). Icons are Iconify web components, SVG with `currentColor`, tinted by `text-*`. |
-| `imagery` | `mode`: `photo`/`illustration`/`abstract`/`none`; `treatment` (free text). `none` renders a CSS texture note instead of a photo placeholder. |
+| `imagery` | `mode`: `photo`/`illustration`/`abstract`/`none`; `treatment` (free text). `none` renders a CSS texture note instead of a photo placeholder. Demo mode renders inline SVG for `abstract`/`illustration` and a themed `placehold.co` for `photo`; real mode keeps the supplied asset or the placeholder. |
 | `composition` | `direction`: `editorial`/`structured`/`poster`/`minimal`; `measure` (default `65ch`); `grid` (default `"12"`); optional `recipe` (active layout recipe) and `recipes` (format → recipe map). Direction guides sections, grid and rhythm; it does not select a different skeleton file. |
 | `logo` | `variant`: `C`/`B`/`A`; `name`; `notes`. Resolve by the cascade in `logo.md`. |
 

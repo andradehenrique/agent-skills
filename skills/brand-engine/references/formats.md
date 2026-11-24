@@ -97,14 +97,22 @@ Read `voice.md` before drafting. The rules that apply to every format:
 - One idea per section, slide or frame.
 - Lead with the promise for `onepage`, the conclusion for `report`/`deck`, the
   interruption for `social`, the task for `app`.
-- No invented fact. Numbers, dates, names, clients, awards, addresses, hours,
-  prices and testimonials stay `[placeholder — what is needed]` until the user
-  supplies them. Every unresolved placeholder appears in the delivery note
-  (**Nota**).
+- **No unlabeled fabrication.** In demo mode (the default) every material is
+  filled from the `## Demo` block: names, offer, metrics, quote, contact, legal
+  data and image subjects are fiction, the page carries `data-content="demo"`
+  and the visible “Demonstração · conteúdo fictício” note, and no
+  `[placeholder]` remains. In `Conteúdo | real`, numbers, dates, names, clients,
+  awards, addresses, hours, prices and testimonials the user did not supply stay
+  `[placeholder — what is needed]`, the demo note is absent, and every gap
+  appears in the delivery note (**Nota**). Never dress fiction as a real client,
+  person, award or trademark.
 - Keep the user's language. pt-BR is the default; the generated starter copy is
   pt-BR, so translate the manual and every format when the user's language
   differs and set the `Idioma` row in the `DESIGN.md` `## Overview` metadata
   table (it becomes `<html lang>`). Code, flags and file names stay English.
+
+Examples below use real-mode `[placeholder]` copy; in demo mode the generator
+fills the same slots from `## Demo` and the label replaces the gap.
 
 ## manual — the approval artifact
 
@@ -124,10 +132,11 @@ family and usage; imagery treatment; components; composition rules; applications
   from the brand's own `## Layout` (or `## Grid`) / `## Iconography` /
   `## Imagery` / `## Logo` / `## Recipes` prose in `DESIGN.md`. That prose is
   rendered as paragraphs and lists only: tables and markdown links are not
-  rendered. When a section is still a `[placeholder]` stub, the generator
-  renders a brand-derived default instead (columns, icon family, imagery
-  treatment, recipe table); the logo section keeps the skeleton's approved
-  variant, breathing area and misuses.
+  rendered. In demo mode, when a section is still a `[placeholder]` stub, the
+  generator renders a brand-derived default instead (columns, icon family,
+  imagery treatment, recipe table); the logo section keeps the skeleton's
+  approved variant, breathing area and misuses. Applications and mini cases are
+  demo artifacts: fiction, visibly labeled, never a real client.
 - The Receitas section shows the effective recipe per format and the chrome,
   container and density it implies; deviations are named, not hidden.
 - The checker requires the misuse terms recolor/rotate/stretch/replace and a
@@ -253,8 +262,12 @@ semantic tokens, compose from the section catalog and run the checker.
       composed for this argument.
 - [ ] Composition direction, measure and grid guided the layout.
 - [ ] Copy is not duplicated across formats; the angle changes with the job.
-- [ ] Every number has a base and date, or is `[placeholder]`.
-- [ ] Every placeholder is listed in the delivery **Nota**.
+- [ ] In demo mode the page carries `data-content="demo"` and the visible demo
+      note, has no `[placeholder]`, and every demo number keeps a base and
+      period. In real mode it carries `data-content="real"`, no demo note, and
+      every missing number keeps a base/date `[placeholder]`.
+- [ ] Every real-mode placeholder is listed in the delivery **Nota**; demo
+      content is listed as fiction with “substitua antes de publicar”.
 - [ ] `check_page.py` reports zero ERROR on the file.
 - [ ] 375px has no horizontal scroll; light/dark and keyboard were checked.
 - [ ] Deck overflow and social safe zones were checked; social is described as a

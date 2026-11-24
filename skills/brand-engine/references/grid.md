@@ -100,7 +100,7 @@ The recipe sets the container and the rhythm; the grid fills it.
 |---|---|---|
 | `launch` | contained 1120px | 12 columns; the hero can bleed with content aligned |
 | `showcase` | full 1280px | wide visual blocks alternate with contained prose |
-| `catalog` | wide 1360px | repeated card slots; filters may stick |
+| `catalog` | catalog 1360px | repeated card slots; filters may stick |
 | `app` | shell 1280px | fixed sidebar column plus fluid content |
 | `document` | reading 896px | one reading column; wide tables use 1056px |
 | `editorial` | reading 720px | single column; images may breathe outside |

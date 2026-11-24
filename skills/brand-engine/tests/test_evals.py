@@ -1,4 +1,4 @@
-"""Tests for the brand-engine v0.3 eval catalog.
+"""Tests for the brand-engine v0.4 eval catalog.
 
 Run with the stdlib runner (pytest is unavailable in this repo)::
 
@@ -8,12 +8,15 @@ Run with the stdlib runner (pytest is unavailable in this repo)::
 scenarios cover varied brands (pizzeria, B2B consultancy, brutalist record
 label, luxury perfume, kids science museum and an internal dashboard). Every
 expected output must check the recommended route, the proposed recipe per
-format, the mandatory manual gate, no fabrication (``[placeholder]``), a clean
-``check_page`` and ``design.md lint`` run and a real visual difference across
-composition, type, shape and color — not just a palette or font swap.
+format, the mandatory manual gate, demo as the default mode with its visible
+label and ``data-content`` marker, ``Conteúdo | real`` preserving
+``[placeholder]``, a clean ``check_page`` and ``design.md lint`` run and a real
+visual difference across composition, type, shape and color — not just a
+palette or font swap.
 
-The catalog is v0.3-only: `brand/DESIGN.md` as state, no legacy JSON fields, no
-product flavor and no Gupy tokens.
+The catalog is v0.4-only: `brand/DESIGN.md` as state, demo/real content modes,
+the one-way migration (``--content``), no legacy JSON fields, no product flavor
+and no Gupy tokens.
 """
 
 from __future__ import annotations
@@ -166,6 +169,16 @@ def test_evals_require_gate_and_variety() -> None:
         assert "[placeholder]" in expected, (
             f"eval {label} must forbid fabrication with [placeholder]"
         )
+        for fragment in (
+            "demo is the default",
+            "demonstração",
+            'data-content="demo"',
+            "conteúdo | real",
+            "## demo",
+        ):
+            assert fragment in lowered, (
+                f"eval {label} must document the demo/real contract ({fragment!r})"
+            )
         assert "zero error" in lowered or "0 error" in lowered, (
             f"eval {label} must require zero ERROR from check_page"
         )
@@ -210,6 +223,26 @@ def test_evals_require_gate_and_variety() -> None:
         assert "visual difference" in lowered, (
             f"eval {label} must name the visual-difference requirement"
         )
+
+
+def test_evals_cover_the_migration_content_flag() -> None:
+    expected = " ".join(
+        str(item.get("expected_output", "")) for item in scenarios()
+    )
+
+    assert "migrate_brand_json.py" in expected, (
+        "an eval must cover the one-way brand.json migration"
+    )
+    assert "--content real" in expected, (
+        "the migration must document the real default"
+    )
+    assert "--content demo" in expected, (
+        "the migration must document the explicit demo opt-in"
+    )
+    notes = str(load_evals().get("notes", ""))
+    assert "demo is the default" in notes.lower(), (
+        "the catalog notes must state that demo is the default content mode"
+    )
 
 
 def test_evals_forbid_v1_and_product_flavor() -> None:

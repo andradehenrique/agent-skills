@@ -1,4 +1,4 @@
-"""Contract tests for the brand-engine v0.3 SKILL.md and README row.
+"""Contract tests for the brand-engine v0.4 SKILL.md and README row.
 
 The skill is the agent-facing contract: frontmatter, DESIGN.md as the canonical
 state inside ``brand/``, the eight formats, the online dependencies, the two
@@ -78,8 +78,8 @@ def test_frontmatter_and_size() -> None:
     for term in ("brand", "manual", "landing", "deck", "report", "social", "app"):
         assert term in lowered, f"description must mention {term}"
 
-    assert re.search(r'(?m)^\s*version:\s*["\']?0\.3\.0["\']?\s*$', text), (
-        "frontmatter version must be 0.3.0"
+    assert re.search(r'(?m)^\s*version:\s*["\']?0\.4\.0["\']?\s*$', text), (
+        "frontmatter version must be 0.4.0"
     )
     lines = len(text.splitlines())
     assert lines < 500, f"SKILL.md must stay under 500 lines (found {lines})"
@@ -89,13 +89,38 @@ def test_frontmatter_and_size() -> None:
     assert "<HARD-GATE>" in text and "</HARD-GATE>" in text, "missing <HARD-GATE> block"
 
 
-def test_skill_declares_v03_contract() -> None:
+def test_skill_declares_v04_contract() -> None:
     text = read_skill()
-    assert 'version: "0.3.0"' in text
+    assert 'version: "0.4.0"' in text
     assert "brand/DESIGN.md" in text
     assert "npx -y @google/design.md@0.4.0 lint" in text
     assert "recipes.md" in text and "iconography.md" in text
     assert "migrate_brand_json.py" in text
+
+
+def test_skill_documents_demo_and_real_content() -> None:
+    text = read_skill()
+    lowered = text.lower()
+
+    assert "no unlabeled fabrication" in lowered, (
+        "the hard gate must forbid unlabeled fabrication, not all fabrication"
+    )
+    assert "never present fiction as fact" in lowered, (
+        "fiction must never be presented as fact"
+    )
+    assert "demonstração · conteúdo fictício" in lowered, (
+        "the visible demo label must be documented"
+    )
+    assert 'data-content="demo"' in text and 'data-content="real"' in text, (
+        "both content markers must be documented"
+    )
+    assert "## demo" in lowered, "demo mode must write the ## Demo section"
+    assert "conteúdo | real" in lowered, "real mode must be documented"
+    assert "--content" in text, "the migration must document --content"
+    assert "[placeholder" in text, "real mode must keep [placeholder]"
+    assert "default" in lowered and "demo" in lowered, (
+        "demo must be documented as the default content mode"
+    )
 
 
 def test_skill_lists_formats() -> None:

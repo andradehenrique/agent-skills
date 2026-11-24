@@ -1,10 +1,11 @@
-"""Publication gate for the brand-engine v0.3 skill.
+"""Publication gate for the brand-engine v0.4 skill.
 
-The gate is the release contract: the evals exist and describe the six v0.3
-scenarios (brand/DESIGN.md as state, a recipe per format, the lint gate), the
-README row mirrors what ``SKILL.md`` promises (including when not to use it),
-the repository authoring checklist holds, and a fresh run of the generator for
-every one of the eight formats still passes ``check_page.py`` with zero ERROR.
+The gate is the release contract: the evals exist and describe the six v0.4
+scenarios (brand/DESIGN.md as state, demo/real content modes, a recipe per
+format, the lint gate), the README row mirrors what ``SKILL.md`` promises
+(including when not to use it), the repository authoring checklist holds, and a
+fresh run of the generator for every one of the eight formats still passes
+``check_page.py`` with zero ERROR.
 
 Run with the stdlib runner:
 
@@ -84,7 +85,7 @@ def load_evals() -> dict:
 
 
 def evals_has_six_scenarios(topics: tuple[str, ...] | list[str] = TOPICS) -> dict:
-    """Assert the six v0.3 eval scenarios and their contract."""
+    """Assert the six v0.4 eval scenarios and their contract."""
 
     data = load_evals()
     assert data.get("skill_name") == "brand-engine", "evals.json skill_name must be brand-engine"
@@ -223,8 +224,8 @@ def skill_authoring_checklist_passes() -> None:
     assert meta.get("description", "").startswith("Use when"), (
         "description must start with 'Use when'"
     )
-    assert re.search(r'(?m)^\s*version:\s*["\']?0\.3\.0["\']?\s*$', skill), (
-        "frontmatter version must be 0.3.0"
+    assert re.search(r'(?m)^\s*version:\s*["\']?0\.4\.0["\']?\s*$', skill), (
+        "frontmatter version must be 0.4.0"
     )
     assert len(skill.splitlines()) < 500, "SKILL.md must stay under 500 lines"
 
@@ -236,8 +237,8 @@ def skill_authoring_checklist_passes() -> None:
 
     # Mandatory reliability rules from docs/skill-authoring-standard.md.
     assert "CRITICAL LANGUAGE RULE" in skill, "missing the language-matching rule"
-    assert "No fabrication" in skill and "[placeholder]" in skill, (
-        "missing the no-fabrication / [placeholder] rule"
+    assert "No unlabeled fabrication" in skill and "[placeholder]" in skill, (
+        "missing the no-unlabeled-fabrication / [placeholder] rule"
     )
     assert re.search(r"ask(?:s|ed)? once", skill, re.IGNORECASE), (
         "missing the clarification-first fallback"
@@ -255,6 +256,9 @@ def skill_authoring_checklist_passes() -> None:
     for fmt in FORMATS:
         assert fmt in skill, f"SKILL.md must document the {fmt} format"
     assert "brand/DESIGN.md" in skill, "SKILL.md must state brand/DESIGN.md as the state"
+    assert "## Demo" in skill and "data-content" in skill and "Conteúdo" in skill, (
+        "SKILL.md must document the demo/real content contract"
+    )
     assert "npx -y @google/design.md@0.4.0 lint" in skill, (
         "SKILL.md must document the pinned lint gate"
     )

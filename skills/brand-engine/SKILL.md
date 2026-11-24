@@ -2,7 +2,7 @@
 name: brand-engine
 description: Use when someone has a vague brand idea, a loose color, a missing logo, or reference screenshots and needs a defensible, flexible identity turned into a valid DESIGN.md, an approved HTML brand manual, a brand-kit, and 2–3 HTML formats (landing, deck, report, social, app) built with Tailwind v4, Iconify, Chart.js and placehold.co. Also use when asked to "create a brand", "build a brand guide", "make a one-pager with my brand", "turn this into slides", or to restyle a page for a new brand. Not for .pptx, PDF, Word or e-mail export, social image export, production React/Vue components, or a complete e-commerce build.
 metadata:
-  version: "0.3.0"
+  version: "0.4.0"
 ---
 
 # Brand Engine
@@ -22,7 +22,7 @@ The skill is flexible by design: the route carries the visual system (color role
 ## Hard Gates
 
 <HARD-GATE>
-**No fabrication.** Never invent facts, numbers, dates, clients, testimonials, awards, product names, metrics or sources that the user did not provide. If a needed fact is missing, ask once; if it stays missing, write `[placeholder — what is needed]` and list it in the delivery note. Derived values such as Pantone approximations must be labeled as approximations.
+**No unlabeled fabrication.** Demo content is the default: every material is filled from the `## Demo` block with an invented, niche-specific case, and every generated page carries the visible **“Demonstração · conteúdo fictício”** label plus `data-content="demo"`. Never present fiction as fact: no real client, person, award or trademark, and no number presented as real proof. With `Conteúdo | real`, the v0.3 contract applies: user-supplied facts enter, if a needed fact is missing ask once, every missing fact becomes `[placeholder — what is needed]`, the demo label is absent (`data-content="real"`) and every gap is listed in the delivery note. Derived values such as Pantone approximations must be labeled as approximations.
 </HARD-GATE>
 
 <HARD-GATE>
@@ -65,7 +65,7 @@ The skill is flexible by design: the route carries the visual system (color role
 - **Granularity on demand.** The default flow does not ask about radius, spacing, scale, icon family, recipe, chrome or chart colors. If the user asks ("quero ajustar o radius"), open the control and record the choice in `DESIGN.md`.
 - **Post-delivery adjustments.** `DESIGN.md` is the state. Token changes (color, type, radius, spacing, shadow, dark) recompile `DESIGN.md` + `theme.css` and restyle each page in place, preserving the composed copy. Recipe, chrome or container changes are a markup change: they need an explicit recomposition with `--force` and a copy diff, not a silent swap of header or footer.
 - **A new piece on an existing brand** resolves `brand/DESIGN.md`, picks a recipe (`poster` or `blank`), and composes from the primitives without restarting discovery.
-- **The delivery note lists assumptions and placeholders.** The user sees what the skill decided for them and what is still missing.
+- **The delivery note lists assumptions and content mode.** The user sees what the skill decided for them, which demo content is fictional, and which facts are still missing.
 
 ## Execution Flow
 
@@ -82,10 +82,10 @@ A path the user gives always wins. There is no automatic read of `./DESIGN.md`: 
 A legacy `./brand.json` or `./brand/brand.json` is **not** parsed. Stop and offer the one-way migration:
 
 ```bash
-python3 <skill>/scripts/migrate_brand_json.py --brand brand.json --out brand
+python3 <skill>/scripts/migrate_brand_json.py --brand brand.json --out brand [--content real|demo]
 ```
 
-The script writes `brand/DESIGN.md`, seeds the format → recipe map from the discovery direction and keeps the JSON untouched; ask the user to delete it after validating. There is no dual parser and no reverse export.
+The script writes `brand/DESIGN.md`, seeds the format → recipe map from the discovery direction and keeps the JSON untouched; ask the user to delete it after validating. `--content` defaults to `real` for an existing brand: supplied facts enter, missing facts stay `[placeholder]`, and no demo label appears. Pass `--content demo` only when the user wants labeled fictional demo content. There is no dual parser and no reverse export.
 
 ### Phase 1: Discovery — propose routes
 
@@ -103,8 +103,9 @@ The route also proposes, **per delivered format**, a composition recipe plus the
 
 Create the brand folder and write `brand/DESIGN.md` from the approved route, starting from `<skill>/assets/design-md-template.md`:
 
-- **YAML front matter** with the normative tokens: `colors` (the six roles; `colors.dark.*` holds only the dark overrides), `typography` for display and body, `rounded` and `spacing`.
-- **`## Overview`** with the `| Campo | Valor |` metadata table: purpose, persona, territory, archetype, attributes, language, theme, scale, unit, shadows, gradient, feedback, charts, icons, imagery, logo, tone, measure, grid, recipes and the acceptance flag. The table is prose, not YAML; record the route's choices and the format → recipe map here.
+- **YAML front matter** with the normative tokens: `colors` (the six roles; `colors.dark.*` holds only the dark overrides, and a dark-first brand puts its values at the top with `colors.light.*` holding the light overrides), `typography` for display and body, `rounded` and `spacing`.
+- **`## Overview`** with the `| Campo | Valor |` metadata table: content mode, purpose, persona, territory, archetype, attributes, language, theme, scale, unit, shadows, gradient, feedback, charts, icons, imagery, logo, tone, measure, grid, recipes and the acceptance flag. The table is prose, not YAML; record the route's choices and the format → recipe map here.
+- **`## Demo`** with a `| Campo | Valor |` table when `Conteúdo | demo` (the default): `Empresa`, `Oferta`, `Pessoa 1/2`, `Métrica 1/2/3/4`, `Depoimento`, `Autor`, `Contato`, `Legal`, `Imagem 1/2` and `Case`. Write a plausible case for the niche and refine the generator's defaults; the contact uses `example.com`, the legal line uses `00.000.000/0001-00`, and nothing may be a real client, person, award or trademark. With `Conteúdo | real`, omit the section: supplied facts enter and every gap stays `[placeholder]`.
 - **Canonical sections** (Colors, Typography, Layout, Elevation & Depth, Shapes, Motion & Micro-interaction, Voice & Content Strategy, Components, Do's and Don'ts) and the brand extensions (Iconography, Imagery, Logo, Recipes). Write real prose, not only placeholders.
 
 Then compile it:
@@ -178,7 +179,9 @@ Use `--force` for a full regeneration only when the user explicitly asks to repl
 | `app` | Operates: the product surface, without a product flavor. |
 | `blank` | Hosts: cartaz, convite, menu, cheatsheet or any custom page. |
 
-Each generator output is a **starter page**, not a mold: keep, cut, merge or add sections until the argument is right, guided by the recipe and `composition.direction`. Compose from `references/components.md`, `references/sections.md` and `references/grid.md`; use `references/formats.md` for each format's job and `references/voice.md` for tone. Copy inherits the manual's voice but is never pasted unchanged across formats. Unknown numbers, dates, names, claims or quotes stay `[placeholder]`.
+Each generator output is a **starter page**, not a mold: keep, cut, merge or add sections until the argument is right, guided by the recipe and `composition.direction`. Compose from `references/components.md`, `references/sections.md` and `references/grid.md`; use `references/formats.md` for each format's job and `references/voice.md` for tone. Copy inherits the manual's voice but is never pasted unchanged across formats.
+
+The manual, the brand-kit and every format take their demo copy from the `## Demo` block. In demo mode (the default) the generator fills every material, the page carries `data-content="demo"` and the visible **“Demonstração · conteúdo fictício”** note, images are the inline SVG or themed `placehold.co` demo asset, and no `[placeholder]` remains. In `Conteúdo | real`, missing numbers, dates, names, claims and quotes stay `[placeholder]`, the demo note is absent, and every gap is listed in the delivery note.
 
 ### Phase 5: Validate and deliver
 
@@ -188,7 +191,7 @@ Run the checker on every generated HTML file:
 python3 <skill>/scripts/check_page.py <file> [<file> ...] [--strict] [--brand brand/DESIGN.md]
 ```
 
-Fix every **ERROR**. Fix **WARN** unless there is a written reason not to; the consistency warnings (raw control height, icon without a size class) are usually real. Then lint the state:
+Fix every **ERROR**. Fix **WARN** unless there is a written reason not to; the consistency warnings (raw control height, icon without a size class) are usually real. The content rule follows the mode the page declares: a demo page (`data-content="demo"`) must carry the visible `[data-demo-note]` label and must not contain `[placeholder`; a real page (`data-content="real"`) must not carry the demo note and may keep placeholders. Then lint the state:
 
 ```bash
 npx -y @google/design.md@0.4.0 lint brand/DESIGN.md
@@ -210,7 +213,7 @@ python3 <skill>/scripts/axe_copy.py <file>
 
 Open the `.axe.html` copy over `http://`, read `#axe-out`, then delete the copy. If no browser is available, say the visual check was not performed.
 
-Deliver with the path and a 1–2 line note: what is inside, how to use it (deck keys, theme switch), the recipe and chrome chosen per format, what was assumed, the lint result and every placeholder that remains. Do not paste the full content of the files into chat.
+Deliver with the path and a 1–2 line note: what is inside, how to use it (deck keys, theme switch), the recipe and chrome chosen per format, what was assumed, the lint result, the content mode, which demo content is fictional (“substitua antes de publicar”) and which placeholders remain in real mode. Do not paste the full content of the files into chat.
 
 ## Dependencies
 
@@ -234,7 +237,7 @@ The brand system lives in one folder; the site deliverables stay outside it. All
 
 ```text
 brand/
-  DESIGN.md              # canonical state: YAML tokens, metadata table, prose
+  DESIGN.md              # canonical state: YAML tokens, metadata table, ## Demo, prose
   theme.css              # compiled --b-* tokens (light/dark)
   tailwind-theme.css     # Tailwind v4 semantic map
   logo.svg
@@ -252,7 +255,7 @@ app/
 
 | File | Contents |
 |---|---|
-| `brand/DESIGN.md` | The approved state: normative YAML tokens (palette, dark overrides, type, shape, spacing), the `## Overview` metadata table (purpose, persona, territory, archetype, attributes, language, theme, scale, unit, shadows, gradient, feedback, charts, icons, imagery, logo, tone, measure, grid, recipes, `Aceite`), the compiled semantic/spacing/components block and the brandbook prose. |
+| `brand/DESIGN.md` | The approved state: normative YAML tokens (palette, dark overrides, type, shape, spacing), the `## Overview` metadata table (content mode, purpose, persona, territory, archetype, attributes, language, theme, scale, unit, shadows, gradient, feedback, charts, icons, imagery, logo, tone, measure, grid, recipes, `Aceite`), the demo-mode `## Demo` table (fictional company, offer, people, metrics, quote, contact, legal data, images and case), the compiled semantic/spacing/components block and the brandbook prose. |
 | `brand/theme.css` | `--b-*` custom properties for colors, surfaces, text, feedback, charts, focus, type, spacing, layout, controls, icons, tiles, stacks, radius, shadows, optional gradient, light and optional dark. |
 | `brand/tailwind-theme.css` | Maps the `--b-*` variables to Tailwind v4 semantic utilities such as `bg-surface`, `text-fg-muted`, `border-line`. |
 | `brand/components/controls.html` | The canonical sheet: real markup for each primitive, with `<!-- COMPONENT: name -->` markers, referenced from `## Components`. |
@@ -270,13 +273,14 @@ Before delivering, confirm:
 - [ ] `brand/DESIGN.md` parses, its metadata table is complete, and `Aceite` is `true` only after the explicit ok.
 - [ ] `npx -y @google/design.md@0.4.0 lint brand/DESIGN.md` reports 0 errors; warnings are triaged and the tolerated ones are named in the note.
 - [ ] `check_page.py` reports zero ERROR on every generated HTML file.
+- [ ] Demo materials (the default) carry `data-content="demo"`, the visible “Demonstração · conteúdo fictício” label and no `[placeholder]`; real materials carry `data-content="real"`, no demo label, and every missing fact stays `[placeholder]` in the note.
 - [ ] One `<main>`, one `h1`, heading order intact, accessible names on controls, tables with `caption` and scoped `th`.
 - [ ] Only semantic tokens: no bare hex, no palette utilities, no product flavor.
 - [ ] Contrast meets WCAG 2.2 AA in light and dark, including feedback and chart tokens; the logo is legible at 16px.
 - [ ] Type sizes belong to the generated scale; spacing is a multiple of the brand unit (4 or 8).
 - [ ] The recipe per format is the proposed one (or a named deviation); header, footer, toggle and container follow it.
-- [ ] Icons are decorative or labeled; images use `placehold.co` with a meaningful `alt` and the dark variant when needed.
-- [ ] Copy contains no invented fact; unresolved facts use `[placeholder]` and appear in the delivery note.
+- [ ] Icons are decorative or labeled; demo images are the inline SVG/illustration or themed `placehold.co` demo asset with its demonstration caption, real images use the supplied asset or `placehold.co` with a meaningful `alt` and the dark variant when needed.
+- [ ] The `## Demo` table is complete in demo mode (the default), every value is fiction with `example.com` contact and the reserved CNPJ, and `Conteúdo | real` omits the section.
 - [ ] Language matches the user; `Idioma` is set (default pt-BR) and matches `<html lang>`; the starter copy was translated when needed.
 - [ ] 375px has no horizontal scroll; keyboard reaches all controls; the theme switch works; deck overflow and social safe zones were checked.
 - [ ] The delivery note says the page needs internet and whether the browser check was performed.
@@ -300,7 +304,7 @@ Other limits: Tailwind loads from a pinned CDN and every page needs internet. Th
 
 | Reference | Use it for |
 |---|---|
-| [design-md.md](references/design-md.md) | The `DESIGN.md` state contract: YAML tokens, metadata table, sections, compiled block, lint, diff and migration. |
+| [design-md.md](references/design-md.md) | The `DESIGN.md` state contract: YAML tokens, metadata and `## Demo` tables, sections, compiled block, lint, diff and the demo/real migration. |
 | [discovery.md](references/discovery.md) | The 5–8 questions, route template, optional images and Gate 1. |
 | [tokens.md](references/tokens.md) | The normalized token model, `theme.css`, `tailwind-theme.css`, layout tokens and contrast. |
 | [formats.md](references/formats.md) | The eight formats, their jobs, starter sections, recipes and copy rules. |
@@ -309,7 +313,7 @@ Other limits: Tailwind loads from a pinned CDN and every page needs internet. Th
 | [recipes.md](references/recipes.md) | The seven composition recipes, their chrome/container/density and the format → recipe map. |
 | [grid.md](references/grid.md) | Columns, gutters, margins, baseline, breakpoints, bleed and the logo-derived grid. |
 | [iconography.md](references/iconography.md) | Family, stroke, modular grid, sizes/tiles and the support role of icons. |
-| [imagery.md](references/imagery.md) | Modes, treatment, subjects, the avoid list, ratios and placeholders. |
+| [imagery.md](references/imagery.md) | Modes, treatment, subjects, demo vs. real images, the avoid list, ratios and placeholders. |
 | [components.md](references/components.md) | 21 component patterns with primitives, semantic classes, light/dark and a11y. |
 | [design-principles.md](references/design-principles.md) | Message, space, hierarchy, composition directions and what to avoid. |
 | [sections.md](references/sections.md) | The section catalog (hero, proof, app shell, states, forms) — not a renderer. |
