@@ -6,6 +6,7 @@ Run directly with Python (pytest is unavailable):
 """
 
 import json
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -124,6 +125,7 @@ def test_full_v2_roundtrip(tmp_path):
             assert got_spec["weight"] == src_spec.get("weight", default_weight), (name, role)
             assert got_spec["tracking"] == src_spec.get("tracking", "normal"), (name, role)
             assert got_spec["case"] == src_spec.get("case", "none"), (name, role)
+            assert got_spec["fallback"] == src_spec.get("fallback", "sans-serif"), (name, role)
 
         src_grad = source["design"]["theme"]["gradient"]
         got_grad = loaded["design"]["theme"]["gradient"]
@@ -148,6 +150,32 @@ def test_full_v2_roundtrip(tmp_path):
 
         # A custom radius object (luxury) survives as rounded step tokens.
         assert loaded["design"]["shape"]["radius"] == source["design"]["shape"]["radius"], name
+
+
+def test_custom_radius_full_and_legacy_type_table(tmp_path):
+    # A custom radius ``full`` step survives the round-trip.
+    brand = _source_brand("forno-e-brasa")
+    brand["design"]["shape"]["radius"] = {"xs": 1, "full": 12}
+    loaded = _roundtrip(brand, tmp_path)
+    assert loaded["design"]["shape"]["radius"] == {"xs": 1, "full": 12}
+
+    # A legacy 4-column Typography table (no Fallback column) still parses,
+    # defaulting the fallback to sans-serif.
+    text = dm.new_design(brand)
+    text = text.replace(
+        "| Papel | Peso | Tracking | Caixa | Fallback |",
+        "| Papel | Peso | Tracking | Caixa |",
+    ).replace("| --- | --- | --- | --- | --- |", "| --- | --- | --- | --- |")
+    text = re.sub(
+        r"(\| (?:display|body) \| [^|]+ \| [^|]+ \| [^|]+) \| [^|]+ \|",
+        r"\1 |",
+        text,
+    )
+    path = tmp_path / "LEGACY.md"
+    path.write_text(text, encoding="utf-8")
+    legacy = dm.load_design(path).brand
+    for role in ("display", "body"):
+        assert legacy["design"]["type"][role]["fallback"] == "sans-serif", role
 
 
 def test_support_group_roundtrip(tmp_path):

@@ -65,12 +65,12 @@ spacing:
 
 ## Typography
 
-[placeholder — explique os papéis de `display` e `body`, as famílias e a escala. A tabela abaixo registra peso, tracking e caixa de cada papel. Nunca use `max-width` para forçar quebra de título; a medida de leitura vale só para prosa corrida.]
+[placeholder — explique os papéis de `display` e `body`, as famílias e a escala. A tabela abaixo registra peso, tracking, caixa e fallback de cada papel. Nunca use `max-width` para forçar quebra de título; a medida de leitura vale só para prosa corrida.]
 
-| Papel | Peso | Tracking | Caixa |
-| --- | --- | --- | --- |
-| display | 600 | normal | none |
-| body | 400 | normal | none |
+| Papel | Peso | Tracking | Caixa | Fallback |
+| --- | --- | --- | --- | --- |
+| display | 600 | normal | none | Georgia, serif |
+| body | 400 | normal | none | system-ui, sans-serif |
 
 ## Layout
 

@@ -316,7 +316,8 @@ def _color_table(sections: dict[str, str]) -> dict[str, dict[str, str]]:
 
 
 def _type_table(sections: dict[str, str]) -> dict[str, dict[str, str]]:
-    """Read ``## Typography``'s ``| Papel | Peso | Tracking | Caixa |`` table."""
+    """Read ``## Typography``'s ``| Papel | Peso | Tracking | Caixa | Fallback |``
+    table. Legacy 4-column tables (no Fallback) still parse."""
 
     result: dict[str, dict[str, str]] = {}
     for row in _table_rows(_find_section(sections, "typography")):
@@ -325,7 +326,12 @@ def _type_table(sections: dict[str, str]) -> dict[str, dict[str, str]]:
         role = _fold(row[0])
         if role not in ("display", "body"):
             continue
-        result[role] = {"weight": row[1], "tracking": row[2], "case": row[3]}
+        result[role] = {
+            "weight": row[1],
+            "tracking": row[2],
+            "case": row[3],
+            "fallback": row[4] if len(row) > 4 else "",
+        }
     return result
 
 
@@ -549,7 +555,7 @@ def _build_brand(
 
     The ``## Colors`` / ``## Typography`` / ``## Voice & Content Strategy``
     tables are the lossless carriers for what the token schema cannot hold:
-    colour names/notes, type weight/tracking/case and the voice block.
+    colour names/notes, type weight/tracking/case/fallback and the voice block.
     """
 
     def bare(key: str) -> str:
@@ -697,7 +703,7 @@ def _build_brand(
         )
         return {
             "family": _family(typography, role, "system-ui"),
-            "fallback": "sans-serif",
+            "fallback": row.get("fallback") or "sans-serif",
             "weight": weight,
             "tracking": tracking,
             "case": row.get("case") or "none",
@@ -723,10 +729,10 @@ def _build_brand(
     rounded = fm.get("rounded")
     radius: Any = _radius(rounded)
     if isinstance(rounded, dict):
-        # Step keys (xs/sm/md/lg/xl) beside the profile carry a custom radius
-        # object losslessly; the profile alone is the default scale.
+        # Step keys (xs/sm/md/lg/xl/full) beside the profile carry a custom
+        # radius object losslessly; the profile alone is the default scale.
         steps: dict[str, int] = {}
-        for key in ("xs", "sm", "md", "lg", "xl"):
+        for key in ("xs", "sm", "md", "lg", "xl", "full"):
             if key in rounded:
                 raw = str(rounded[key]).strip().removesuffix("px").strip()
                 try:
@@ -1096,7 +1102,7 @@ def _design_front_matter(brand: dict[str, Any]) -> dict[str, Any]:
     if isinstance(custom_radius, dict):
         # Custom step overrides ride beside the profile so the object survives
         # the round-trip (the profile alone only carries the default scale).
-        for key in ("xs", "sm", "md", "lg", "xl"):
+        for key in ("xs", "sm", "md", "lg", "xl", "full"):
             if key in custom_radius:
                 rounded_map[key] = f"{int(custom_radius[key])}px"
     fm["rounded"] = rounded_map
@@ -1227,19 +1233,24 @@ def _design_colors_table(brand: dict[str, Any]) -> str:
 
 
 def _design_type_table(brand: dict[str, Any]) -> str:
-    """``| Papel | Peso | Tracking | Caixa |`` — weight/tracking/case carrier."""
+    """``| Papel | Peso | Tracking | Caixa | Fallback |`` — the type carrier."""
 
     design = brand.get("design") if isinstance(brand.get("design"), dict) else {}
     type_block = design.get("type") if isinstance(design.get("type"), dict) else {}
-    lines = ["| Papel | Peso | Tracking | Caixa |", "| --- | --- | --- | --- |"]
+    lines = [
+        "| Papel | Peso | Tracking | Caixa | Fallback |",
+        "| --- | --- | --- | --- | --- |",
+    ]
     for role, default_weight in (("display", 600), ("body", 400)):
         spec = type_block.get(role)
         spec = spec if isinstance(spec, dict) else {}
         weight = spec.get("weight", default_weight)
         tracking = spec.get("tracking", "normal")
         case = spec.get("case", "none")
+        fallback = spec.get("fallback", "sans-serif")
         lines.append(
-            f"| {role} | {_table_cell(weight)} | {_table_cell(tracking)} | {_table_cell(case)} |"
+            f"| {role} | {_table_cell(weight)} | {_table_cell(tracking)} "
+            f"| {_table_cell(case)} | {_table_cell(fallback)} |"
         )
     return "\n".join(lines)
 
