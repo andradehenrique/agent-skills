@@ -53,6 +53,32 @@ def test_migrates_v2_json_to_design_md(tmp_path):
     assert doc.brand["design"]["colors"]["primary"]["hex"] == "#A6402F"
 
 
+def test_existing_brand_migrates_as_real_by_default(tmp_path):
+    path = migrate.migrate(FIXTURES / "omnia.brand.json", tmp_path / "brand")
+    text = path.read_text(encoding="utf-8")
+    doc = dm.load_design(path)
+
+    assert doc.brand["content"] == "real"
+    assert doc.brand["demo"] == {}
+    assert "| Conteúdo | real |" in text
+    assert "## Demo" not in text
+    assert "[placeholder" in text
+
+
+def test_content_flag_selects_demo(tmp_path):
+    path = migrate.migrate(
+        FIXTURES / "omnia.brand.json", tmp_path / "brand", content="demo"
+    )
+    text = path.read_text(encoding="utf-8")
+    doc = dm.load_design(path)
+
+    assert doc.brand["content"] == "demo"
+    assert "| Conteúdo | demo |" in text
+    assert "## Demo" in text
+    assert "| Métrica 4 |" in text
+    assert doc.brand["demo"]["Empresa"].strip()
+
+
 def test_recipe_mapping_from_direction(tmp_path):
     data = json.loads((FIXTURES / "omnia.brand.json").read_text(encoding="utf-8"))
     data["design"]["composition"]["direction"] = "structured"
@@ -164,6 +190,36 @@ def test_main_cli(tmp_path):
     assert dm.load_design(path).brand["name"] == "Maison Verre"
 
 
+def test_main_cli_content_flag(tmp_path):
+    out = tmp_path / "brand"
+    argv = [
+        "--brand",
+        str(FIXTURES / "luxury.brand.json"),
+        "--out",
+        str(out),
+        "--content",
+        "demo",
+    ]
+    with contextlib.redirect_stdout(io.StringIO()):
+        assert migrate.main(argv) == 0
+    doc = dm.load_design(out / "DESIGN.md")
+    assert doc.brand["content"] == "demo"
+    assert doc.brand["demo"]["Empresa"].strip()
+    assert "## Demo" in (out / "DESIGN.md").read_text(encoding="utf-8")
+
+
+def test_rejects_unknown_content_mode(tmp_path):
+    try:
+        migrate.migrate(
+            FIXTURES / "omnia.brand.json", tmp_path / "brand", content="fiction"
+        )
+    except ValueError as exc:
+        assert "conteúdo" in str(exc).lower() or "content" in str(exc).lower()
+    else:
+        raise AssertionError("an unknown content mode must fail loudly")
+    assert not (tmp_path / "brand" / "DESIGN.md").exists()
+
+
 def test_main_cli_defaults_to_brand_directory(tmp_path):
     """The documented default is ``--out brand``, never the project root."""
 
@@ -184,7 +240,7 @@ def test_fixture_migrations_match_committed_design_md(tmp_path):
 
     for name in FIXTURE_NAMES:
         path = migrate.migrate(
-            FIXTURES / f"{name}.brand.json", tmp_path / name
+            FIXTURES / f"{name}.brand.json", tmp_path / name, content="demo"
         )
         generated = dm.load_design(path)
         committed = dm.load_design(FIXTURES / f"{name}.design.md")

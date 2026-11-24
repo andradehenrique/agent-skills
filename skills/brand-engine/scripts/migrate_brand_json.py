@@ -14,11 +14,15 @@ v2-shaped dict.
 Run it::
 
     python3 skills/brand-engine/scripts/migrate_brand_json.py \
-        --brand brand.json --out brand
+        --brand brand.json --out brand --content real
+
+Existing v0.3 brands migrate as ``real`` by default: supplied facts enter and
+missing facts stay ``[placeholder]``. ``--content demo`` opts into labeled
+fictional demo content and a ``## Demo`` table.
 
 Public API::
 
-    migrate(brand_path, out_dir, force=False) -> Path
+    migrate(brand_path, out_dir, force=False, content="real") -> Path
     main(argv=None) -> int
     DIRECTION_RECIPE
 """
@@ -62,13 +66,18 @@ def _recipes_for(direction: str) -> dict[str, str]:
     return {"onepage": DIRECTION_RECIPE[direction], **FORMAT_RECIPE}
 
 
-def _brand_from_v2(data: dict[str, Any], source: Path) -> dict[str, Any]:
+def _brand_from_v2(
+    data: dict[str, Any], source: Path, content: str = "real"
+) -> dict[str, Any]:
     """Build the v2 brand dict that :func:`design_md.new_design` consumes.
 
     The legacy document already is the v2 shape; the migration drops the
-    ``$schema`` pointer (DESIGN.md has no carrier for it) and seeds
-    ``design.composition.recipes`` from ``direction``. An explicit v2 recipe
-    map survives (its entries win); ``composition.recipe`` passes through.
+    ``$schema`` pointer (DESIGN.md has no carrier for it), seeds
+    ``design.composition.recipes`` from ``direction`` and records the chosen
+    ``content`` mode. Existing brands default to ``real``: v0.3 never carried
+    fictional content, so the migration must not silently turn it into a demo.
+    An explicit v2 recipe map survives (its entries win); ``composition.recipe``
+    passes through.
     """
 
     version = data.get("version")
@@ -79,6 +88,7 @@ def _brand_from_v2(data: dict[str, Any], source: Path) -> dict[str, Any]:
         )
 
     brand = {key: value for key, value in data.items() if not key.startswith("$")}
+    brand["content"] = design_md.content_value(content)
 
     design = brand.get("design")
     if not isinstance(design, dict):
@@ -108,10 +118,15 @@ def _brand_from_v2(data: dict[str, Any], source: Path) -> dict[str, Any]:
 
 
 def migrate(
-    brand_path: str | Path, out_dir: str | Path, force: bool = False
+    brand_path: str | Path,
+    out_dir: str | Path,
+    force: bool = False,
+    content: str = "real",
 ) -> Path:
     """Migrate ``brand_path`` into ``out_dir/DESIGN.md`` and return that path.
 
+    ``content`` is ``real`` (the default for existing v0.3 brands: supplied
+    facts plus ``[placeholder]``) or ``demo`` (labeled fictional demo content).
     The source JSON is only read, never modified or removed. Raises
     :class:`FileExistsError` when the target exists and ``force`` is false.
     """
@@ -133,7 +148,7 @@ def migrate(
             "(pass --force to replace it, or update the existing design instead)"
         )
 
-    text = design_md.new_design(_brand_from_v2(data, source))
+    text = design_md.new_design(_brand_from_v2(data, source, content))
     return design_md.write_design(target, text, force=force)
 
 
@@ -151,6 +166,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--force", action="store_true", help="replace an existing DESIGN.md"
     )
+    parser.add_argument(
+        "--content",
+        choices=("demo", "real"),
+        default="real",
+        help=(
+            "content mode for the generated DESIGN.md (default: real; existing "
+            "v0.3 brands keep supplied facts and [placeholder])"
+        ),
+    )
     args = parser.parse_args(argv)
 
     source = Path(args.brand) if args.brand else design_md.legacy_brand_path()
@@ -163,7 +187,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     try:
-        path = migrate(source, args.out, force=args.force)
+        path = migrate(source, args.out, force=args.force, content=args.content)
     except (ValueError, FileExistsError, OSError) as exc:
         print(f"migrate_brand_json: {exc}", file=sys.stderr)
         return 2

@@ -161,6 +161,44 @@ def test_merge_demo_rederives_contact_and_legal_for_an_overridden_company():
     assert values["Legal"] != defaults["Legal"]
 
 
+def test_merge_demo_rederives_author_and_case_for_an_overridden_company():
+    brand = _brand("forno-e-brasa")
+    defaults = demo.default_demo(brand)
+
+    values = demo.merge_demo(brand, {"Empresa": "Casa Fornalha"})
+
+    assert values["Autor"] == f"{values['Pessoa 1']} · Casa Fornalha"
+    assert "Casa Fornalha" in values["Case"]
+    assert defaults["Empresa"] not in values["Autor"]
+    assert defaults["Empresa"] not in values["Case"]
+    assert values["Autor"] != defaults["Autor"]
+    assert values["Case"] != defaults["Case"]
+
+
+def test_merge_demo_rederives_author_from_an_overridden_person():
+    brand = _brand("forno-e-brasa")
+
+    values = demo.merge_demo(
+        brand, {"Empresa": "Casa Fornalha", "Pessoa 1": "Nina Reis · chef"}
+    )
+
+    assert values["Autor"] == "Nina Reis · chef · Casa Fornalha"
+
+
+def test_merge_demo_keeps_explicit_author_and_case_rows():
+    values = demo.merge_demo(
+        {},
+        {
+            "Empresa": "Casa Fornalha",
+            "Autor": "Nina Reis · chef · Outra Casa",
+            "Case": "Um caso escrito à mão, com a empresa que eu escolhi.",
+        },
+    )
+
+    assert values["Autor"] == "Nina Reis · chef · Outra Casa"
+    assert values["Case"] == "Um caso escrito à mão, com a empresa que eu escolhi."
+
+
 def test_merge_demo_keeps_explicit_contact_and_legal_rows():
     values = demo.merge_demo(
         {},

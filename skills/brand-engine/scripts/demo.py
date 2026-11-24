@@ -683,11 +683,11 @@ def merge_demo(
     blank values do not override the derived default, and unknown keys are
     ignored (the ``DESIGN.md`` parser rejects unknown table labels first).
 
-    When ``rows`` overrides ``Empresa``, ``Contato``/``Legal`` are re-derived
-    unless the rows carry a value different from the derived default. That
-    covers both an absent contact row and a generated table edited only at
-    ``Empresa``, so a demo never pairs one fictional company with another
-    company's contact or legal data.
+    When ``rows`` overrides ``Empresa``, ``Contato``, ``Legal``, ``Autor`` and
+    ``Case`` are re-derived unless the rows carry a value different from the
+    derived default. That covers both an absent row and a generated table edited
+    only at ``Empresa``, so a demo never pairs one fictional company with
+    another company's contact, legal data, attribution or case line.
     """
 
     brand = brand if isinstance(brand, dict) else {}
@@ -702,13 +702,21 @@ def merge_demo(
 
     company = values["Empresa"].strip()
     if str(supplied.get("Empresa") or "").strip():
-        # Re-derive absent contact/legal rows, and also rows still carrying the
-        # defaults derived for the previous company (a generated table edited
-        # only at `Empresa`). An explicitly different value is kept.
-        for key, derive in (("Contato", demo_contact), ("Legal", demo_legal)):
+        # Re-derive absent rows, and also rows still carrying the defaults
+        # derived for the previous company (a generated table edited only at
+        # `Empresa`). An explicitly different value is kept.
+        def unedited(key: str) -> bool:
             supplied_value = str(supplied.get(key) or "").strip()
-            if not supplied_value or supplied_value == defaults[key]:
-                values[key] = derive(company)
+            return not supplied_value or supplied_value == defaults[key]
+
+        if unedited("Contato"):
+            values["Contato"] = demo_contact(company)
+        if unedited("Legal"):
+            values["Legal"] = demo_legal(company)
+        if unedited("Autor"):
+            values["Autor"] = f"{values['Pessoa 1']} · {company}"
+        if unedited("Case"):
+            values["Case"] = defaults["Case"].replace(defaults["Empresa"], company)
     return values
 
 
