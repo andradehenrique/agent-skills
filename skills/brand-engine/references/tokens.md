@@ -1,36 +1,59 @@
-# Tokens — brand.json v2, theme.css and the rules that keep them honest
+# Tokens — DESIGN.md, the v2 model, theme.css and the rules that keep them honest
 
 This file is the schema and the usage contract for Phase 2. It describes what
-`scripts/build_theme.py` actually enforces, not an idealized token system.
+`scripts/build_theme.py` actually enforces, not an idealized token system. The
+canonical source is `brand/DESIGN.md`; its front matter + metadata compile to the
+v2 brand model documented below.
+
+## Sumário
+
+- [Pipeline and exact API](#pipeline-and-exact-api)
+- [The v2 brand model](#the-v2-brand-model)
+- [Layout tokens](#layout-tokens)
+- [Semantic tokens and their limits](#semantic-tokens-and-their-limits)
+- [Tailwind v4 mapping](#tailwind-v4-mapping)
+- [Using tokens in HTML](#using-tokens-in-html)
+- [Token checklist](#token-checklist)
 
 ## Pipeline and exact API
 
 ```bash
-python3 <skill>/scripts/build_theme.py --brand brand.json --out . [--force]
+python3 <skill>/scripts/build_theme.py --brand brand/DESIGN.md [--out <dir>] [--force]
 ```
 
 The command writes `theme.css` (`--b-*` custom properties, light and optional
-dark) and `tailwind-theme.css` (the semantic utility mapping) into `--out`. It
-refuses to overwrite either file without `--force`.
+dark) and `tailwind-theme.css` (the semantic utility mapping) into `--out`
+(default: the `DESIGN.md` parent, so the brand system never lands in the root by
+accident). It refuses to overwrite either CSS file without `--force`, then
+replaces only the generated YAML front matter of the input `DESIGN.md` (prose and
+the metadata table survive).
 
 | Call | Contract |
 |---|---|
-| `build_theme(brand_path, out_dir, force=False)` | -> `ThemeBuild(theme_css, tailwind_theme_css)`; validates, renders and writes both files. |
-| `load_brand(brand_path)` | -> `dict`; reads, validates and returns the brand object. |
+| `build_theme(brand_path, out_dir, force=False)` | validates, renders and writes both CSS files, then compiles the input `DESIGN.md`. `out_dir=None` defaults to the `DESIGN.md` parent. |
+| `load_brand(brand_path)` | -> `dict`; reads `DESIGN.md`, validates and returns the normalized v2 brand object. |
 | `render_theme(brand)` | -> `ThemeBuild`; same render with no file I/O. |
-| `resolve_brand_path(brand_flag=None, cwd=None)` | -> `Path` or `None`; `--brand` > `./brand.json` > `./brand/brand.json` > `None`. |
+| `resolve_brand_path(brand_flag=None, cwd=None)` | -> `Path` or `None`; `--brand` > `./brand/DESIGN.md` > `None`. A legacy `brand.json` raises `BrandError` pointing to `scripts/migrate_brand_json.py`. |
 | `missing_brand_behavior()` | -> `"ask-for-path-or-discovery"`. |
 | `contrast_ratio(foreground, background)` | -> float 1.0–21.0 (WCAG 2.x). |
 | `BrandError` | malformed brand, unreadable path or schema violation. |
 
+`ThemeBuild(theme_css, tailwind_theme_css)` also carries a third field,
+`compiled: dict` — the **complete** YAML front matter (brand input palette +
+typography + rounded + spacing + derived semantic colors + dark overrides +
+layout/control/icon/tile/stack tokens + components). `apply_compiled` replaces the
+whole front matter, so `compiled` must carry the brand inputs, not only derived
+tokens.
+
 A missing brand raises `BrandError`; the CLI prints one actionable line and
 exits `2`, never a traceback.
 
-## brand.json v2
+## The v2 brand model
 
-`version` must be `2`. The schema is final: there is no migrator, no dual parser
-and no compatibility mode; rewrite older files by hand. Unknown keys inside known
-blocks and the v1 top-level keys are rejected; top-level metadata is ignored.
+`version` must be `2`. The v2 model is final: there is no dual parser and no v1
+compatibility mode. Legacy `brand.json` state migrates one-way to `DESIGN.md` via
+`scripts/migrate_brand_json.py`. Unknown keys inside known blocks and the v1
+top-level keys are rejected; top-level metadata is ignored.
 
 | Key | Shape |
 |---|---|
@@ -57,8 +80,9 @@ blocks and the v1 top-level keys are rejected; top-level metadata is ignored.
 ```
 
 - `canvas`, `surface`, `ink` and `primary` are required. `accent` é opcional;
-  `support[]` também é opcional. When `accent` is absent the builder uses
-  `primary` as the accent source.
+  `support` também é opcional. When `accent` is absent the builder uses
+  `primary` as the accent source. `support` accepts a single colour object/string
+  or a list; the builder normalizes it to a list.
 - A color is `{"name": "...", "hex": "#RRGGBB", "note": "..."}`; `hex` is exactly
   six hex digits and names are unique case-insensitively.
 - Every color emits `--b-color-<slug>` with the **approved hex**, invariant
@@ -158,7 +182,7 @@ couples them as `text-<step>`; `7xl`/`8xl` serve hero/deck and body uses `text-b
 |---|---|
 | `icons` | `family`: `fluent`/`lucide`/`phosphor`/`tabler`; `size` 8–64 (default 16). Icons are Iconify web components, SVG with `currentColor`, tinted by `text-*`. |
 | `imagery` | `mode`: `photo`/`illustration`/`abstract`/`none`; `treatment` (free text). `none` renders a CSS texture note instead of a photo placeholder. |
-| `composition` | `direction`: `editorial`/`structured`/`poster`/`minimal`; `measure` (default `65ch`); `grid` (default `"12"`). Direction guides sections, grid and rhythm; it does not select a different skeleton file. |
+| `composition` | `direction`: `editorial`/`structured`/`poster`/`minimal`; `measure` (default `65ch`); `grid` (default `"12"`); optional `recipe` (active layout recipe) and `recipes` (format → recipe map). Direction guides sections, grid and rhythm; it does not select a different skeleton file. |
 | `logo` | `variant`: `C`/`B`/`A`; `name`; `notes`. Resolve by the cascade in `logo.md`. |
 
 ### Full example
@@ -206,6 +230,33 @@ couples them as `text-<step>`; `7xl`/`8xl` serve hero/deck and body uses `text-b
   "aceite": false
 }
 ```
+
+## Layout tokens
+
+`_common_declarations` emits a fixed geometry set plus a per-recipe container and
+rhythm. The active recipe is `composition.recipe` (default `launch`); an unknown
+recipe falls back to `launch`. Selection logic lives in a later task.
+
+| Recipe | `--b-container` | `--b-container-wide` | `--b-section-y` | `--b-chrome-h` |
+|---|---:|---:|---:|---:|
+| launch | 1120px | 1280px | 64px | 72px |
+| showcase | 1280px | 1440px | 96px | 64px |
+| catalog | 1360px | 1520px | 48px | 64px |
+| app | 1280px | 1440px | 48px | 64px |
+| document | 896px | 1056px | 64px | 68px |
+| editorial | 720px | 880px | 96px | 72px |
+| poster | 100% | 100% | 48px | 0px |
+
+Fixed scales (theme invariant):
+
+- `--b-gutter: 24px`; `--b-measure` follows `composition.measure` (default `65ch`).
+- Controls `--b-control-sm/md/lg`: 32/40/48px (use as `min-height`, never raw height).
+- Icons `--b-icon-16/20/24/32`: 16/20/24/32px.
+- Tiles `--b-tile-32/36/40/48`: 32/36/40/48px.
+- Stacks `--b-stack-tight/compact/block/section`: 0/8/16/24px (parent gap, not child margin).
+
+The compiled front matter records these under `layout`, `control`, `icon`, `tile`
+and `stack`, plus a `components` map binding each primitive to its tokens.
 
 ## Semantic tokens and their limits
 
@@ -265,7 +316,7 @@ contract: install Tailwind v4, import `tailwind-theme.css` with the generated
 costs startup time; it is a preview convenience, not a production dependency.
 
 No product flavor and no fixed palette: every color, font, radius, spacing,
-shadow and gradient comes from this `brand.json`.
+shadow and gradient comes from this `DESIGN.md`.
 
 ## Using tokens in HTML
 

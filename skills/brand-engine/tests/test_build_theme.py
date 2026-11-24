@@ -1,13 +1,14 @@
-"""Tests for the brand.json v2 model and validation.
+"""Tests for the DESIGN.md-fed brand model, validation and theme compilation.
 
-Run with pytest (``python3 -m pytest skills/brand-engine/tests/test_build_theme.py``)
-or directly with Python when pytest is unavailable
-(``python3 skills/brand-engine/tests/test_build_theme.py``).
+Run directly with Python (pytest is unavailable):
+
+    python3 skills/brand-engine/tests/test_build_theme.py
 """
 
 from __future__ import annotations
 
 import copy
+import inspect
 import json
 import re
 import sys
@@ -19,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 SAMPLE_BRAND = FIXTURES / "forno-e-brasa.brand.json"
+SAMPLE_DESIGN = FIXTURES / "minimal.design.md"
 
 sys.path.insert(0, str(SCRIPTS))
 
@@ -29,6 +31,8 @@ except ImportError as exc:  # pragma: no cover - only on the first red run
     IMPORT_ERROR = exc
 else:
     IMPORT_ERROR = None
+
+import design_md as dm  # noqa: E402
 
 
 def builder():
@@ -49,20 +53,21 @@ def expect_error(
     *needles: str,
     name: str = "forno-e-brasa",
 ) -> str:
-    """Apply ``mutate`` to a fixture copy and assert ``load_brand`` rejects it."""
+    """Apply ``mutate`` to a fixture copy and assert the v2 model rejects it.
+
+    Validation is exercised on the v2 dict directly (``_build_model``) so the
+    checks stay meaningful regardless of the DESIGN.md serialization layer.
+    """
 
     mod = builder()
     data = copy.deepcopy(brand_data(name))
     mutate(data)
-    with tempfile.TemporaryDirectory() as tmp:
-        path = Path(tmp) / "brand.json"
-        path.write_text(json.dumps(data), encoding="utf-8")
-        try:
-            mod.load_brand(path)
-        except mod.BrandError as exc:
-            message = str(exc)
-        else:
-            raise AssertionError(f"expected BrandError for {name}: {mutate}")
+    try:
+        mod._build_model(data)
+    except mod.BrandError as exc:
+        message = str(exc)
+    else:
+        raise AssertionError(f"expected BrandError for {name}: {mutate}")
     for needle in needles:
         assert needle.lower() in message.lower(), (needle, message)
     return message
@@ -75,12 +80,15 @@ def expect_error(
 
 def test_loads_v2_brand() -> None:
     mod = builder()
-    data = mod.load_brand(SAMPLE_BRAND)
+    data = mod.load_brand(SAMPLE_DESIGN)
 
     assert data["version"] == 2
-    assert data["design"]["colors"]["primary"]["name"] == "Brasa"
+    assert data["design"]["colors"]["primary"]["hex"] == "#1D3FFF"
+    # optional blocks are defaults-filled by normalize_brand
+    assert data["design"]["feedback"] == "auto"
+    assert data["design"]["theme"]["modes"] == ["light", "dark"]
 
-    model = mod._build_model(data)
+    model = mod._build_model(brand_data())
     assert model.name == "Forno & Brasa"
     assert model.purpose.startswith("Levar pizza")
     assert model.persona and model.territory and model.archetype == "O Criador"
@@ -393,45 +401,63 @@ def test_resolve_brand_path_order() -> None:
     mod = builder()
     with tempfile.TemporaryDirectory() as tmp:
         cwd = Path(tmp)
-        flag = cwd / "custom.json"
-        flag.write_text("{}", encoding="utf-8")
-        (cwd / "brand.json").write_text("{}", encoding="utf-8")
         (cwd / "brand").mkdir()
-        (cwd / "brand" / "brand.json").write_text("{}", encoding="utf-8")
+        design = cwd / "brand" / "DESIGN.md"
+        design.write_text(SAMPLE_DESIGN.read_text(encoding="utf-8"), encoding="utf-8")
+        flag = cwd / "custom.md"
+        flag.write_text(SAMPLE_DESIGN.read_text(encoding="utf-8"), encoding="utf-8")
 
         assert mod.resolve_brand_path(flag, cwd) == flag
-        assert mod.resolve_brand_path("custom.json", cwd) == flag
-        assert mod.resolve_brand_path(None, cwd) == cwd / "brand.json"
-
-        (cwd / "brand.json").unlink()
-        assert mod.resolve_brand_path(None, cwd) == cwd / "brand" / "brand.json"
-
-        (cwd / "brand" / "brand.json").unlink()
-        assert mod.resolve_brand_path(None, cwd) is None
+        assert mod.resolve_brand_path("custom.md", cwd) == flag
+        assert mod.resolve_brand_path(None, cwd) == design
 
         try:
-            mod.resolve_brand_path(cwd / "missing.json", cwd)
+            mod.resolve_brand_path(cwd / "missing.md", cwd)
         except mod.BrandError as exc:
             assert "not found" in str(exc)
         else:
             raise AssertionError("a missing --brand path must raise BrandError")
+
+        design.unlink()
+        assert mod.resolve_brand_path(None, cwd) is None
+
+
+def test_legacy_json_is_rejected(tmp_path) -> None:
+    mod = builder()
+    (tmp_path / "brand.json").write_text("{}", encoding="utf-8")
+    try:
+        mod.resolve_brand_path(cwd=tmp_path)
+    except mod.BrandError as exc:
+        assert "migrate_brand_json" in str(exc)
+    else:
+        raise AssertionError("legacy JSON must be rejected")
+
+    (tmp_path / "brand.json").unlink()
+    (tmp_path / "brand").mkdir()
+    (tmp_path / "brand" / "brand.json").write_text("{}", encoding="utf-8")
+    try:
+        mod.resolve_brand_path(cwd=tmp_path)
+    except mod.BrandError as exc:
+        assert "migrate_brand_json" in str(exc)
+    else:
+        raise AssertionError("legacy brand/brand.json must be rejected")
 
 
 def test_missing_brand_behavior() -> None:
     assert builder().missing_brand_behavior() == "ask-for-path-or-discovery"
 
 
-def test_malformed_json_is_a_brand_error() -> None:
+def test_malformed_design_md_is_a_brand_error() -> None:
     mod = builder()
     with tempfile.TemporaryDirectory() as tmp:
-        path = Path(tmp) / "brand.json"
-        path.write_text("{ not json", encoding="utf-8")
+        path = Path(tmp) / "DESIGN.md"
+        path.write_text("## Overview\n\nno front matter here\n", encoding="utf-8")
         try:
             mod.load_brand(path)
         except mod.BrandError as exc:
-            assert "JSON" in str(exc)
+            assert "front matter" in str(exc)
         else:
-            raise AssertionError("malformed JSON must raise BrandError")
+            raise AssertionError("malformed DESIGN.md must raise BrandError")
 
 
 def test_contrast_ratio_matches_wcag_reference() -> None:
@@ -656,11 +682,19 @@ def test_tailwind_theme_maps_new_tokens() -> None:
         assert f"{token}:" in css, token
 
 
+def _write_design(dir_path: Path, name: str = "forno-e-brasa") -> Path:
+    dir_path.mkdir(parents=True, exist_ok=True)
+    design = dir_path / "DESIGN.md"
+    design.write_text(dm.new_design(brand_data(name)), encoding="utf-8")
+    return design
+
+
 def test_build_theme_writes_files_and_refuses_overwrite() -> None:
     mod = builder()
     with tempfile.TemporaryDirectory() as tmp:
+        design = _write_design(Path(tmp) / "brand")
         out = Path(tmp) / "theme"
-        result = mod.build_theme(SAMPLE_BRAND, out)
+        result = mod.build_theme(design, out)
 
         assert (out / "theme.css").read_text(encoding="utf-8") == result.theme_css
         assert (out / "tailwind-theme.css").read_text(
@@ -668,14 +702,68 @@ def test_build_theme_writes_files_and_refuses_overwrite() -> None:
         ) == result.tailwind_theme_css
 
         try:
-            mod.build_theme(SAMPLE_BRAND, out)
+            mod.build_theme(design, out)
         except FileExistsError:
             pass
         else:
             raise AssertionError("a second build must raise FileExistsError")
 
-        rewritten = mod.build_theme(SAMPLE_BRAND, out, force=True)
+        rewritten = mod.build_theme(design, out, force=True)
         assert (out / "theme.css").read_text(encoding="utf-8") == rewritten.theme_css
+
+
+def test_build_theme_defaults_out_to_design_parent() -> None:
+    mod = builder()
+    with tempfile.TemporaryDirectory() as tmp:
+        design = _write_design(Path(tmp) / "brand")
+        mod.build_theme(design)
+        assert (design.parent / "theme.css").is_file()
+        assert (design.parent / "tailwind-theme.css").is_file()
+        assert not (Path(tmp) / "theme.css").exists()
+
+
+# ---------------------------------------------------------------------------
+# Task 3: layout tokens, DESIGN.md feed and compiled front matter
+# ---------------------------------------------------------------------------
+
+
+def test_theme_has_layout_and_control_tokens() -> None:
+    _, _, built = render(name="forno-e-brasa")
+    assert "--b-container: 1120px;" in built.theme_css
+    assert "--b-control-md: 40px;" in built.theme_css
+    assert "--b-icon-20: 20px;" in built.theme_css
+
+
+def test_design_md_brand_feeds_build_model() -> None:
+    doc = dm.load_design(FIXTURES / "minimal.design.md")
+    built = builder().render_theme(doc.brand)
+    assert "--b-primary:" in built.theme_css
+
+
+def test_build_theme_updates_design_md(tmp_path) -> None:
+    mod = builder()
+    out = tmp_path / "brand"
+    out.mkdir()
+    design = out / "DESIGN.md"
+    design.write_text(dm.new_design(brand_data()), encoding="utf-8")
+    mod.build_theme(design, out, force=True)
+    assert 'fg: "' in design.read_text(encoding="utf-8")
+
+
+def test_compiled_design_md_round_trips(tmp_path) -> None:
+    """The compiled front matter is complete: reloading it rebuilds identically."""
+
+    mod = builder()
+    design = _write_design(tmp_path / "brand")
+    first = mod.build_theme(design, force=True)
+    assert first.compiled["colors"]["support"], "support must survive compilation"
+    second = mod.build_theme(design, force=True)
+    assert second.theme_css == first.theme_css
+    assert second.compiled == first.compiled
+    # prose and the metadata table survive the front-matter replacement
+    text = design.read_text(encoding="utf-8")
+    assert "| Campo | Valor |" in text
+    assert "## Overview" in text
 
 
 def test_theme_is_deterministic() -> None:
@@ -690,7 +778,11 @@ if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_") and callable(fn):
             try:
-                fn()
+                if "tmp_path" in inspect.signature(fn).parameters:
+                    with tempfile.TemporaryDirectory() as tmp:
+                        fn(Path(tmp))
+                else:
+                    fn()
             except Exception as exc:  # noqa: BLE001 - stdlib runner reports every failure
                 failures += 1
                 print(f"FAIL {name}: {type(exc).__name__}: {exc}")

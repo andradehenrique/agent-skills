@@ -578,11 +578,28 @@ def _build_brand(fm: dict[str, Any], meta: dict[str, str]) -> dict[str, Any]:
 
     # --- Colours (only the six roles; derived tokens stay in doc.tokens) ----
     fm_colors = fm.get("colors") if isinstance(fm.get("colors"), dict) else {}
-    colors = {
-        role: _color_obj(role, fm_colors[role])
-        for role in COLOR_ROLES
-        if role in fm_colors
-    }
+    colors: dict[str, Any] = {}
+    for role in COLOR_ROLES:
+        if role not in fm_colors:
+            continue
+        value = fm_colors[role]
+        if role == "support" and isinstance(value, list):
+            # Compiled front matter normalizes support to a list of colours.
+            support: list[dict[str, str]] = []
+            for index, item in enumerate(value):
+                if isinstance(item, str):
+                    support.append(
+                        {
+                            "name": "Support" if index == 0 else f"Support {index + 1}",
+                            "hex": item.strip(),
+                            "note": "",
+                        }
+                    )
+                else:
+                    support.append(_color_obj("support", item))
+            colors[role] = support
+        else:
+            colors[role] = _color_obj(role, value)
 
     design: dict[str, Any] = {
         "colors": colors,
@@ -626,7 +643,12 @@ def _build_tokens(fm: dict[str, Any]) -> dict[str, Any]:
     fm_colors = fm.get("colors") if isinstance(fm.get("colors"), dict) else {}
     colors: dict[str, Any] = {}
     for key, value in fm_colors.items():
-        colors[key] = value if isinstance(value, dict) and not _hex_of(value) else _hex_of(value)
+        if isinstance(value, list):
+            colors[key] = [_hex_of(item) for item in value]
+        elif isinstance(value, dict) and not _hex_of(value):
+            colors[key] = value
+        else:
+            colors[key] = _hex_of(value)
     for key in ("dark", "light"):
         block = fm.get(key)
         if isinstance(block, dict) and block:
@@ -794,6 +816,12 @@ def _design_front_matter(brand: dict[str, Any]) -> dict[str, Any]:
     for role in COLOR_ROLES:
         spec = colors_src.get(role)
         if spec is None:
+            continue
+        if role == "support" and isinstance(spec, list):
+            hexes = [_hex_of(item) for item in spec]
+            hexes = [hexv for hexv in hexes if hexv]
+            if hexes:
+                color_map[role] = hexes
             continue
         hexv = _hex_of(spec) if isinstance(spec, dict) else str(spec).strip()
         if hexv:

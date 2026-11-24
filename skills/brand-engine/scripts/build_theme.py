@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Brand Engine brand model (schema v2).
+"""Brand Engine brand model (schema v2) and DESIGN.md theme compiler.
 
-Reads and validates the approved ``brand.json`` v2. This module is the single
-source of truth for the brand contract: every other script (theme builder,
-page generator, checker) consumes ``load_brand``/``_build_model`` instead of
-re-parsing JSON.
+Reads and validates the approved brand contract. The canonical source is
+``DESIGN.md`` (parsed by :mod:`design_md`); its ``doc.brand`` is a v2-shaped
+dict. This module is the single source of truth for the brand contract: every
+other script (theme builder, page generator, checker) consumes
+``load_brand``/``_build_model`` instead of re-parsing the document.
 
 Contract (schema v2, the final one -- there is no v1 compatibility)::
 
@@ -50,10 +51,12 @@ Contract (schema v2, the final one -- there is no v1 compatibility)::
 
 ``version: 1``, ``colors.primary``/``colors.secondary`` lists, ``allowed_pairs``
 and a fixed ``unit: 8`` are rejected on purpose: the v2 schema is the final
-contract.
+contract. ``design.colors.support`` accepts a single colour object/string or a
+list (normalized to a list); ``design.composition`` accepts ``recipe``/``recipes``.
 
-Brand discovery order (CLI): ``--brand <path>`` > ``./brand.json`` >
-``./brand/brand.json`` > ask the user. A missing brand never raises a
+Brand discovery order (CLI): ``--brand <path>`` > ``./brand/DESIGN.md`` > ask the
+user. A legacy ``./brand.json`` / ``./brand/brand.json`` raises ``BrandError``
+pointing to ``scripts/migrate_brand_json.py``. A missing brand never raises a
 traceback: callers use :func:`resolve_brand_path` and
 :func:`missing_brand_behavior`.
 """
@@ -62,13 +65,14 @@ from __future__ import annotations
 
 import argparse
 import copy
-import json
 import re
 import sys
 import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable, NamedTuple
+
+import design_md
 
 # ---------------------------------------------------------------------------
 # Contract constants
@@ -139,6 +143,20 @@ DEFAULT_COMPOSITION: dict[str, Any] = {
 }
 DEFAULT_LOGO: dict[str, str] = {"variant": "C", "name": "", "notes": ""}
 DEFAULT_VOICE_SUMMARY = "[placeholder — resumo da voz]"
+
+# Layout geometry per recipe. ``--b-container``/``--b-container-wide`` bound the
+# content column; ``--b-section-y`` is the vertical section rhythm; ``--b-chrome-h``
+# is the top bar height. Values are binding (see references/tokens.md).
+LAYOUT_RECIPES: dict[str, dict[str, str]] = {
+    "launch": {"container": "1120px", "container-wide": "1280px", "section-y": "64px", "chrome-h": "72px"},
+    "showcase": {"container": "1280px", "container-wide": "1440px", "section-y": "96px", "chrome-h": "64px"},
+    "catalog": {"container": "1360px", "container-wide": "1520px", "section-y": "48px", "chrome-h": "64px"},
+    "app": {"container": "1280px", "container-wide": "1440px", "section-y": "48px", "chrome-h": "64px"},
+    "document": {"container": "896px", "container-wide": "1056px", "section-y": "64px", "chrome-h": "68px"},
+    "editorial": {"container": "720px", "container-wide": "880px", "section-y": "96px", "chrome-h": "72px"},
+    "poster": {"container": "100%", "container-wide": "100%", "section-y": "48px", "chrome-h": "0px"},
+}
+DEFAULT_RECIPE = "launch"
 
 THEME_FILE = "theme.css"
 TAILWIND_FILE = "tailwind-theme.css"
@@ -244,10 +262,18 @@ class BrandError(ValueError):
 
 
 class ThemeBuild(NamedTuple):
-    """The two generated stylesheets (also written to ``out_dir``)."""
+    """The two generated stylesheets plus the complete compiled front matter.
+
+    ``compiled`` is the **complete** YAML front matter for ``DESIGN.md`` (brand
+    input palette + typography + rounded + spacing + derived semantic colors +
+    dark overrides + layout/control/icon/tile/stack tokens + components). It is
+    what :func:`design_md.apply_compiled` writes back, so it must carry the brand
+    inputs, not only the derived tokens.
+    """
 
     theme_css: str
     tailwind_theme_css: str
+    compiled: dict[str, Any]
 
 
 @dataclass(frozen=True)
@@ -539,9 +565,21 @@ def _parse_colors(design: dict[str, Any]) -> tuple[_Color, ...]:
 
     support = block.get("support")
     if support is not None:
+        # DESIGN.md authoring commonly uses a single colour object/string; the
+        # v2 list form is also accepted. Normalize to a list of colour objects.
+        if isinstance(support, (dict, str)):
+            support = [support]
         if not isinstance(support, list):
-            raise BrandError("brand.json: design.colors.support must be a list of colours")
+            raise BrandError(
+                "brand.json: design.colors.support must be a colour, a colour "
+                "object, or a list of colours"
+            )
         for index, item in enumerate(support):
+            if isinstance(item, str):
+                item = {
+                    "name": "Support" if index == 0 else f"Support {index + 1}",
+                    "hex": item,
+                }
             colors.append(
                 _parse_color_role(item, f"design.colors.support[{index}]", "support")
             )
@@ -837,7 +875,9 @@ def _parse_imagery(design: dict[str, Any]) -> dict[str, Any]:
 def _parse_composition(design: dict[str, Any]) -> dict[str, Any]:
     block = design.get("composition", {})
     block = _object(block, "design.composition")
-    _reject_unknown(block, "design.composition", ("direction", "measure", "grid"))
+    _reject_unknown(
+        block, "design.composition", ("direction", "measure", "grid", "recipe", "recipes")
+    )
 
     direction = _choice(
         block.get("direction", "structured"),
@@ -856,7 +896,31 @@ def _parse_composition(design: dict[str, Any]) -> dict[str, Any]:
             "brand.json: design.composition.grid must be a string such as \"12\""
         )
 
-    return {"direction": direction, "measure": measure, "grid": grid}
+    composition: dict[str, Any] = {
+        "direction": direction,
+        "measure": measure,
+        "grid": grid,
+    }
+
+    # ``recipe`` (the active layout recipe) and ``recipes`` (format -> recipe map)
+    # are accepted here; the selection logic lives in a later task.
+    if "recipe" in block:
+        composition["recipe"] = _text(block.get("recipe"), "design.composition.recipe")
+    if "recipes" in block:
+        recipes_raw = block.get("recipes")
+        if not isinstance(recipes_raw, dict):
+            raise BrandError(
+                "brand.json: design.composition.recipes must be an object "
+                "mapping format to recipe"
+            )
+        composition["recipes"] = {
+            _text(fmt, "design.composition.recipes key"): _text(
+                recipe, f"design.composition.recipes[{fmt!r}]"
+            )
+            for fmt, recipe in recipes_raw.items()
+        }
+
+    return composition
 
 
 def _parse_logo(design: dict[str, Any]) -> dict[str, str]:
@@ -1125,6 +1189,41 @@ def _type_steps(model: _Model) -> tuple[tuple[str, int, float], ...]:
             leading = max(1.05, 1.6 - 0.07 * exponent)
         steps.append((name, size, round(leading, 2)))
     return tuple(steps)
+
+
+def _layout_tokens(model: _Model) -> dict[str, str]:
+    """Layout/control/icon/tile/stack geometry, keyed without the ``--b-`` prefix.
+
+    Container, section rhythm and chrome height follow the active recipe
+    (``composition.recipe``, default ``launch``); the remaining scales are fixed.
+    """
+
+    recipe = model.composition.get("recipe", DEFAULT_RECIPE)
+    base = LAYOUT_RECIPES.get(recipe, LAYOUT_RECIPES[DEFAULT_RECIPE])
+    tokens: dict[str, str] = {
+        "container": base["container"],
+        "container-wide": base["container-wide"],
+        "gutter": "24px",
+        "section-y": base["section-y"],
+        "chrome-h": base["chrome-h"],
+        "control-sm": "32px",
+        "control-md": "40px",
+        "control-lg": "48px",
+        "icon-16": "16px",
+        "icon-20": "20px",
+        "icon-24": "24px",
+        "icon-32": "32px",
+        "tile-32": "32px",
+        "tile-36": "36px",
+        "tile-40": "40px",
+        "tile-48": "48px",
+        "stack-tight": "0px",
+        "stack-compact": "8px",
+        "stack-block": "16px",
+        "stack-section": "24px",
+        "measure": model.composition.get("measure", "65ch"),
+    }
+    return tokens
 
 
 def _gradient_css(gradient: dict[str, Any]) -> str:
@@ -1414,14 +1513,21 @@ def _common_declarations(model: _Model) -> list[str]:
         lines.extend(
             ("", "  /* Brand gradient */", f"  --b-gradient: {_gradient_css(model.gradient)};")
         )
+
+    recipe = model.composition.get("recipe", DEFAULT_RECIPE)
+    lines.extend(
+        ("", f"  /* Layout — container, rhythm and control geometry (recipe: {recipe}) */")
+    )
+    for name, value in _layout_tokens(model).items():
+        lines.append(f"  --b-{name}: {value};")
     return lines
 
 
 def _theme_css(model: _Model) -> str:
     header = "\n".join(
         (
-            "/* Brand Engine · theme.css — generated by scripts/build_theme.py from brand.json.",
-            "   Do not edit by hand; change brand.json and regenerate.",
+            "/* Brand Engine · theme.css — generated by scripts/build_theme.py from DESIGN.md.",
+            "   Do not edit by hand; change DESIGN.md and regenerate.",
             f"   Brand: {_comment(model.name)}",
             f"   Purpose: {_comment(model.purpose)}",
             "   --b-color-* keeps the approved hex; semantic tokens may shift for contrast.",
@@ -1509,20 +1615,87 @@ def _tailwind_css(model: _Model) -> str:
         lines.extend(
             (
                 "",
-                "/* Brand gradient utility (emitted only when brand.json defines a gradient). */",
+                "/* Brand gradient utility (emitted only when DESIGN.md defines a gradient). */",
                 "@utility bg-grad-brand { background-image: var(--b-gradient); }",
             )
         )
     return "\n".join(lines) + "\n"
 
 
+def _compiled_front_matter(model: _Model, brand: dict[str, Any]) -> dict[str, Any]:
+    """Assemble the **complete** YAML front matter for ``DESIGN.md``.
+
+    Keeps the brand inputs (palette, typography, rounded, spacing) and adds the
+    derived semantic colors (light at the top of ``colors``, dark under
+    ``colors.dark``), the layout/control/icon/tile/stack tokens and a components
+    map. ``apply_compiled`` replaces the whole front matter, so a partial dict
+    would drop the brand inputs.
+    """
+
+    fm = design_md._design_front_matter(brand)
+
+    # Brand input palette, normalized: support is always a list of colour objects.
+    palette: dict[str, Any] = {}
+    support: list[dict[str, str]] = []
+    for color in model.colors:
+        entry: dict[str, str] = {"name": color.name, "hex": color.hex}
+        if color.note:
+            entry["note"] = color.note
+        if color.role == "support":
+            support.append(entry)
+        else:
+            palette[color.role] = entry
+    if support:
+        palette["support"] = support
+
+    # Derived semantic colors. The colliding role names (canvas/surface/primary/
+    # accent) stay as the approved inputs above; the remaining light tokens are
+    # recorded alongside them, and the full dark set lives under ``colors.dark``.
+    if "light" in model.modes:
+        light = _semantic_tokens(model, "light")
+        for key in SEMANTIC_COLOR_KEYS:
+            if key in ("canvas", "surface", "primary", "accent"):
+                continue
+            palette[key] = light[key]
+    if "dark" in model.modes:
+        palette["dark"] = _semantic_tokens(model, "dark")
+    fm["colors"] = palette
+
+    recipe = model.composition.get("recipe", DEFAULT_RECIPE)
+    fm["recipe"] = recipe
+
+    layout = _layout_tokens(model)
+    fm["layout"] = {
+        key: layout[key]
+        for key in ("container", "container-wide", "gutter", "section-y", "chrome-h", "measure")
+    }
+    fm["control"] = {size: layout[f"control-{size}"] for size in ("sm", "md", "lg")}
+    fm["icon"] = {size: layout[f"icon-{size}"] for size in ("16", "20", "24", "32")}
+    fm["tile"] = {size: layout[f"tile-{size}"] for size in ("32", "36", "40", "48")}
+    fm["stack"] = {
+        name: layout[f"stack-{name}"] for name in ("tight", "compact", "block", "section")
+    }
+    fm["components"] = {
+        "button": {"min-height": "var(--b-control-md)"},
+        "input": {"min-height": "var(--b-control-md)", "border-color": "var(--b-line-input)"},
+        "chip": {"min-height": "var(--b-control-sm)"},
+        "icon": {"size": "var(--b-icon-20)"},
+        "tile": {"size": "var(--b-tile-40)"},
+        "card": {"background": "var(--b-surface)", "radius": "var(--b-radius-md)"},
+        "stack": {"gap": "var(--b-stack-block)"},
+        "container": {"max-width": "var(--b-container)"},
+    }
+    return fm
+
+
 def render_theme(brand: dict[str, Any]) -> ThemeBuild:
-    """Render both stylesheets from an already parsed brand object."""
+    """Render both stylesheets and the compiled front matter from a brand object."""
 
     model = _build_model(brand)
     return ThemeBuild(
         theme_css=_theme_css(model),
         tailwind_theme_css=_tailwind_css(model),
+        compiled=_compiled_front_matter(model, brand),
     )
 
 
@@ -1531,40 +1704,28 @@ def render_theme(brand: dict[str, Any]) -> ThemeBuild:
 # ---------------------------------------------------------------------------
 
 
-def _read_brand(brand_path: str | Path) -> dict[str, Any]:
-    path = Path(brand_path)
-    try:
-        text = path.read_text(encoding="utf-8")
-    except OSError as exc:
-        raise BrandError(f"{path}: cannot read brand.json ({exc})") from exc
-    try:
-        data = json.loads(text)
-    except json.JSONDecodeError as exc:
-        raise BrandError(
-            f"{path}: invalid JSON at line {exc.lineno} column {exc.colno}: {exc.msg}"
-        ) from exc
-    if not isinstance(data, dict):
-        raise BrandError(f"{path}: brand.json must contain a JSON object")
-    return data
-
-
 def load_brand(brand_path: str | Path) -> dict[str, Any]:
-    """Read, validate and normalize brand.json (optional blocks filled in).
+    """Read, validate and normalize ``DESIGN.md`` (optional blocks filled in).
 
     The returned object is what the theme builder, the page generator and the
     checker consume: no consumer has to raw-access an optional block.
     """
 
-    data = _read_brand(brand_path)
+    try:
+        data = design_md.load_brand(brand_path)
+    except design_md.DesignError as exc:
+        raise BrandError(str(exc)) from exc
     return normalize_brand(data)
 
 
 def resolve_brand_path(
     brand_flag: str | Path | None = None, cwd: str | Path | None = None
 ) -> Path | None:
-    """Resolve the brand source: flag > ./brand.json > ./brand/brand.json > None.
+    """Resolve the brand source: flag > ./brand/DESIGN.md > None.
 
-    ``None`` means the caller must ask the user for a path or run discovery.
+    ``None`` means the caller must ask the user for a path or run discovery. A
+    legacy ``brand.json`` is never parsed: its presence raises ``BrandError``
+    pointing to the one-way migrator.
     """
 
     base = Path(cwd) if cwd is not None else Path.cwd()
@@ -1573,12 +1734,19 @@ def resolve_brand_path(
         if not candidate.is_absolute():
             candidate = base / candidate
         if not candidate.is_file():
-            raise BrandError(f"{candidate}: brand file not found (--brand path)")
+            raise BrandError(f"{candidate}: DESIGN.md not found (--brand path)")
         return candidate
 
-    for candidate in (base / "brand.json", base / "brand" / "brand.json"):
-        if candidate.is_file():
-            return candidate
+    candidate = base / "brand" / "DESIGN.md"
+    if candidate.is_file():
+        return candidate
+
+    legacy = design_md.legacy_brand_path(base)
+    if legacy is not None:
+        raise BrandError(
+            f"{legacy}: legacy brand.json is not supported; run "
+            "scripts/migrate_brand_json.py to create brand/DESIGN.md"
+        )
     return None
 
 
@@ -1589,14 +1757,26 @@ def missing_brand_behavior() -> str:
 
 
 def build_theme(
-    brand_path: str | Path, out_dir: str | Path, force: bool = False
+    brand_path: str | Path, out_dir: str | Path | None = None, force: bool = False
 ) -> ThemeBuild:
-    """Build and write ``theme.css`` and ``tailwind-theme.css`` into ``out_dir``."""
+    """Build ``theme.css``/``tailwind-theme.css`` and compile the input DESIGN.md.
 
-    data = _read_brand(brand_path)
-    result = render_theme(data)
+    Writes both stylesheets into ``out_dir`` (default: the ``DESIGN.md`` parent,
+    so the brand system never lands in the root by accident), refusing to
+    overwrite without ``force``. Then replaces only the generated YAML front
+    matter of the input ``DESIGN.md`` via ``apply_compiled`` + ``write_design``;
+    the prose and metadata table survive.
+    """
 
-    out = Path(out_dir)
+    path = Path(brand_path)
+    try:
+        doc = design_md.load_design(path)
+    except design_md.DesignError as exc:
+        raise BrandError(str(exc)) from exc
+
+    result = render_theme(doc.brand)
+
+    out = Path(out_dir) if out_dir is not None else path.parent
     if out.exists() and not out.is_dir():
         raise BrandError(f"{out}: --out must be a directory")
     out.mkdir(parents=True, exist_ok=True)
@@ -1611,23 +1791,38 @@ def build_theme(
 
     targets[0].write_text(result.theme_css, encoding="utf-8")
     targets[1].write_text(result.tailwind_theme_css, encoding="utf-8")
+
+    try:
+        updated = design_md.apply_compiled(doc, result.compiled)
+        design_md.write_design(path, updated, force=True)
+    except design_md.DesignError as exc:
+        raise BrandError(str(exc)) from exc
     return result
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Build theme.css and tailwind-theme.css from brand.json."
+        description="Build theme.css and tailwind-theme.css from DESIGN.md and compile it."
     )
-    parser.add_argument("--brand", help="path to brand.json (flag wins over discovery)")
-    parser.add_argument("--out", default=".", help="output directory (default: .)")
+    parser.add_argument("--brand", help="path to DESIGN.md (flag wins over discovery)")
+    parser.add_argument(
+        "--brand-dir",
+        help="directory containing DESIGN.md (alias for --brand <dir>/DESIGN.md)",
+    )
+    parser.add_argument(
+        "--out", default=None, help="output directory (default: the DESIGN.md parent)"
+    )
     parser.add_argument("--force", action="store_true", help="replace existing output files")
     args = parser.parse_args(argv)
 
     try:
-        brand_path = resolve_brand_path(args.brand)
+        flag = args.brand
+        if not flag and args.brand_dir:
+            flag = Path(args.brand_dir) / "DESIGN.md"
+        brand_path = resolve_brand_path(flag)
         if brand_path is None:
             print(
-                "No brand.json found. Pass --brand <path>, create ./brand.json, "
+                "No DESIGN.md found. Pass --brand <path>, create ./brand/DESIGN.md, "
                 "or run discovery first (see SKILL.md, Phase 0).",
                 file=sys.stderr,
             )
@@ -1637,8 +1832,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"build_theme: {exc}", file=sys.stderr)
         return 2
 
-    out = Path(args.out)
-    print(f"wrote {out / THEME_FILE} and {out / TAILWIND_FILE}")
+    out = Path(args.out) if args.out is not None else brand_path.parent
+    print(f"wrote {out / THEME_FILE} and {out / TAILWIND_FILE}; compiled {brand_path}")
     return 0
 
 
