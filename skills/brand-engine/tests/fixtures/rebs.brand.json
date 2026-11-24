@@ -1,0 +1,276 @@
+{
+  "version": 2,
+  "name": "rebs.",
+  "language": "pt-BR",
+  "purpose": "Mostrar uma engenheira que tem o próprio universo e sabe construí-lo: The Engineer (arquitetura, escala, liderança, resultados comprováveis), The Builder (RPGWorld, open source, ferramentas e experimentos) e The Human (fantasia, escrita, jogos, criatividade). O site é currículo vivo, brag document e playground.",
+  "persona": "Recrutadores e gestores de tecnologia que precisam entender impacto rápido; devs da comunidade que chegam pelo blog, tutoriais e glossário; e a própria Rebeca, que usa o site como registro pessoal de conquistas.",
+  "territory": "dark botanical engineering: editorial escuro com detalhes botânicos de traço de tinta; técnico nas páginas de trabalho, livre no playground, scrapbook só no About",
+  "archetype": "Criadora, com influência de Exploradora",
+  "attributes": [
+    "humana",
+    "curiosa",
+    "lúdica",
+    "precisa",
+    "autoral"
+  ],
+  "voice": {
+    "summary": "Fala como quem conta o que construiu, quebrou e entendeu: o que mudou primeiro, a prova em volta, sem pose.",
+    "principles": [
+      "conte o que mudou, por que importou e como você contribuiu",
+      "use métricas verificáveis quando existirem; nunca invente número",
+      "primeira pessoa, tom de conversa, humor direto",
+      "mostrar o processo, não só o resultado",
+      "bilíngue com regra: cada página inteira em um idioma; assinaturas fixas ('rebs.', 'building things, breaking things, figuring things out.') ficam em inglês nos dois"
+    ],
+    "avoid": [
+      "jargão de LinkedIn ('rockstar', 'ninja', 'apaixonada por desafios')",
+      "número sem fonte ou inflado",
+      "falsa modéstia",
+      "tom corporativo",
+      "misturar PT e EN no mesmo parágrafo"
+    ],
+    "person": "você",
+    "emoji": "none"
+  },
+  "design": {
+    "colors": {
+      "canvas": {
+        "name": "Forest",
+        "hex": "#182820",
+        "note": "fundo padrão (modo escuro)"
+      },
+      "surface": {
+        "name": "Ink",
+        "hex": "#0B1210",
+        "note": "cartões e blocos sobre Forest"
+      },
+      "ink": {
+        "name": "Ivory",
+        "hex": "#EEE8DE",
+        "note": "texto sobre Forest/Ink; papel no modo claro"
+      },
+      "primary": {
+        "name": "Teal",
+        "hex": "#81C8A6",
+        "note": "protagonista; conversa com o cabelo"
+      },
+      "accent": {
+        "name": "Berry",
+        "hex": "#8C455B",
+        "note": "só detalhe, inspirado no batom; como texto no escuro é clareado pelo gerador"
+      },
+      "support": [
+        {
+          "name": "Moss",
+          "hex": "#345846",
+          "note": "verde de destaque no claro; bordas e fitas no escuro"
+        },
+        {
+          "name": "Sage",
+          "hex": "#9FBC8A",
+          "note": "decoração, washi tape, ilustração"
+        },
+        {
+          "name": "Blush",
+          "hex": "#CFAFA0",
+          "note": "papel desbotado, post-it"
+        }
+      ]
+    },
+    "feedback": "auto",
+    "charts": [
+      "#81C8A6",
+      "#CFAFA0",
+      "#9FBC8A",
+      "#B48694",
+      "#345846",
+      "#EEE8DE"
+    ],
+    "type": {
+      "display": {
+        "family": "Fraunces",
+        "fallback": "Georgia, serif",
+        "weight": 600
+      },
+      "body": {
+        "family": "Figtree",
+        "fallback": "system-ui, sans-serif",
+        "weight": 400
+      },
+      "scale": {
+        "base": 17,
+        "ratio": 1.2
+      }
+    },
+    "shape": {
+      "radius": "soft",
+      "unit": 8,
+      "shadows": "soft"
+    },
+    "theme": {
+      "modes": [
+        "light",
+        "dark"
+      ],
+      "default": "dark",
+      "gradient": null
+    },
+    "icons": {
+      "family": "phosphor",
+      "size": 20
+    },
+    "imagery": {
+      "mode": "photo",
+      "treatment": "fotos reais da Rebeca com cor preservada (cabelo e batom fazem parte da assinatura); polaroid e washi tape só no About; traços botânicos de tinta como detalhe; diagramas e código nas páginas técnicas"
+    },
+    "composition": {
+      "direction": "editorial",
+      "measure": "65ch",
+      "grid": "12"
+    },
+    "logo": {
+      "variant": "C",
+      "name": "r. com folha",
+      "notes": "Monograma 'r.' em que o braço do r é uma única folha preenchida, com ponto separado; wordmark 'rebs.' em Fraunces 600. SVG monocromático via currentColor: Teal no escuro, Moss no claro. Sem efeitos nem animação. O mesmo símbolo serve de favicon (testado em 16px). O '>' com broto é só elemento ilustrativo secundário, nunca logo."
+    }
+  },
+  "aceite": true,
+  "editorial": {
+    "hero": {
+      "headline": "I build systems that scale, and worlds worth exploring.",
+      "signature": "building things, breaking things, figuring things out.",
+      "tags": "Engineering · Open Source · Creative Projects"
+    },
+    "rules": [
+      "Headline: texto exato, sem reescrita automática.",
+      "Assinatura secundária sempre visualmente subordinada ao headline.",
+      "Headline e assinatura ficam em inglês também na versão PT-BR, salvo decisão futura.",
+      "Tom: confiante, criativo, técnico e pessoal; nada de linguagem corporativa genérica."
+    ],
+    "type_extra": {
+      "mono": "JetBrains Mono — só código, métricas, timestamps, tags e anotações técnicas (o schema v2 não tem papel mono; aplicar no Astro)"
+    },
+    "light_mode": "Override no Astro: CSS carregado depois de theme.css troca canvas/surface do claro para Ivory e primary/link para Moss (o gerador deriva um claro quase branco).",
+    "page_treatment": {
+      "home": "dark editorial, retrato forte, linhas limpas, detalhe botânico",
+      "work": "técnico: números, decisões, diagramas, código",
+      "projects": "liberdade visual (RPGWorld, experimentos)",
+      "about": "scrapbook: polaroids, washi tape, anotações",
+      "notes": "leitura confortável, código bem apresentado, poucas distrações"
+    },
+    "facts": [
+      {
+        "claim": "Reduziu o tempo de CI/CD de 20 para menos de 10 min (~50%) paralelizando jobs, ajustando runners e removendo passos instáveis",
+        "source": "LinkedIn (Gupy, Lead Software Engineer)",
+        "url": "https://www.linkedin.com/in/rebecamoraisc",
+        "verified_on": "2026-11-23",
+        "confidentiality": "public",
+        "publishable": true
+      },
+      {
+        "claim": "Eliminou mais de 1 bilhão de requests desnecessárias por mês, melhorando latência e custo de infra",
+        "source": "LinkedIn (Gupy, Lead Software Engineer)",
+        "url": "https://www.linkedin.com/in/rebecamoraisc",
+        "verified_on": "2026-11-23",
+        "confidentiality": "public",
+        "publishable": true
+      },
+      {
+        "claim": "Liderou o workflow de aprovação de vagas: entregue em 8 semanas contra estimativa de 6 meses, com 1 ticket de suporte nos 6 meses seguintes",
+        "source": "LinkedIn (Gupy, Technical Lead Engineer)",
+        "url": "https://www.linkedin.com/in/rebecamoraisc",
+        "verified_on": "2026-11-23",
+        "confidentiality": "public",
+        "publishable": true
+      },
+      {
+        "claim": "Gerenciou um time de produto com 5 engenheiros (1:1s, planos de crescimento, on-call)",
+        "source": "LinkedIn (Gupy, Technical Lead Engineer)",
+        "url": "https://www.linkedin.com/in/rebecamoraisc",
+        "verified_on": "2026-11-23",
+        "confidentiality": "public",
+        "publishable": true
+      },
+      {
+        "claim": "RPGWorld: fichas de personagem de RPG de mesa (D&D 5e) na web, rápidas, acessíveis, em pt-BR e inglês",
+        "source": "GitHub (repositório público)",
+        "url": "https://github.com/rebecamorais/rpg-world",
+        "verified_on": "2026-11-23",
+        "confidentiality": "public",
+        "publishable": true
+      },
+      {
+        "claim": "Pipeline de eventos por segundo com redução de custo AWS",
+        "source": "citado em review externo; sem evidência nos materiais",
+        "url": null,
+        "verified_on": null,
+        "confidentiality": "unknown",
+        "publishable": false,
+        "blocker": "Rebeca precisa passar números, contexto e autorização"
+      }
+    ],
+    "facts_rule": "Uma skill só publica fatos com publishable=true. Existir evidência não é o mesmo que poder publicar.",
+    "logo_concept": {
+      "concept_id": "D refinado",
+      "name": "r. com folha",
+      "engine_variant": "C",
+      "explanation": "design.logo.variant='C' é a composição do brand-engine (símbolo + wordmark). O conceito visual aprovado é o 'D refinado' da rodada de finalistas. Nunca regenerar o símbolo: a geometria canônica está em logo-mark.svg.",
+      "files": {
+        "inline (currentColor)": [
+          "logo.svg",
+          "logo-mark.svg"
+        ],
+        "<img> no fundo escuro": [
+          "logo-on-dark.svg",
+          "logo-mark-on-dark.svg"
+        ],
+        "<img> no fundo claro": [
+          "logo-on-light.svg",
+          "logo-mark-on-light.svg"
+        ],
+        "favicon": "favicon.svg (viewBox ajustado; cor segue o tema do sistema operacional, como a própria aba do navegador)"
+      },
+      "secondary": "'>' com broto: só ilustração, nunca logo"
+    }
+  },
+  "light_theme": {
+    "why": "O gerador deriva um claro quase branco a partir das cores do escuro; este bloco define o claro de verdade (papel editorial). build_light_theme.py recalcula todos os tokens semânticos do claro com as mesmas garantias de contraste do brand-engine.",
+    "colors": {
+      "canvas": {
+        "name": "Ivory",
+        "hex": "#EEE8DE"
+      },
+      "surface": {
+        "name": "Paper",
+        "hex": "#F7F4EE",
+        "note": "superfície levemente mais clara que o Ivory"
+      },
+      "ink": {
+        "name": "Ink",
+        "hex": "#0B1210"
+      },
+      "primary": {
+        "name": "Moss",
+        "hex": "#345846"
+      },
+      "accent": {
+        "name": "Berry",
+        "hex": "#8C455B"
+      },
+      "support": [
+        {
+          "name": "Teal",
+          "hex": "#81C8A6"
+        },
+        {
+          "name": "Sage",
+          "hex": "#9FBC8A"
+        },
+        {
+          "name": "Blush",
+          "hex": "#CFAFA0"
+        }
+      ]
+    }
+  }
+}

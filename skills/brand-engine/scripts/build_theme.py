@@ -1738,11 +1738,16 @@ def _compiled_front_matter(model: _Model, brand: dict[str, Any]) -> dict[str, An
     add("chip", height=layout["control-sm"], rounded=rounded_ref("full"))
     add("icon", size=layout["icon-20"])
     add("tile", size=layout["tile-40"])
+    # ``ink`` is the brand's text role and is mode-agnostic: the approved
+    # ``surface`` can be dark (a dark-first brand) while the derived light
+    # ``fg`` is not. Pairing the two brand roles clears WCAG AA for every
+    # sampled brand; the derived ``fg``/``surface`` pairing does not (rebs
+    # read 1.20:1 and the linter must stay clean).
     add(
         "card",
         rounded=rounded_ref("md"),
         backgroundColor=color_ref("surface"),
-        textColor=color_ref("fg"),
+        textColor=color_ref("ink"),
     )
     fm["components"] = components
     return fm

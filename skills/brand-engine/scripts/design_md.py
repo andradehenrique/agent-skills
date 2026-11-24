@@ -1086,10 +1086,11 @@ def _dump_yaml(data: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-# A real CSS dimension: px/em/rem (optionally negative/decimal) or a plain
-# numeric value. ``normal``/``none``/``""`` are not dimensions and must not be
-# written as ``letterSpacing`` (the linter rejects them).
-_DIMENSION_RE = re.compile(r"^-?\d*\.?\d+(?:px|em|rem|%)?$")
+# A valid ``letterSpacing`` dimension: px/em/rem (optionally negative/decimal)
+# or bare zero. Percentages and nonzero unitless numbers are not valid CSS
+# letter-spacing values here; ``normal``/``none``/``""`` are not dimensions
+# either, and the linter rejects all of them.
+_DIMENSION_RE = re.compile(r"^(?:-?\d*\.?\d+(?:px|em|rem)|0(?:\.0+)?)$")
 
 
 def _is_dimension(value: Any) -> bool:

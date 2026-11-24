@@ -164,10 +164,17 @@ def test_design_front_matter_omits_non_dimension_letter_spacing():
     assert "letterSpacing" not in fm["typography"]["display"]
     assert fm["typography"]["body"]["letterSpacing"] == "-0.01em"
 
-    for value in ("none", "", "  "):
+    # Non-dimensions, unitless nonzero numbers and percentages are all invalid.
+    for value in ("none", "", "  ", "1.2", "2", "10%"):
         brand["design"]["type"]["body"]["tracking"] = value
         fm = dm._design_front_matter(brand)
         assert "letterSpacing" not in fm["typography"]["body"], value
+
+    # Bare zero and length units are dimensions and survive.
+    for value in ("0", "0px", "-0.01em", "0.02rem"):
+        brand["design"]["type"]["body"]["tracking"] = value
+        fm = dm._design_front_matter(brand)
+        assert fm["typography"]["body"]["letterSpacing"] == value
 
 
 def test_semicolons_survive_roundtrip(tmp_path):
@@ -259,7 +266,17 @@ def test_support_group_roundtrip(tmp_path):
 
 
 def test_no_json_reads_in_general_helpers():
+    """General helpers read DESIGN.md; only named migration fixtures may use JSON.
+
+    A module-level ``*_JSON = FIXTURES / "<name>.brand.json"`` constant is the
+    single allowed form: the migration/build tests consume it, and no other
+    helper may name a raw brand.json path.
+    """
+
     tests_dir = Path(__file__).resolve().parent
+    fixture_constant = re.compile(
+        r'^[A-Z][A-Z0-9_]*_JSON = FIXTURES / "[^"]+\.brand\.json"$'
+    )
     for name in (
         "test_build_theme.py",
         "test_new_page.py",
@@ -268,9 +285,14 @@ def test_no_json_reads_in_general_helpers():
         "test_smoke.py",
     ):
         source = (tests_dir / name).read_text(encoding="utf-8")
-        assert ".brand.json" not in source, (
+        offenders = [
+            line.strip()
+            for line in source.splitlines()
+            if ".brand.json" in line and not fixture_constant.match(line.strip())
+        ]
+        assert not offenders, (
             f"{name}: general helpers must read DESIGN.md, not raw brand.json "
-            "(migration tests use the bare 'brand.json' name)"
+            f"(only named migration fixture constants are allowed): {offenders}"
         )
 
 

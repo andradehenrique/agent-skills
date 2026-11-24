@@ -1,14 +1,14 @@
 # Brand Engine v0.3 — real-world acceptance (Omnia + rebs)
 
-Date: 2026-11-24 (re-run after Task 10b)
+Date: 2026-11-24 (re-run after the Task 10b review fix)
 Skill under test: `skills/brand-engine` → `/tmp/opencode/brand-accept/brand-engine`
 Scratch root: `/tmp/opencode/brand-accept`
 Sources: `~/work/temp/brands-example/omnialabs-v2` (→ `omnialabs`), `~/work/temp/brands-example/rebs` (→ `rebs`)
 Verification only: `skills/` and the approved project pages were not modified.
 
-**Status: PASS on the v0.3 lint contract — 0 errors on both brands.**
-Page check: 0 ERROR on all five pages. Warnings are derived-token/orphan and
-schema-key classes, listed in §2.4; no shape errors remain. No browser run
+**Status: PASS on the v0.3 lint contract — 0 errors and 0 contrast warnings on
+both brands.** Page check: 0 ERROR on all five pages. Remaining warnings are
+derived-token/orphan and schema-key classes, listed in §2.4. No browser run
 (see §4).
 
 > History: the first Task 10 run failed lint with 13 errors (Omnia) and 11
@@ -17,8 +17,11 @@ schema-key classes, listed in §2.4; no shape errors remain. No browser run
 > the merge in `build_theme._compiled_front_matter` (start from
 > `design_md._design_front_matter`, add derived light tokens only when absent,
 > dark as a map of strings), omitted non-dimension `letterSpacing`, and moved
-> components to the linter's sub-token vocabulary. This note records the
-> post-fix run.
+> components to the linter's sub-token vocabulary. The Task 10b review then
+> found one remaining component warning: `card` paired the derived light `fg`
+> with the dark-first brand's `surface` (1.20:1 on rebs). The card now uses the
+> mode-agnostic brand `ink` role, so both sampled brands clear 4.5:1. This note
+> records the post-fix re-run.
 
 ## 1. Copy and migrate
 
@@ -62,7 +65,7 @@ Lint: **both exit 0.**
 | brand | errors | warnings | infos |
 |---|---|---|---|
 | Omnia Labs | **0** | 113 | 2 |
-| rebs. | **0** | 116 | 2 |
+| rebs. | **0** | 115 | 2 |
 
 ### 2.1 Compiled colour shape
 
@@ -79,7 +82,7 @@ Lint: **both exit 0.**
 ### 2.2 Typography shape
 
 `typography.display`/`.body` carry `fontFamily` and `fontWeight` only.
-`letterSpacing` is written only for real dimensions (px/em/rem/numeric); the
+`letterSpacing` is written only for valid lengths (px/em/rem or bare zero); the
 compiled documents contain no `letterSpacing: normal` (the tracking text still
 lives in the Typography table, so the round-trip is lossless).
 
@@ -97,30 +100,28 @@ components:
   chip: {height: "32px", rounded: "{rounded.soft}"}
   icon: {size: "20px"}
   tile: {size: "40px"}
-  card: {rounded: "{rounded.soft}", backgroundColor: "{colors.surface}", textColor: "{colors.fg}"}
+  card: {rounded: "{rounded.soft}", backgroundColor: "{colors.surface}", textColor: "{colors.ink}"}
 ```
 
 `rounded` references the active profile (`soft` for both brands); the linter
 accepts it, and `min-height`/`border-color`/`background`/`radius`/`gap`/
-`max-width` are gone.
+`max-width` are gone. The card deliberately pairs the two brand roles
+(`ink` on `surface`) instead of the derived light `fg`, so a dark-first brand
+keeps a readable card: Omnia 18.98:1, rebs 15.55:1.
 
 ### 2.4 Remaining warnings (triaged, not hidden)
 
 | category | Omnia | rebs | cause | verdict |
 |---|---|---|---|---|
 | `orphaned-tokens` | 108 | 110 | every derived semantic colour and chart token is defined but no component references it | expected: the compile emits the full token set for the CSS layer, not only linter-referenced ones |
-| `token-like-ignored` | 5 | 5 | `layout`, `control`, `icon`, `tile`, `stack` are engine side-maps, outside the linter's `colors/typography/spacing/rounded/components` schema | expected: these blocks are part of the compiled contract consumed by `new_page.py` |
-| `contrast-ratio` | 0 | 1 | `components.card`: `textColor {colors.fg}` (`#252220`) on `backgroundColor {colors.surface}` (`#0B1210`) = 1.20:1 | see note below |
+| `token-like-ignored` | 5 | 5 | `layout`, `control`, `icon`, `tile`, `stack` are engine mirrors written only by `build_theme.py`; they sit outside the linter's `colors/typography/spacing/rounded/components` schema | accepted: they are not consumed by `new_page.py` (the generator derives geometry from the normalized brand), and they cannot move under `spacing` because the poster recipe's `container: 100%` is not a valid DESIGN.md dimension |
+| `contrast-ratio` | 0 | 0 | card pairs the brand roles `ink` on `surface` | fixed: Omnia 18.98:1, rebs 15.55:1 |
 | info `token-summary` | 1 | 1 | 113/114 colours, 2 typography scales, 1 rounding level, 6 components | informational |
-| info `missing-sections` | 1 | 1 | no `spacing` section in the front matter | informational |
+| info `missing-sections` | 1 | 1 | the body has no `## Spacing` heading, so the linter reports the section as missing | informational: the front matter **does** carry the normative `spacing: {base: 8}` block; only the prose heading is absent |
 
-rebs contrast note: rebs is a dark-first brand (default mode `dark`: canvas
-`#182820`, surface `#0B1210`), while the top-level derived tokens are the
-*light* set (`fg #252220`) next to the approved dark surfaces — so the card
-pairing reads as dark-on-dark to the linter. This is a derived-token pairing
-warning, not a shape error. A follow-up could derive the top-level tokens from
-`theme.default` instead of always light (out of Task 10b's scope, which keeps
-the documented "light at the top, dark under `colors.dark`" contract).
+There are no palette or component warnings left. The remaining warnings are the
+tolerated derived-token class (`orphaned-tokens`) and the engine side-maps
+(`token-like-ignored`), both justified above; the two infos are informational.
 
 ## 3. Generated formats
 
@@ -236,11 +237,14 @@ Approved pages inspected read-only (`omnialabs-v2/index.html`, `rebs/onepage.htm
 
 ## 7. Follow-ups (non-blocking)
 
-1. rebs' single `contrast-ratio` warning: derive the top-level colours from
-   `theme.default` instead of always the light set, so a dark-first brand's
-   compiled `colors.fg` pairs with its approved dark surfaces. That changes the
-   documented front-matter contract, so it was left for a dedicated task.
+1. Radius fallback is cosmetic: the compiled `rounded` map exposes only the
+   active profile (plus any explicit step overrides), so every component
+   resolves to the same radius. A future pass could emit distinct `sm`/`md`
+   steps; it does not affect lint or contrast.
 2. Scaffold quality: the app template ships `h-6` raw control heights (14
    `raw-control-height` warnings) and size-less `<iconify-icon>` elements across
    all formats; scaffolding could adopt `.be-btn`/`.be-input` and
    `icon-20`/`be-icon` to make checker output clean.
+3. Browser check remains **not performed** (recorded in §4): widths,
+   dark/light toggle, keyboard focus and horizontal scroll were not exercised
+   visually.

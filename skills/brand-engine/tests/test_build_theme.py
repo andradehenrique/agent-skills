@@ -20,6 +20,10 @@ SCRIPTS = ROOT / "scripts"
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 SAMPLE_BRAND = FIXTURES / "forno-e-brasa.design.md"
 SAMPLE_DESIGN = FIXTURES / "minimal.design.md"
+# Real migration sources (v2 brand.json). Only the migration/build tests read
+# them; every other helper consumes the DESIGN.md fixtures.
+OMNIA_BRAND_JSON = FIXTURES / "omnia.brand.json"
+REBS_BRAND_JSON = FIXTURES / "rebs.brand.json"
 
 sys.path.insert(0, str(SCRIPTS))
 
@@ -803,8 +807,7 @@ def test_compiled_real_omnia_is_lint_shaped(tmp_path) -> None:
     import migrate_brand_json as mig
 
     mod = builder()
-    source = next(FIXTURES.glob("omnia*.json"))
-    design = mig.migrate(source, tmp_path)
+    design = mig.migrate(OMNIA_BRAND_JSON, tmp_path)
     built = mod.build_theme(design, force=True)
     compiled = built.compiled
 
@@ -857,6 +860,70 @@ def test_compiled_real_omnia_is_lint_shaped(tmp_path) -> None:
             for group, key in re.findall(r"\{([a-z-]+)\.([a-z0-9-]+)\}", value):
                 assert group in compiled, (name, token, group)
                 assert key in compiled[group], (name, token, f"{{{group}.{key}}}")
+
+
+def _resolve_token(compiled: dict[str, Any], reference: str) -> str:
+    """Resolve one ``{group.key}`` reference against the compiled front matter."""
+
+    match = re.fullmatch(r"\{([a-z-]+)\.([a-z0-9-]+)\}", reference)
+    assert match is not None, f"not a token reference: {reference!r}"
+    group, key = match.groups()
+    return compiled[group][key]
+
+
+def test_compiled_card_pair_clears_contrast_on_real_brands(tmp_path) -> None:
+    """The card's text/background pair clears WCAG AA on real brands.
+
+    Regression for Task 10b: ``card`` paired the derived light ``fg`` with the
+    brand ``surface``. That reads 1.20:1 on dark-first rebs (light ``fg`` on the
+    approved dark surface), while the linter requires palette/component
+    warnings to be fixed. The card must pair the brand's mode-agnostic roles.
+    """
+
+    import migrate_brand_json as mig
+
+    mod = builder()
+    for source in (REBS_BRAND_JSON, OMNIA_BRAND_JSON):
+        design = mig.migrate(source, tmp_path / source.stem, force=True)
+        compiled = mod.build_theme(design, force=True).compiled
+        card = compiled["components"]["card"]
+        foreground = _resolve_token(compiled, card["textColor"])
+        background = _resolve_token(compiled, card["backgroundColor"])
+        ratio = mod.contrast_ratio(foreground, background)
+        assert ratio >= 4.5, (
+            f"{source.name}: card text {foreground} on {background} "
+            f"is only {ratio:.2f}:1"
+        )
+
+
+def test_compiled_grouped_support_is_a_string_map(tmp_path) -> None:
+    """A brand with 2+ support colours compiles to a ``support`` string map.
+
+    The linter rejects a YAML list of colour objects; a family must be a
+    ``slug: hex`` map. rebs is the natural fixture (Moss/Sage/Blush).
+    """
+
+    import migrate_brand_json as mig
+
+    mod = builder()
+    design = mig.migrate(REBS_BRAND_JSON, tmp_path)
+    compiled = mod.build_theme(design, force=True).compiled
+
+    support = compiled["colors"]["support"]
+    assert isinstance(support, dict), support
+    assert len(support) >= 2
+    assert all(
+        isinstance(key, str) and isinstance(value, str)
+        for key, value in support.items()
+    ), support
+    assert list(support) == ["moss", "sage", "blush"]
+
+    # The written DESIGN.md reloads with the same grouped map (not a list).
+    assert dm.load_design(design).tokens["colors"]["support"] == support
+    # Normalization turns it back into colour objects for the generators.
+    reloaded = mod.load_brand(design)
+    colors = reloaded["design"]["colors"]["support"]
+    assert {color["name"] for color in colors} == {"Moss", "Sage", "Blush"}
 
 
 def test_built_design_md_keeps_per_format_geometry(tmp_path) -> None:
