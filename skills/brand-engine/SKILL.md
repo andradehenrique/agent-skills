@@ -238,6 +238,10 @@ Other limits: Tailwind loads from a pinned CDN and every page needs internet. Th
 | [formats.md](references/formats.md) | The eight formats, their jobs, starter sections and copy rules. |
 | [voice.md](references/voice.md) | Brand-agnostic tone derived from attributes, SOMOS / NÃO SOMOS, examples. |
 | [logo.md](references/logo.md) | The C → B → A cascade, the 16px test, breathing area and misuses. |
+| [recipes.md](references/recipes.md) | The seven composition recipes, their chrome/container/density and the format → recipe map. |
+| [grid.md](references/grid.md) | Columns, gutters, margins, baseline, breakpoints, bleed and the logo-derived grid. |
+| [iconography.md](references/iconography.md) | Family, stroke, modular grid, sizes/tiles and the support role of icons. |
+| [imagery.md](references/imagery.md) | Modes, treatment, subjects, the avoid list, ratios and placeholders. |
 | [components.md](references/components.md) | 21 component patterns with semantic classes, light/dark and a11y. |
 | [design-principles.md](references/design-principles.md) | Message, space, hierarchy, composition directions and what to avoid. |
 | [sections.md](references/sections.md) | The section catalog (hero, proof, app shell, states, forms) — not a renderer. |

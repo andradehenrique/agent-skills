@@ -171,3 +171,26 @@ until the argument is right; a page that only fills the default slots tends to
 look like every other page. Use `sections.md` for the catalog and
 `components.md` for the markup, then compose for this brand, this audience and
 this idea.
+
+## Brandbook: grid, iconography and imagery
+
+The brandbook layer adds three rules on top of the primitives:
+
+- **Grid first.** The grid is the first element of the layout, not decoration.
+  Derive it from the logo geometry and the reading measure, then set columns,
+  gutters and margins before choosing any visual. Cards, sections and images
+  snap to the columns; spacing is a multiple of the baseline unit, and bleed is
+  a decision per section. See [grid.md](grid.md).
+- **Iconography is support.** One family, one stroke, a modular grid and sizes
+  from the token scale. The icon reinforces a label; it never carries the whole
+  meaning. The app exception allows an icon-only control, with a 44px target and
+  an accessible name. See [iconography.md](iconography.md).
+- **Imagery has commandments.** One mode and one treatment per brand; real
+  subjects, consistent light, purposeful crops, an explicit avoid list and
+  honest `placehold.co` placeholders while the asset is missing. See
+  [imagery.md](imagery.md).
+
+Baseline, gutter and measure are the same system: `--b-unit` sets the vertical
+rhythm, `--b-gutter` (24px) sets the horizontal one, and `composition.measure`
+(65–72ch) bounds the prose. A layout that respects all three looks composed even
+before it gets a single decoration.

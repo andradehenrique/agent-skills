@@ -535,6 +535,66 @@ def test_app_is_supported() -> None:
     assert "<dialog" in html
 
 
+def test_manual_has_brandbook_sections() -> None:
+    page = generator().render_page("manual", brand("forno-e-brasa"), "Manual")
+    for heading in ("Grid", "Iconografia", "Imagem", "Logo", "Receitas"):
+        assert heading in page, f"manual is missing the {heading} brandbook section"
+
+
+def test_manual_uses_design_md_prose_when_present() -> None:
+    doc = dm.load_design(FIXTURES / "minimal.design.md")
+    page = generator().render_page("manual", doc.brand, "Manual", sections=doc.sections)
+
+    assert "A unidade de espaçamento é" in page, (
+        "the manual must render the ## Layout prose"
+    )
+    assert "Grades modulares próprias" in page, (
+        "the manual must render the ## Iconography prose"
+    )
+    assert "formas geomônicas" in page, "the manual must render the ## Imagery prose"
+    assert "wordmark" in page and "Agentes" in page, (
+        "the manual must render the ## Logo prose"
+    )
+    assert "mapa formato → receita" in page, (
+        "the manual must render the ## Recipes prose"
+    )
+
+
+def test_manual_falls_back_to_brandbook_defaults() -> None:
+    # forno-e-brasa keeps the `[placeholder — …]` stubs in the extension sections.
+    page = generator().render_page("manual", brand("forno-e-brasa"), "Manual")
+
+    assert "12 colunas" in page, "the grid default must use composition.grid"
+    assert "Família" in page and "fluent" in page, (
+        "the iconography default must use design.icons.family"
+    )
+    assert "photo" in page and "luz quente" in page, (
+        "the imagery default must use design.imagery"
+    )
+    assert "Variante <strong>C</strong>" in page, (
+        "the logo default must state the approved variant"
+    )
+    assert "document" in page and "launch" in page, (
+        "the recipes default must show the format → recipe table"
+    )
+
+
+def test_new_page_loads_design_md_sections() -> None:
+    mod = generator()
+    with tempfile.TemporaryDirectory() as tmp:
+        path = mod.new_page(
+            "manual",
+            FIXTURES / "minimal.design.md",
+            "Manual",
+            Path(tmp) / "manual.html",
+        )
+        html = path.read_text(encoding="utf-8")
+    assert "A unidade de espaçamento é" in html, (
+        "new_page must load DESIGN.md and pass doc.sections to render_page"
+    )
+    assert "Grades modulares próprias" in html
+
+
 def test_manual_has_feedback_and_chart_sections() -> None:
     html = render("manual")
     found = headings(html)

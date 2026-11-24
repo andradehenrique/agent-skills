@@ -164,6 +164,7 @@
         </div>
       </div>
       <p class="mt-4 text-sm text-fg-muted">Logo <strong class="font-semibold text-fg" data-logo-name="{{LOGO_NAME}}">{{LOGO_NAME}}</strong> · variante aprovada: <strong class="font-semibold text-fg">{{LOGO_VARIANT}}</strong>. {{LOGO_NOTES}}</p>
+      <div class="mt-4 max-w-3xl space-y-3">{{LOGO_SECTION}}</div>
 
       <h3 class="mt-8 text-xl font-semibold">Tamanhos e área de respiro</h3>
       <div class="mt-3 flex flex-wrap items-end gap-6">
@@ -201,11 +202,13 @@
           </tbody>
         </table>
       </div>
+      <div class="mt-4 max-w-3xl space-y-3">{{GRID_SECTION}}</div>
     </section>
 
     <section aria-labelledby="icones" class="border-t border-line pt-8">
-      <h2 id="icones" class="text-2xl font-semibold tracking-tight md:text-3xl">Ícones</h2>
+      <h2 id="icones" class="text-2xl font-semibold tracking-tight md:text-3xl">Iconografia e ícones</h2>
       <p class="mt-2 max-w-3xl text-fg-muted">A família vem do brand.json; o equivalente semântico fica em <code class="text-link">assets/icons.json</code>. Um ícone usa <code class="text-link">currentColor</code>, herda o tamanho do texto e nunca é o único portador de significado.</p>
+      <div class="mt-4 max-w-3xl space-y-3">{{ICONOGRAPHY_SECTION}}</div>
       <div class="mt-6 grid gap-4 sm:grid-cols-2 md:grid-cols-4">
         {{ICON_SAMPLES}}
       </div>
@@ -220,6 +223,7 @@
     <section aria-labelledby="imagem" class="border-t border-line pt-8">
       <h2 id="imagem" class="text-2xl font-semibold tracking-tight md:text-3xl">Imagem</h2>
       <p class="mt-2 max-w-3xl text-fg-muted">O tratamento deriva do território: {{TERRITORY}}. Pessoa e produto reais; nenhum banco de imagem sem direito de uso. Quando a marca usa imagem e o asset real ainda não existe, use <code class="text-link">placehold.co</code> e registre o placeholder na nota de entrega.</p>
+      <div class="mt-4 max-w-3xl space-y-3">{{IMAGERY_SECTION}}</div>
       <ul class="mt-3 list-disc space-y-1 pl-4 text-sm text-fg-muted">
         <li>Luz natural ou uma fonte direcional; sem filtro que mude a cor da pele.</li>
         <li>Contraste suficiente para texto sobreposto; se não houver, use faixa sólida.</li>
@@ -249,6 +253,12 @@
         <li>Mobile-first: a versão estreita é a base, não uma redução.</li>
         <li>Espaço em múltiplos da unidade; nada de valores soltos entre tokens.</li>
       </ul>
+    </section>
+
+    <section aria-labelledby="receitas" class="border-t border-line pt-8">
+      <h2 id="receitas" class="text-2xl font-semibold tracking-tight md:text-3xl">Receitas</h2>
+      <p class="mt-2 max-w-3xl text-fg-muted">A receita decide container, chrome e densidade; o formato decide o conteúdo. Ela é proposta com a rota e registrada no DESIGN.md por formato, com uma linha de porquê.</p>
+      <div class="mt-4 max-w-3xl space-y-3">{{RECIPES_SECTION}}</div>
     </section>
 
     <section aria-labelledby="aplicacoes" class="border-t border-line pt-8">

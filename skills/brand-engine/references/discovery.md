@@ -85,6 +85,9 @@ line. Every route uses the same fields so the user can compare:
 | **Tipografia** | Display + body direction, weights and fallback. |
 | **Forma** | Radius profile (`sharp`/`soft`/`round` or custom), unit `4`/`8`, shadows. |
 | **Composição** | Direction (`editorial`/`structured`/`poster`/`minimal`), measure and grid. |
+| **Receita** | The proposed recipe per delivered format (`launch`/`showcase`/`catalog`/`app`/`document`/`editorial`/`poster`) with a one-line why. |
+| **Chrome** | The header/footer the recipe implies (bar, minimal, band, shell, columns, utility, none). |
+| **Container** | The width policy the recipe implies (contained, full, wide, shell, reading, frame). |
 | **Ícones** | Family (`fluent`/`lucide`/`phosphor`/`tabler`) and size. |
 | **Imagem** | Mode (`photo`/`illustration`/`abstract`/`none`) and treatment. |
 | **Por que** | At least two answers from P1–P7 that this route satisfies. |
@@ -93,6 +96,11 @@ line. Every route uses the same fields so the user can compare:
 
 A route is not a mood board and not a final theme. It is a defensible choice the
 user can approve or reject before any file is generated.
+
+**Proponha a receita, o chrome e o container na rota.** They are proposals, not
+questions: the user reacts to "proponho `launch` para a landing e `document`
+para o relatório, com bar e leitura de 896px". Never ask the user to pick a
+container width or a chrome variant; granularity stays on demand.
 
 ## Worked routes — Omnia Labs
 
@@ -107,6 +115,9 @@ P7 landing + report.
 **Tipografia:** Newsreader 600 + Source Sans 3 400; escala 16/1.25, fallback Georgia/system-ui.
 **Forma:** radius `soft` (4/8/12/16/24), unit `8`, shadows `soft`.
 **Composição:** `editorial`, medida `65ch`, grid `12`.
+**Receita:** `launch` para a landing e `document` para o relatório — uma vende, o outro explica.
+**Chrome:** bar + CTA na landing; banda de marca com footer mínimo no relatório.
+**Container:** contido 1120px na landing; leitura 896px no relatório.
 **Ícones:** Fluent, 16px.
 **Imagem:** `abstract` com papel e grão leve; placeholder da marca enquanto não houver foto real.
 **Por que:** cumpre P1/P4 (Sábio que explica), P3 (editorial humanista) e P6 (claro, não performático). É a rota de menor risco para uma consultoria.
@@ -119,6 +130,9 @@ P7 landing + report.
 **Tipografia:** display sans condensada 700 + corpo mono 400; escala 16/1.2.
 **Forma:** radius `sharp` (0/0/2/4/4), unit `4`, shadows `none`.
 **Composição:** `structured`, medida `60ch`, grid `16`.
+**Receita:** `document` para o relatório e `app` para o painel — dados primeiro, sem moldura decorativa.
+**Chrome:** banda no relatório; shell com topbar e sidebar no app.
+**Container:** leitura 896px no relatório; shell 1280px no app.
 **Ícones:** Lucide, 16px.
 **Imagem:** `abstract` com grid e ruído; placeholder da marca.
 **Por que:** atende P1 (operação e decisão), P4 (mago/analista) e o topo de P6; funciona quando o conteúdo é número e tabela.
@@ -131,6 +145,9 @@ P7 landing + report.
 **Tipografia:** display serifada 500 + corpo humanista 400; escala 16/1.3.
 **Forma:** radius `round` (8/12/16/24/9999), unit `8`, shadows `soft`.
 **Composição:** `minimal`, medida `70ch`, grid `12`.
+**Receita:** `launch` para a landing e `poster` para o social — proximidade no texto, interrupção no quadro.
+**Chrome:** bar na landing; sem chrome no poster.
+**Container:** contido 1120px na landing; quadro fixo 1080px no social.
 **Ícones:** Phosphor, 20px.
 **Imagem:** `illustration` com traço manual; placeholder da marca.
 **Por que:** traduz P2 (dono de PME que anota), P3 (humanista) e P5 (caderno); envelhece bem em manual e relatório.
@@ -154,4 +171,5 @@ does not answer, stop; do not guess a route.
       field.
 - [ ] Proposed system summarized (palette roles, type, shape, composition);
       fine-grained controls only on demand.
+- [ ] Recipe, chrome and container proposed per format with a one-line why.
 - [ ] One route explicitly approved before Phase 2.

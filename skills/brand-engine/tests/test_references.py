@@ -15,6 +15,18 @@ ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "SKILL.md"
 REFS = ROOT / "references"
 REFERENCE_NAMES = ("discovery", "tokens", "formats", "voice", "logo")
+BRANDBOOK_REFERENCES = ("recipes", "grid", "iconography", "imagery")
+RECIPES = ("launch", "showcase", "catalog", "app", "document", "editorial", "poster")
+FORMAT_RECIPE = {
+    "onepage": "launch",
+    "report": "document",
+    "manual": "document",
+    "brand-kit": "showcase",
+    "app": "app",
+    "deck": "poster",
+    "social": "poster",
+    "blank": "poster",
+}
 APPLICATION_REFERENCES = (
     "components",
     "design-principles",
@@ -105,7 +117,7 @@ def has_toc(text: str) -> bool:
 
 def test_all_skill_doc_links_resolve() -> None:
     skill = SKILL.read_text(encoding="utf-8")
-    for name in REFERENCE_NAMES:
+    for name in REFERENCE_NAMES + BRANDBOOK_REFERENCES:
         path = REFS / f"{name}.md"
         assert path.is_file(), f"missing reference: skills/brand-engine/references/{name}.md"
         assert f"references/{name}.md" in skill, (
@@ -126,7 +138,7 @@ def test_all_skill_doc_links_resolve() -> None:
 
 
 def test_each_reference_is_under_300_lines_or_has_toc() -> None:
-    for name in REFERENCE_NAMES:
+    for name in REFERENCE_NAMES + BRANDBOOK_REFERENCES:
         text = read_ref(name)
         lines = len(text.splitlines())
         assert lines < 300 or has_toc(text), (
@@ -281,6 +293,129 @@ def test_formats_has_all_formats() -> None:
     assert "[placeholder" in text and "Nota" in text, (
         "unresolved copy must stay a placeholder and be listed in the Nota"
     )
+
+
+def test_brandbook_references_exist_and_stay_lean() -> None:
+    for name in BRANDBOOK_REFERENCES:
+        text = read_ref(name)
+        assert text.startswith("# "), f"{name}.md must start with an h1"
+        assert len(text) > 800, f"{name}.md is too thin to be a reference"
+        lines = len(text.splitlines())
+        assert lines < 300 or has_toc(text), f"{name}.md has {lines} lines without a TOC"
+
+
+def test_recipes_documents_the_seven_recipes_and_the_map() -> None:
+    text = read_ref("recipes")
+    lowered = text.lower()
+
+    for recipe in RECIPES:
+        assert re.search(rf"(?m)^### {recipe}\b", text), (
+            f"recipes.md needs a ### {recipe} section"
+        )
+    for label in ("Job", "Container", "Chrome", "Density", "Grid", "Imagery", "Avoid"):
+        assert text.count(f"**{label}:**") == len(RECIPES), (
+            f"every recipe needs a **{label}:** line "
+            f"({text.count(f'**{label}:**')} found for {len(RECIPES)} recipes)"
+        )
+
+    for fmt, default in FORMAT_RECIPE.items():
+        assert f"`{fmt}` | `{default}`" in text, (
+            f"recipes.md must map {fmt} to its default recipe {default}"
+        )
+    assert "recipe_for" in text and "data-recipe" in text, (
+        "recipes.md must document the selection API and the body marker"
+    )
+    assert "deviation" in lowered or "desvio" in lowered, (
+        "recipes.md must allow named deviations from a recipe"
+    )
+
+
+def test_grid_covers_structure_and_logo_derivation() -> None:
+    text = read_ref("grid")
+    lowered = text.lower()
+
+    for term in ("columns", "gutters", "margins", "baseline", "breakpoints", "bleed"):
+        assert term in lowered, f"grid.md must cover {term}"
+    assert "logo" in lowered and re.search(
+        r"(?i)(derive|deriva|nasce).{0,60}(logo|geometr)", text
+    ), "grid.md must derive the grid from the logo geometry"
+    assert re.search(r"(?i)grid (first|primeiro)|grid.{0,20}primeiro elemento", text), (
+        "grid.md must state that the grid comes first, not decoration"
+    )
+    assert "65ch" in text or "measure" in lowered, (
+        "grid.md must connect the grid to the reading measure"
+    )
+    assert "--b-gutter" in text, "grid.md must name the gutter token"
+
+
+def test_iconography_is_support_not_protagonist() -> None:
+    text = read_ref("iconography")
+    lowered = text.lower()
+
+    for term in ("family", "stroke", "modular grid", "sizes", "tiles", "support", "app"):
+        assert term in lowered, f"iconography.md must cover {term}"
+    assert "design.icons.family" in text, (
+        "iconography.md must point at the brand's icon family field"
+    )
+    assert "assets/icons.json" in text, (
+        "iconography.md must point at the semantic icon map"
+    )
+    assert "aria-hidden" in lowered and "aria-label" in lowered, (
+        "iconography.md must document the accessible name rules"
+    )
+    assert "never" in lowered or "nunca" in lowered, (
+        "iconography.md must state the icon's support role"
+    )
+
+
+def test_imagery_covers_modes_treatment_and_avoid_list() -> None:
+    text = read_ref("imagery")
+    lowered = text.lower()
+
+    for mode in ("photo", "illustration", "abstract", "none"):
+        assert f"`{mode}`" in text, f"imagery.md must document the {mode} mode"
+    for term in ("treatment", "subject", "avoid", "ratio", "placeholder"):
+        assert term in lowered, f"imagery.md must cover {term}"
+    assert "placehold.co" in text, "imagery.md must document the placeholder path"
+    assert "unsplash" in lowered and "undraw" in lowered, (
+        "imagery.md must rule out Unsplash and unDraw"
+    )
+    assert "alt" in text, "imagery.md must document the alt text rule"
+
+
+def test_routes_propose_a_recipe_chrome_and_container() -> None:
+    text = read_ref("discovery")
+    routes = len(re.findall(r"(?m)^### Rota [A-Z]\b", text))
+    for field in ("Receita", "Chrome", "Container"):
+        assert text.count(f"**{field}:**") == routes, (
+            f"each route needs **{field}:** "
+            f"({text.count(f'**{field}:**')} found for {routes} routes)"
+        )
+    assert re.search(r"(?i)proponha|propose", text), (
+        "recipe, chrome and container must be proposals, not questions"
+    )
+
+
+def test_formats_maps_each_format_to_its_recipe() -> None:
+    text = read_ref("formats")
+    for fmt, default in FORMAT_RECIPE.items():
+        assert f"`{fmt}` | `{default}`" in text, (
+            f"formats.md must map {fmt} to its default recipe {default}"
+        )
+    for recipe in RECIPES:
+        assert f"`{recipe}`" in text, f"formats.md must name the {recipe} recipe"
+    assert "customize" in text.lower() or "sobrescrev" in text.lower(), (
+        "formats.md must state that the format recipe can be overridden per format"
+    )
+
+
+def test_brandbook_rules_are_appended_to_application_references() -> None:
+    for name in ("components", "design-principles"):
+        text = read_ref(name)
+        lowered = text.lower()
+        for term in ("grid", "iconograph", "baseline", "imagery"):
+            assert term in lowered, f"{name}.md must carry the brandbook rule for {term}"
+        assert "brandbook" in lowered, f"{name}.md must mark the appended brandbook rules"
 
 
 def test_voice_is_brand_agnostic() -> None:
@@ -580,7 +715,7 @@ def test_integrations_documents_dependencies() -> None:
 
 
 def test_references_have_no_v1_or_product_flavor() -> None:
-    for name in REFERENCE_NAMES + APPLICATION_REFERENCES:
+    for name in REFERENCE_NAMES + APPLICATION_REFERENCES + BRANDBOOK_REFERENCES:
         text = read_ref(name)
         lowered = text.lower()
         for banned in ("--flavor", "data-flavor", "gc-", "gupy"):

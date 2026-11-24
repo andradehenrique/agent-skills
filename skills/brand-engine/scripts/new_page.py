@@ -48,16 +48,16 @@ External CDNs are conditional:
 
 Public API::
 
-    new_page(fmt, brand, title, out, theme=None, force=False) -> Path
+    new_page(fmt, brand_path, title, out, theme=None, force=False) -> Path
     render_page(fmt, brand, title, theme=None, sections=None) -> str
     render_header(recipe, brand, sections=None) -> str
     render_footer(recipe, brand, sections=None) -> str
     render_toggle(recipe, brand, placement="header") -> str
 
-``brand`` is a ``brand.json`` path (``new_page``) or the raw dict returned by
-``build_theme.load_brand`` (``render_page``). ``out`` is either an ``.html``
-file path or a directory (the file is then ``<fmt>.html``). Existing files are
-never replaced without ``force=True`` (CLI ``--force``).
+``brand`` is the raw dict returned by ``build_theme.load_brand``
+(``render_page``), or a ``DESIGN.md`` path (``new_page``). ``out`` is either an
+``.html`` file path or a directory (the file is then ``<fmt>.html``). Existing
+files are never replaced without ``force=True`` (CLI ``--force``).
 
 ``restyle(page, brand)`` (CLI ``--restyle``) replaces only the generated
 ``theme.css``/``tailwind-theme.css`` blocks of an existing page, preserving the
@@ -93,6 +93,7 @@ import unicodedata
 from pathlib import Path
 from urllib.parse import quote_plus
 
+import design_md
 from build_theme import (
     BrandError,
     contrast_ratio,
@@ -102,6 +103,8 @@ from build_theme import (
     resolve_brand_path,
 )
 from recipes import (
+    CONTAINER,
+    DENSITY,
     FOOTER,
     HEADER,
     RECIPES,
@@ -678,6 +681,30 @@ def render_toggle(recipe: str, brand: dict, placement: str = "header") -> str:
     )
 
 
+_NAV_KEY_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+
+
+def _nav_entries(sections: dict[str, str] | None) -> dict[str, str] | None:
+    """Keep only the anchor-id → label entries of ``sections``.
+
+    ``render_page`` receives either a page map for the chrome (``{"contato":
+    "Contato"}``) or the DESIGN.md heading → prose map, where the values are
+    paragraphs and the keys are headings. Only the first shape can label a nav
+    item; the prose entries belong to the manual's brandbook sections.
+    """
+
+    if not isinstance(sections, dict):
+        return sections
+    nav = {
+        str(key): str(value)
+        for key, value in sections.items()
+        if _NAV_KEY_RE.match(str(key))
+        and "\n" not in str(value)
+        and 0 < len(str(value)) <= 40
+    }
+    return nav or None
+
+
 def _nav_and_cta(
     sections: dict[str, str] | None,
     recipe: str | None = None,
@@ -691,6 +718,7 @@ def _nav_and_cta(
 
     if sections is not None and not isinstance(sections, dict):
         raise ValueError("sections must map a section id to a label")
+    sections = _nav_entries(sections)
     if sections:
         entries = dict(sections)
     elif recipe == "app":
@@ -1123,6 +1151,317 @@ def _composition_rules(brand: dict) -> str:
     )
 
 
+# ---------------------------------------------------------------------------
+# Brandbook prose: grid, iconography, imagery, logo and recipes
+# ---------------------------------------------------------------------------
+
+# DESIGN.md extension headings that feed the manual's brandbook placeholders.
+# The first heading found wins; a `[placeholder — …]` stub counts as absent so
+# the brand-derived default stays in the manual.
+MANUAL_SECTIONS: dict[str, tuple[str, ...]] = {
+    "GRID_SECTION": ("Layout", "Grid"),
+    "ICONOGRAPHY_SECTION": ("Iconography",),
+    "IMAGERY_SECTION": ("Imagery",),
+    "LOGO_SECTION": ("Logo",),
+    "RECIPES_SECTION": ("Recipes",),
+}
+
+# Tailwind v4 breakpoints, in px, plus the 375px floor the skill validates at.
+BREAKPOINTS = (375, 640, 768, 1024, 1280, 1536)
+
+
+def _fold_heading(value: str) -> str:
+    """Accent/case/punctuation-insensitive heading key."""
+
+    normalized = unicodedata.normalize("NFKD", str(value))
+    return re.sub(r"[^a-z0-9]", "", normalized.encode("ascii", "ignore").decode().lower())
+
+
+def _inline_markdown(text: str) -> str:
+    """Escape ``text`` and render the few inline marks the prose uses."""
+
+    escaped = _esc(text)
+    escaped = re.sub(r"`([^`]+)`", r'<code class="text-link">\1</code>', escaped)
+    escaped = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", escaped)
+    escaped = re.sub(r"(?<![\w*])\*([^*\n]+)\*(?![\w*])", r"<em>\1</em>", escaped)
+    return escaped
+
+
+def _prose_html(prose: str) -> str:
+    """Render a DESIGN.md prose section as HTML paragraphs and lists.
+
+    Only the marks the template uses are supported (paragraphs, bullet and
+    ordered lists, inline code, bold, italic). Headings collapse to a bold
+    paragraph so the manual keeps its single ``h1`` and its heading order.
+    Blocks that are still a ``[placeholder — …]`` stub are dropped.
+    """
+
+    blocks: list[str] = []
+    paragraph: list[str] = []
+    bullets: list[str] = []
+    numbered: list[str] = []
+
+    def flush() -> None:
+        nonlocal paragraph, bullets, numbered
+        if paragraph:
+            text = " ".join(line.strip() for line in paragraph if line.strip())
+            if text and not text.startswith("[placeholder"):
+                blocks.append(
+                    f'<p class="text-sm text-fg-muted">{_inline_markdown(text)}</p>'
+                )
+        if bullets:
+            items = "".join(
+                f"<li>{_inline_markdown(item)}</li>" for item in bullets
+            )
+            blocks.append(
+                '<ul class="list-disc space-y-1 pl-4 text-sm text-fg-muted">'
+                f"{items}</ul>"
+            )
+        if numbered:
+            items = "".join(
+                f"<li>{_inline_markdown(item)}</li>" for item in numbered
+            )
+            blocks.append(
+                '<ol class="list-decimal space-y-1 pl-4 text-sm text-fg-muted">'
+                f"{items}</ol>"
+            )
+        paragraph, bullets, numbered = [], [], []
+
+    for line in prose.splitlines():
+        stripped = line.strip()
+        if not stripped:
+            flush()
+            continue
+        bullet = re.match(r"^[-*]\s+(.*)$", stripped)
+        number = re.match(r"^\d+[.)]\s+(.*)$", stripped)
+        heading = re.match(r"^#{1,6}\s+(.*)$", stripped)
+        if bullet:
+            if paragraph or numbered:
+                flush()
+            bullets.append(bullet.group(1))
+        elif number:
+            if paragraph or bullets:
+                flush()
+            numbered.append(number.group(1))
+        elif heading:
+            flush()
+            blocks.append(
+                f'<p class="font-semibold text-fg">{_inline_markdown(heading.group(1))}</p>'
+            )
+        else:
+            if bullets or numbered:
+                flush()
+            paragraph.append(stripped)
+    flush()
+    return "".join(blocks)
+
+
+def _design_section(sections: dict[str, str] | None, keys: tuple[str, ...]) -> str:
+    """HTML for the first DESIGN.md prose heading in ``keys`` (or ``""``)."""
+
+    if not isinstance(sections, dict):
+        return ""
+    wanted = {_fold_heading(key) for key in keys}
+    for heading, prose in sections.items():
+        if _fold_heading(heading) in wanted:
+            html = _prose_html(prose)
+            if html:
+                return html
+    return ""
+
+
+def _manual_section(
+    sections: dict[str, str] | None, name: str, default: str
+) -> str:
+    """DESIGN.md prose for ``name`` when present, otherwise the default."""
+
+    return _design_section(sections, MANUAL_SECTIONS[name]) or default
+
+
+def _grid_columns(brand: dict) -> int:
+    match = re.search(r"\d+", str(brand["design"]["composition"].get("grid") or "12"))
+    return int(match.group(0)) if match else 12
+
+
+def _grid_default(brand: dict) -> str:
+    unit = brand["design"]["shape"]["unit"]
+    columns = _grid_columns(brand)
+    mobile = 4
+    tablet = 8 if columns <= 12 else 12
+    measure = brand["design"]["composition"].get("measure") or "65ch"
+    return "\n".join(
+        (
+            '<p class="text-sm text-fg-muted">Grid primeiro: a malha nasce da '
+            "geometria do logo e da medida de leitura, e só então recebe "
+            "conteúdo. Layout é consequência do grid, nunca decoração.</p>",
+            '<ul class="mt-3 list-disc space-y-1 pl-4 text-sm text-fg-muted">',
+            f"  <li><strong>{columns} colunas</strong> no desktop, {tablet} no tablet "
+            f"e {mobile} no celular; um bloco ocupa colunas inteiras, nunca frações soltas.</li>",
+            "  <li>Gutters fixos em <code class=\"text-link\">--b-gutter</code> (24px): "
+            "o respiro entre colunas não muda com a largura.</li>",
+            "  <li>Margens laterais iguais ao gutter; o container da receita limita a "
+            "medida a <code class=\"text-link\">--b-container</code>.</li>",
+            f"  <li>Baseline = a unidade de {unit}px: todo espaçamento vertical é "
+            "múltiplo dela, e o ritmo de seção usa "
+            "<code class=\"text-link\">--b-section-y</code>.</li>",
+            f"  <li>Breakpoints: {' · '.join(str(bp) for bp in BREAKPOINTS)}px; a "
+            "versão estreita é a base, não uma redução.</li>",
+            "  <li>Bleed é uma decisão por seção: uma faixa pode sangrar enquanto o "
+            "corpo mantém a coluna de leitura de "
+            f"<code class=\"text-link\">{_esc(measure)}</code>.</li>",
+            "</ul>",
+        )
+    )
+
+
+def _iconography_default(brand: dict) -> str:
+    icons = brand["design"]["icons"]
+    family = icons["family"]
+    size = icons["size"]
+    return "\n".join(
+        (
+            f'<p class="text-sm text-fg-muted">Família <strong>{_esc(family)}</strong>, '
+            f"tamanho base {size}px. Um só conjunto, um só traço: ícone é apoio, "
+            "nunca protagonista.</p>",
+            '<ul class="mt-3 list-disc space-y-1 pl-4 text-sm text-fg-muted">',
+            "  <li>Stroke contínuo e grid modular próprio (24px): o desenho alinha à "
+            "malha do componente, não ao olho.</li>",
+            "  <li>Tamanhos 16/20/24/32px via <code class=\"text-link\">be-icon--*</code>; "
+            "abaixo de 16px o glifo deixa de ser ícone.</li>",
+            "  <li>Tiles <code class=\"text-link\">be-tile--32/36/40/48</code> centralizam "
+            "o glifo e nunca recebem um segundo ícone.</li>",
+            "  <li>Um glifo por ideia; o ícone acompanha um rótulo e não carrega "
+            "significado sozinho.</li>",
+            "  <li>Exceção de produto/app: um ícone pode ser a ação de um controle "
+            "compacto, desde que tenha <code class=\"text-link\">aria-label</code> e "
+            "alvo de 44px.</li>",
+            "</ul>",
+        )
+    )
+
+
+def _imagery_default(brand: dict) -> str:
+    imagery = brand["design"]["imagery"]
+    mode = imagery["mode"]
+    treatment = (imagery.get("treatment") or "").strip()
+    texture = "nenhuma imagem de banco" if mode == "none" else f"modo {mode}"
+    treatment_text = f" Tratamento: {treatment}." if treatment else ""
+    return "\n".join(
+        (
+            f'<p class="text-sm text-fg-muted">A imagem trabalha para a marca: '
+            f"<strong>{_esc(texture)}</strong>.{_esc(treatment_text)}</p>",
+            '<ul class="mt-3 list-disc space-y-1 pl-4 text-sm text-fg-muted">',
+            "  <li>Assuntos, não adjetivos: pessoa real, produto real, lugar real ou "
+            "a textura da marca — nunca uma cena genérica de banco de imagens.</li>",
+            "  <li>Tratamento constante em toda a entrega: luz, contraste e recorte "
+            "iguais entre páginas.</li>",
+            "  <li>Não fazer: filtro que muda a cor da pele, colagem, moldura pesada, "
+            "marca d'água, stock óbvio e imagem decorativa sem função.</li>",
+            "  <li>Recortes 1:1, 4:5, 16:9 e 3:2; escolha o recorte pela moldura e "
+            "mantenha o assunto longe da borda.</li>",
+            "  <li>Enquanto o asset real não existe, use "
+            "<code class=\"text-link\">placehold.co</code> com as cores da marca e "
+            "registre o placeholder na nota de entrega.</li>",
+            "  <li><code class=\"text-link\">alt</code> descreve a intenção da imagem, "
+            "não o nome do arquivo.</li>",
+            "</ul>",
+        )
+    )
+
+
+def _logo_default(brand: dict) -> str:
+    logo = brand["design"]["logo"]
+    unit = brand["design"]["shape"]["unit"]
+    variant = logo.get("variant") or "C"
+    name = logo.get("name") or ""
+    notes = (logo.get("notes") or "").strip()
+    details = f" — {_esc(notes)}" if notes else ""
+    return "\n".join(
+        (
+            f'<p class="text-sm text-fg-muted">Variante <strong>{_esc(variant)}</strong>'
+            f"{(' para ' + _esc(name)) if name else ''}{details}.</p>",
+            '<ul class="mt-3 list-disc space-y-1 pl-4 text-sm text-fg-muted">',
+            f"  <li>Área de respiro S = {unit}px "
+            "(<code class=\"text-link\">--b-space-1</code>) em todos os lados; nada "
+            "entra nessa margem.</li>",
+            "  <li>Tamanho mínimo 16px; abaixo disso, degrade para o monograma (B) ou "
+            "para o wordmark (A).</li>",
+            "  <li>Uma cor via <code class=\"text-link\">currentColor</code>, testada em "
+            "light e dark, sem sombra, gradiente ou contorno.</li>",
+            "  <li>Usos proibidos: recolorir, rotacionar, esticar, trocar o símbolo, "
+            "aplicar sombra ou colocar sobre fundo sem contraste AA.</li>",
+            "</ul>",
+        )
+    )
+
+
+def _recipes_default(brand: dict) -> str:
+    design = brand["design"]
+    rows: list[str] = []
+    for fmt in FORMATS:
+        recipe = recipe_for(fmt, design)
+        rows.append(
+            "<tr>"
+            f'<td class="font-medium">{_esc(fmt)}</td>'
+            f"<td><code class=\"text-link\">{_esc(recipe)}</code></td>"
+            f"<td>{_esc(CONTAINER[recipe])}</td>"
+            f"<td>{_esc(HEADER[recipe])} · {_esc(FOOTER[recipe])}</td>"
+            f"<td>{_esc(DENSITY[recipe])}</td>"
+            "</tr>"
+        )
+    return "\n".join(
+        (
+            '<p class="text-sm text-fg-muted">A receita é a gramática da página: '
+            "container, chrome, densidade e ritmo. O formato escolhe o conteúdo; a "
+            "receita decide a moldura. A rota propõe uma receita por formato e o "
+            "usuário reage a ela — não responde a um questionário.</p>",
+            '<div class="be-scroll-x mt-4 rounded-lg border border-line bg-surface">',
+            '  <table class="be-table min-w-[560px]">',
+            "    <caption>Receita efetiva por formato, com o override do DESIGN.md "
+            "quando existe.</caption>",
+            "    <thead>",
+            "      <tr>",
+            '        <th scope="col">Formato</th>',
+            '        <th scope="col">Receita</th>',
+            '        <th scope="col">Container</th>',
+            '        <th scope="col">Chrome (header · footer)</th>',
+            '        <th scope="col">Densidade</th>',
+            "      </tr>",
+            "    </thead>",
+            "    <tbody>",
+            "\n".join(f"      {row}" for row in rows),
+            "    </tbody>",
+            "  </table>",
+            "</div>",
+            '<p class="mt-3 text-sm text-fg-muted">Desvios são nomeados: um '
+            "<code class=\"text-link\">launch</code> pode usar uma seção "
+            "<code class=\"text-link\">document</code>; o manual registra o desvio. "
+            "As sete receitas e as alternativas por formato estão em "
+            "<code class=\"text-link\">references/recipes.md</code>.</p>",
+        )
+    )
+
+
+def _brandbook_sections(
+    fmt: str, brand: dict, sections: dict[str, str] | None
+) -> dict[str, str]:
+    """The manual's brandbook placeholders, filled from prose or defaults."""
+
+    if fmt != "manual":
+        return {name: "" for name in MANUAL_SECTIONS}
+    defaults = {
+        "GRID_SECTION": _grid_default(brand),
+        "ICONOGRAPHY_SECTION": _iconography_default(brand),
+        "IMAGERY_SECTION": _imagery_default(brand),
+        "LOGO_SECTION": _logo_default(brand),
+        "RECIPES_SECTION": _recipes_default(brand),
+    }
+    return {
+        name: _manual_section(sections, name, defaults[name])
+        for name in MANUAL_SECTIONS
+    }
+
+
 def _application_cards(brand: dict) -> str:
     applications = (
         ("onepage", "Landing page", "promessa, prova e uma ação"),
@@ -1335,8 +1674,12 @@ def render_page(
 ) -> str:
     """Render one format from a v2 brand object (raw or normalized).
 
-    ``sections`` maps a section id to its label and feeds the chrome nav; Task 7
-    fills it from DESIGN.md prose. The default nav links to ``#conteudo``.
+    ``sections`` carries two shapes. Anchor-id → label entries feed the chrome
+    nav (``{"contato": "Contato"}``); DESIGN.md heading → prose entries feed the
+    manual's brandbook placeholders (``{{GRID_SECTION}}``, ``{{LOGO_SECTION}}``,
+    ``{{ICONOGRAPHY_SECTION}}``, ``{{IMAGERY_SECTION}}``, ``{{RECIPES_SECTION}}``),
+    falling back to brand-derived defaults when a section is absent or still a
+    ``[placeholder — …]`` stub. The default nav links to ``#conteudo``.
     """
 
     if fmt not in FORMATS:
@@ -1396,6 +1739,7 @@ def render_page(
         "COMPOSITION_RULES": _composition_rules(brand),
         "APPLICATION_CARDS": _application_cards(brand),
         "GRADIENT_SECTION": _gradient_section(brand),
+        **_brandbook_sections(fmt, brand, sections),
         "ICONIFY_SCRIPT": _iconify_script() if fmt in FORMAT_ICONS else "",
         "CHART_SCRIPT": _chart_script() if fmt in FORMAT_CHARTS else "",
         "FONT_DISPLAY": _esc(display["family"]),
@@ -1553,7 +1897,7 @@ def _destination(out: str | Path, fmt: str) -> Path:
 
 def new_page(
     fmt: str,
-    brand: str | Path,
+    brand_path: str | Path,
     title: str,
     out: str | Path,
     theme: str | None = None,
@@ -1561,15 +1905,17 @@ def new_page(
 ) -> Path:
     """Render and write one format; return the path of the written file.
 
-    ``out`` is an ``.html`` path or a directory (``<fmt>.html`` is written).
+    ``brand_path`` is a ``DESIGN.md``; its parsed brand dict and prose sections
+    feed ``render_page``, so the manual can use the brand's own words. ``out``
+    is an ``.html`` path or a directory (``<fmt>.html`` is written).
     """
 
     if fmt not in FORMATS:
         raise ValueError(f"unknown format {fmt!r} (choose from {', '.join(FORMATS)})")
     if theme is not None and theme not in THEMES:
         raise ValueError(f"unknown theme {theme!r} (choose from {', '.join(THEMES)})")
-    data = load_brand(brand)
-    page = render_page(fmt, data, title, theme)
+    doc = design_md.load_design(brand_path)
+    page = render_page(fmt, doc.brand, title, theme, doc.sections)
 
     destination = _destination(out, fmt)
     if destination.exists() and not force:

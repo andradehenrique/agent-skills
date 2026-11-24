@@ -13,8 +13,8 @@ python3 <skill>/scripts/new_page.py --brand brand.json --format <fmt> \
 
 | Call | Contract |
 |---|---|
-| `new_page(fmt, brand, title, out, theme=None, force=False)` | -> `Path` of the written file; `brand` is a `brand.json` path. |
-| `render_page(fmt, brand, title, theme=None)` | -> HTML string, no I/O; `brand` is the parsed dict. |
+| `new_page(fmt, brand_path, title, out, theme=None, force=False)` | -> `Path` of the written file; `brand_path` is a `DESIGN.md`. |
+| `render_page(fmt, brand, title, theme=None, sections=None)` | -> HTML string, no I/O; `brand` is the parsed dict, `sections` carries nav labels and/or DESIGN.md prose. |
 | `--out` | An `.html`/`.htm` file, or a directory where `<fmt>.html` is written. |
 | `--theme` | `light`, `dark`, `system`, `light-only` or `dark-only`; `None` follows `design.theme.default`. Single-mode brands are locked and render no toggle. |
 | `--force` | Required to replace an existing file; nothing is overwritten silently. |
@@ -64,6 +64,30 @@ app opera, brand-kit prova; manual governa.** The manual sets the rules; the
 brand-kit is the proof; the other formats apply them. The delivery is 2–3
 formats chosen for the context, not every file.
 
+## Format → recipe map
+
+Every format runs on a composition recipe: the grammar of container, chrome,
+density and rhythm around the skeleton. The default is a starting point; the
+route proposes one recipe per delivered format with a line of why. See
+[recipes.md](recipes.md) for the seven recipes and what each avoids.
+
+| Format | Default recipe | Alternatives |
+|---|---|---|
+| `onepage` | `launch` | `showcase`, `catalog`, `editorial` |
+| `report` | `document` | `editorial` |
+| `manual` | `document` | `showcase` for the cover and applications |
+| `brand-kit` | `showcase` | `document` |
+| `app` | `app` | — |
+| `deck` | `poster` | `document` for a dense readout |
+| `social` | `poster` | — |
+| `blank` | `poster` | `catalog`, `editorial` |
+
+To customize a format's recipe, sobrescreva o mapa no `DESIGN.md` (metadata row
+`Receitas`, as `onepage=showcase`) or set `design.composition.recipes[fmt]`.
+`recipe_for` prefers the per-format entry, then the brand-wide `receita`, then
+the default above. The recipe changes the chrome and the container, not the
+skeleton: keep composing the sections for the argument.
+
 ## Copy that inherits the voice
 
 Read `voice.md` before drafting. The rules that apply to every format:
@@ -96,6 +120,13 @@ family and usage; imagery treatment; components; composition rules; applications
   `[placeholder — oposto de …]`; edit after generation. The user confirms it at
   the gate.
 - The gradient section exists only when the brand defines a gradient.
+- The manual fills the Grid, Iconografia, Imagem and Logo sections from the
+  brand's own `## Layout` / `## Iconography` / `## Imagery` / `## Logo` prose in
+  `DESIGN.md`; when a section is still a `[placeholder]` stub, the generator
+  renders a brand-derived default instead (columns, icon family, imagery
+  treatment, logo variant and clear space).
+- The Receitas section shows the effective recipe per format and the chrome,
+  container and density it implies; deviations are named, not hidden.
 - The checker requires the misuse terms recolor/rotate/stretch/replace and a
   breathing-area comment.
 

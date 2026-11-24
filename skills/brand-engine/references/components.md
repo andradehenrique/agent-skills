@@ -461,3 +461,15 @@ utilities on a bare glyph); 20 is the default. The family comes from
 family per page. **A11y:** decorative icons are `aria-hidden="true"`; a
 meaningful icon needs `role="img"` plus `aria-label` and should never be the
 only name of a control. Offline, icons do not render — keep the text label.
+
+**Brandbook rules (grid, iconography, imagery, baseline).** The grid is the
+first element of the composition: cards, sections and images snap to the brand's
+columns (4 mobile / 8 tablet / 12 or 16 desktop) and to the 24px `--b-gutter`;
+a component never invents its own margin. Iconography is support, never the
+protagonist: one family, one stroke, sizes from `be-icon--16/20/24/32`, one glyph
+per idea and a label beside it — the app exception still needs a 44px target and
+an accessible name. Imagery follows the brand's mode and treatment; no stock
+photo, no heavy filter, no decorative image, and every missing asset is a
+`placehold.co` placeholder listed in the delivery note. Text and icons align on
+the text baseline, not with optical padding. See [grid.md](grid.md),
+[iconography.md](iconography.md) and [imagery.md](imagery.md).
