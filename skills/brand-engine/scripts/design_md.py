@@ -27,6 +27,11 @@ Resolution order: an explicit ``--brand`` flag wins; otherwise the only default
 is ``./brand/DESIGN.md``. There is no automatic ``./DESIGN.md`` read. Legacy v2
 state (``./brand.json`` / ``./brand/brand.json``) is detected but never parsed.
 
+The module also *writes* the canonical state: :func:`new_design` renders a fresh
+``DESIGN.md`` from a v2 brand dict, :func:`apply_compiled` replaces only the
+compiled YAML front matter (preserving prose), and :func:`write_design` writes it
+with force semantics.
+
 Run the tests directly::
 
     python3 skills/brand-engine/tests/test_design_md.py
@@ -122,36 +127,6 @@ def _fold(value: Any) -> str:
 _CANON: dict[str, str] = {_fold(key): key for key in CANONICAL_META_KEYS}
 
 
-class _MetaDict(dict):
-    """A ``dict`` whose lookups fold accents/case/punctuation.
-
-    ``parse_metadata`` stores canonical (accented) keys, but a consumer may ask
-    for ``meta["Proposito"]`` or ``meta.get("IDIOMA")``; both resolve.
-    """
-
-    def _resolve(self, key: Any) -> Any:
-        if dict.__contains__(self, key):
-            return key
-        folded = _fold(key)
-        for existing in self:
-            if _fold(existing) == folded:
-                return existing
-        return None
-
-    def __getitem__(self, key: Any) -> Any:
-        resolved = self._resolve(key)
-        if resolved is None:
-            raise KeyError(key)
-        return dict.__getitem__(self, resolved)
-
-    def get(self, key: Any, default: Any = None) -> Any:  # type: ignore[override]
-        resolved = self._resolve(key)
-        return dict.__getitem__(self, resolved) if resolved is not None else default
-
-    def __contains__(self, key: Any) -> bool:  # type: ignore[override]
-        return self._resolve(key) is not None
-
-
 def _split_front_matter(markdown: str) -> tuple[str | None, str]:
     """Return ``(front_matter_text_or_None, body)`` for a leading ``---`` block."""
 
@@ -200,9 +175,10 @@ def _hex_of(value: Any) -> str:
 def parse_metadata(markdown: str) -> dict[str, str]:
     """Parse the ``| Campo | Valor |`` table from ``## Overview``.
 
-    Returns a ``dict`` keyed by the canonical (accented) field names. Row labels
-    are matched accent-insensitively. An absent table yields an empty dict so
-    the caller can fail loudly with an actionable ``DesignError``.
+    Returns a plain ``dict`` keyed by the canonical (accented) field names. Row
+    labels are normalised accent-insensitively to their canonical key. An absent
+    table yields an empty dict so the caller can fail loudly with an actionable
+    ``DesignError``.
     """
 
     _, body = _split_front_matter(markdown)
@@ -217,7 +193,7 @@ def parse_metadata(markdown: str) -> dict[str, str]:
                 header = index
                 break
 
-    result: dict[str, str] = _MetaDict()
+    result: dict[str, str] = {}
     if header is None:
         return result
 
@@ -413,7 +389,7 @@ def _load_front_matter(fm_text: str | None, path: Path) -> dict[str, Any]:
             loaded = yaml.safe_load(fm_text) or {}
             if isinstance(loaded, dict):
                 raw = loaded
-        except Exception:  # noqa: BLE001 - fall through to the Node fallback
+        except yaml.YAMLError:  # fall through to the Node dtcg fallback
             raw = None
     if raw is not None:
         return _coerce_fm(raw)
@@ -621,14 +597,11 @@ def _build_brand(fm: dict[str, Any], meta: dict[str, str]) -> dict[str, Any]:
         "logo": logo,
     }
 
-    voice = {
-        "summary": "[placeholder — resumo da voz]",
-        "principles": [],
-        "avoid": [],
-        "person": "você",
-        "emoji": "none",
-    }
-
+    # ``voice`` is optional in the v2 brand contract. DESIGN.md has no
+    # structured voice field (only the free-form ``## Voice & Content Strategy``
+    # prose), so there is nothing to derive here: omitting the key avoids
+    # injecting a fabricated placeholder. The consumer (build_theme) applies its
+    # own default when voice is absent.
     return {
         "version": 2,
         "name": fm.get("name") or "Brand",
@@ -642,7 +615,6 @@ def _build_brand(fm: dict[str, Any], meta: dict[str, str]) -> dict[str, Any]:
             for attribute in re.split(r"[,;·]", bare("Atributos"))
             if attribute.strip()
         ],
-        "voice": voice,
         "design": design,
         "aceite": bare("Aceite").lower() in ("true", "sim", "yes", "1", "aprovado", "ok"),
     }
@@ -741,3 +713,267 @@ def legacy_brand_path(cwd: str | Path | None = None) -> Path | None:
         if candidate.is_file():
             return candidate
     return None
+
+
+# ---------------------------------------------------------------------------
+# DESIGN.md writer / compiled front-matter block
+# ---------------------------------------------------------------------------
+
+TEMPLATE_FILE = (
+    Path(__file__).resolve().parent.parent / "assets" / "design-md-template.md"
+)
+
+
+def _yaml_scalar(value: Any) -> str:
+    """Render one YAML scalar. Strings use JSON-style double quotes (valid YAML).
+
+    Double quotes keep hex colours (``#111111``) from being read as comments and
+    keep ``fontFamily``/``description`` values intact; nested containers fall
+    back to JSON flow style, which YAML also accepts.
+    """
+
+    if isinstance(value, str):
+        return json.dumps(value, ensure_ascii=False)
+    if value is None:
+        return "null"
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (int, float)):
+        return str(value)
+    if isinstance(value, (dict, list, tuple)):
+        return json.dumps(value, ensure_ascii=False)
+    return json.dumps(str(value), ensure_ascii=False)
+
+
+def _dump_yaml(data: dict[str, Any]) -> str:
+    """Serialize a small token mapping to block YAML (no trailing newline).
+
+    Keys are emitted unquoted (front-matter identifiers); every string value is
+    double-quoted. This is dependency-free (JSON scalars are valid YAML), so the
+    writer works even when PyYAML is unavailable.
+    """
+
+    lines: list[str] = []
+
+    def emit(mapping: dict[str, Any], indent: int) -> None:
+        pad = "  " * indent
+        for key, value in mapping.items():
+            key_text = str(key)
+            if isinstance(value, dict):
+                if value:
+                    lines.append(f"{pad}{key_text}:")
+                    emit(value, indent + 1)
+                else:
+                    lines.append(f"{pad}{key_text}: {{}}")
+            elif isinstance(value, (list, tuple)):
+                if value:
+                    lines.append(f"{pad}{key_text}:")
+                    for item in value:
+                        lines.append(f"{pad}  - {_yaml_scalar(item)}")
+                else:
+                    lines.append(f"{pad}{key_text}: []")
+            else:
+                lines.append(f"{pad}{key_text}: {_yaml_scalar(value)}")
+
+    emit(data, 0)
+    return "\n".join(lines)
+
+
+def _design_front_matter(brand: dict[str, Any]) -> dict[str, Any]:
+    """Build the normative YAML front matter from a v2 brand dict.
+
+    Only the six palette roles, typography families, the radius profile and the
+    spacing unit are normative here. Derived/semantic tokens and dark overrides
+    are *compiled* by the builder and land via :func:`apply_compiled`.
+    """
+
+    design = brand.get("design") if isinstance(brand.get("design"), dict) else {}
+
+    colors_src = design.get("colors") if isinstance(design.get("colors"), dict) else {}
+    color_map: dict[str, Any] = {}
+    for role in COLOR_ROLES:
+        spec = colors_src.get(role)
+        if spec is None:
+            continue
+        hexv = _hex_of(spec) if isinstance(spec, dict) else str(spec).strip()
+        if hexv:
+            color_map[role] = hexv
+
+    type_block = design.get("type") if isinstance(design.get("type"), dict) else {}
+    typography: dict[str, Any] = {}
+    for role in ("display", "body"):
+        spec = type_block.get(role)
+        family = ""
+        if isinstance(spec, dict):
+            family = str(spec.get("family") or spec.get("fontFamily") or "").strip()
+        elif isinstance(spec, str):
+            family = spec.strip()
+        if family:
+            typography[role] = {"fontFamily": family}
+
+    shape = design.get("shape") if isinstance(design.get("shape"), dict) else {}
+    radius: Any = shape.get("radius", "soft")
+    if isinstance(radius, dict):
+        radius = next((p for p in ("sharp", "soft", "round") if p in radius), "soft")
+    if radius not in ("sharp", "soft", "round"):
+        radius = "soft"
+    unit = shape.get("unit", 8)
+    if not isinstance(unit, int) or isinstance(unit, bool):
+        unit = 8
+
+    fm: dict[str, Any] = {
+        "version": "alpha",
+        "name": str(brand.get("name") or "Brand"),
+        "colors": color_map,
+    }
+    purpose = str(brand.get("purpose") or "").strip()
+    if purpose:
+        fm["description"] = purpose
+    if typography:
+        fm["typography"] = typography
+    fm["rounded"] = {radius: f"{unit}px"}
+    fm["spacing"] = {"base": unit}
+    return fm
+
+
+def _design_metadata(brand: dict[str, Any]) -> str:
+    """Build the ``| Campo | Valor |`` discovery-decisions table from a brand."""
+
+    def group(key: str) -> dict[str, Any]:
+        value = (brand.get("design") or {}).get(key)
+        return value if isinstance(value, dict) else {}
+
+    theme = group("theme")
+    shape = group("shape")
+    scale = group("type").get("scale")
+    scale = scale if isinstance(scale, dict) else {}
+    icons = group("icons")
+    imagery = group("imagery")
+    logo = group("logo")
+    composition = group("composition")
+
+    modes = [str(m) for m in (theme.get("modes") or ["light", "dark"])]
+    default = theme.get("default") or (modes[0] if modes else "light")
+    tema = f"{', '.join(modes)}; default {default}"
+
+    grad = theme.get("gradient")
+    if isinstance(grad, dict) and grad.get("from") and grad.get("to"):
+        gradiente = f"from {grad['from']}; to {grad['to']}"
+        if grad.get("angle") is not None:
+            gradiente += f"; angle {grad['angle']}"
+        if grad.get("via"):
+            gradiente += f"; via {grad['via']}"
+    else:
+        gradiente = "none"
+
+    feedback = (brand.get("design") or {}).get("feedback", "auto")
+    feedback_text = (
+        ", ".join(f"{k}={v}" for k, v in feedback.items())
+        if isinstance(feedback, dict)
+        else str(feedback or "auto")
+    )
+    charts = (brand.get("design") or {}).get("charts", "auto")
+    charts_text = (
+        ", ".join(str(c) for c in charts)
+        if isinstance(charts, (list, tuple))
+        else str(charts or "auto")
+    )
+
+    recipes = composition.get("recipes") or {}
+    receitas = (
+        ", ".join(f"{k}={v}" for k, v in recipes.items())
+        if isinstance(recipes, dict)
+        else str(recipes)
+    )
+
+    rows: list[tuple[str, Any]] = [
+        ("Propósito", brand.get("purpose") or ""),
+        ("Persona", brand.get("persona") or ""),
+        ("Território", brand.get("territory") or ""),
+        ("Arquétipo", brand.get("archetype") or ""),
+        ("Atributos", ", ".join(str(a) for a in (brand.get("attributes") or []))),
+        ("Idioma", brand.get("language") or ""),
+        ("Tema", tema),
+        ("Escala", f"base {scale.get('base', 16)}; ratio {scale.get('ratio', 1.25)}"),
+        ("Unidade", shape.get("unit", 8)),
+        ("Sombras", shape.get("shadows", "soft")),
+        ("Gradiente", gradiente),
+        ("Feedback", feedback_text),
+        ("Charts", charts_text),
+        ("Ícones", f"{icons.get('family', 'fluent')} {icons.get('size', 16)}"),
+        (
+            "Imagem",
+            f"{imagery.get('mode', 'abstract')}; {imagery.get('treatment', '')}".strip().rstrip("; "),
+        ),
+        (
+            "Logo",
+            "; ".join(str(logo.get(k, "")) for k in ("variant", "name", "notes")).strip("; "),
+        ),
+        ("Tom", composition.get("direction", "structured")),
+        ("Medida", composition.get("measure", "65ch")),
+        ("Grid", composition.get("grid", "12")),
+        ("Receitas", receitas),
+        ("Aceite", "true" if brand.get("aceite") else "false"),
+    ]
+
+    def cell(value: Any) -> str:
+        # Collapse whitespace and neutralise pipes so rows stay single-line and
+        # never break the markdown table (parse_metadata splits on a bare "|").
+        return " ".join(str(value).split()).replace("|", "·")
+
+    lines = ["| Campo | Valor |", "| --- | --- |"]
+    for key, value in rows:
+        lines.append(f"| {key} | {cell(value)} |")
+    return "\n".join(lines)
+
+
+def new_design(brand: dict[str, Any]) -> str:
+    """Render a canonical ``DESIGN.md`` from a v2 brand dict.
+
+    Fills the YAML front matter and the ``## Overview`` metadata table from
+    ``brand``; every prose section is seeded with ``[placeholder]`` lines for the
+    agent to write. Extension sections (Iconography, Imagery, Logo, Recipes)
+    follow the canonical ones in order.
+    """
+
+    template = TEMPLATE_FILE.read_text(encoding="utf-8")
+    text = template.replace("{{FRONT_MATTER}}", _dump_yaml(_design_front_matter(brand)))
+    return text.replace("{{META_TABLE}}", _design_metadata(brand))
+
+
+def apply_compiled(doc: DesignDoc, compiled: dict[str, Any]) -> str:
+    """Return the document with only its YAML front matter replaced.
+
+    Re-reads ``doc.path`` so every prose line and the ``## Overview`` metadata
+    table is preserved verbatim, including edits made after generation. The
+    builder-provided ``compiled`` dict becomes the new single front-matter block.
+    This is the update path and never needs ``--force``.
+    """
+
+    try:
+        text = doc.path.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise DesignError(f"{doc.path}: cannot read DESIGN.md ({exc})") from exc
+
+    bom = "\ufeff" if text.startswith("\ufeff") else ""
+    raw = text[1:] if bom else text
+    fm_text, body = _split_front_matter(raw)
+    if fm_text is None:
+        raise DesignError(
+            f"{doc.path}: DESIGN.md is missing YAML front matter (--- ... ---)"
+        )
+    return f"{bom}---\n{_dump_yaml(compiled)}\n---\n{body}"
+
+
+def write_design(path: str | Path, text: str, force: bool = False) -> Path:
+    """Write ``text`` to ``path`` as UTF-8, refusing to overwrite without force."""
+
+    target = Path(path)
+    if target.exists() and not force:
+        raise DesignError(
+            f"{target}: DESIGN.md already exists (use apply_compiled to update, "
+            "or pass force=True to overwrite)"
+        )
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(text, encoding="utf-8")
+    return target

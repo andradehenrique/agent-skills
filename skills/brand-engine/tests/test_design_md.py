@@ -55,12 +55,41 @@ def test_resolves_brand_dir_and_legacy_json():
         assert dm.legacy_brand_path(base) == base / "brand.json"
 
 
+def test_new_design_has_sections_in_order(tmp_path):
+    doc = dm.load_design(FIXTURE)
+    text = dm.new_design(doc.brand)
+    heads = [line[3:].strip() for line in text.splitlines() if line.startswith("## ")]
+    assert heads[:4] == ["Overview", "Colors", "Typography", "Layout"]
+    # NOTE: `heads` holds section names with the "## " marker stripped, so the
+    # two extension headings are checked by name (and as raw "## " lines in the
+    # document) rather than as "## Iconography"/"## Recipes" list elements.
+    assert "Iconography" in heads and "Recipes" in heads
+    assert "## Iconography" in text and "## Recipes" in text
+    assert "| Receitas |" in text
+
+
+def test_apply_compiled_preserves_prose(tmp_path):
+    doc = dm.load_design(FIXTURE)
+    text = dm.new_design(doc.brand).replace("Frase autoral.", "PROSA PRESERVADA")
+    path = tmp_path / "DESIGN.md"
+    path.write_text(text, encoding="utf-8")
+    updated = dm.apply_compiled(dm.load_design(path), {"colors": {"fg": "#111111"}})
+    assert "PROSA PRESERVADA" in updated
+    assert 'fg: "#111111"' in updated
+
+
 if __name__ == "__main__":
+    import inspect
+
     failures = 0
     for name, fn in list(globals().items()):
         if name.startswith("test_") and callable(fn):
             try:
-                fn()
+                if "tmp_path" in inspect.signature(fn).parameters:
+                    with tempfile.TemporaryDirectory() as tmp:
+                        fn(Path(tmp))
+                else:
+                    fn()
             except Exception as exc:  # noqa: BLE001 - stdlib runner reports every failure
                 failures += 1
                 print(f"FAIL {name}: {type(exc).__name__}: {exc}")
