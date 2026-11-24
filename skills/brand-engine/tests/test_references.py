@@ -312,7 +312,16 @@ def test_recipes_documents_the_seven_recipes_and_the_map() -> None:
         assert re.search(rf"(?m)^### {recipe}\b", text), (
             f"recipes.md needs a ### {recipe} section"
         )
-    for label in ("Job", "Container", "Chrome", "Density", "Grid", "Imagery", "Avoid"):
+    for label in (
+        "Job",
+        "Container",
+        "Chrome",
+        "Density",
+        "Grid",
+        "Imagery",
+        "Example",
+        "Avoid",
+    ):
         assert text.count(f"**{label}:**") == len(RECIPES), (
             f"every recipe needs a **{label}:** line "
             f"({text.count(f'**{label}:**')} found for {len(RECIPES)} recipes)"
@@ -501,7 +510,11 @@ def test_components_has_required_patterns() -> None:
     text = read_ref("components")
     lowered = text.lower()
 
-    headings = re.findall(r"(?m)^## (.+)$", text)
+    headings = [
+        heading
+        for heading in re.findall(r"(?m)^## (.+)$", text)
+        if heading.casefold() != "brandbook"
+    ]
     expected = len(COMPONENT_PATTERNS)
     assert len(headings) == expected, (
         f"components.md must document exactly {expected} patterns; "

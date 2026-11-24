@@ -13,8 +13,8 @@ gap, the grid is missing.
 - The brand records its desktop column count in `design.composition.grid`
   (`12` by default, `16` for dense or data-heavy brands). The generator reads
   the same value into the manual's grid section.
-- Use **4 columns on mobile, 8 on tablet and the brand's count on desktop**.
-  A 16-column brand uses 12 on tablet, not 8.
+- Use **4 columns on mobile, 8 on tablet (12 for a 16-column brand) and the
+  brand's count on desktop**. The tablet count never exceeds the desktop count.
 - A block spans whole columns. Never place content at a half-column offset and
   never let a card straddle a gutter.
 - Text columns are not grid columns: the reading measure (`--b-measure`, default

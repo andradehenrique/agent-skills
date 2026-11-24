@@ -462,7 +462,9 @@ family per page. **A11y:** decorative icons are `aria-hidden="true"`; a
 meaningful icon needs `role="img"` plus `aria-label` and should never be the
 only name of a control. Offline, icons do not render — keep the text label.
 
-**Brandbook rules (grid, iconography, imagery, baseline).** The grid is the
+## Brandbook
+
+**Rules (grid, iconography, imagery, baseline).** The grid is the
 first element of the composition: cards, sections and images snap to the brand's
 columns (4 mobile / 8 tablet / 12 or 16 desktop) and to the 24px `--b-gutter`;
 a component never invents its own margin. Iconography is support, never the

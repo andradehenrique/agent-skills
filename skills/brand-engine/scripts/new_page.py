@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Brand Engine v2 page generator: one self-contained HTML file per format.
 
-Reads the approved ``brand.json`` v2, reuses the theme builder, and writes a
+Reads the approved ``DESIGN.md``, reuses the theme builder, and writes a
 single-file starter page. Formats and their job:
 
 ``manual``     brand manual (the approval artifact and gate)
@@ -75,11 +75,12 @@ toggle.
 
 CLI::
 
-    python3 scripts/new_page.py --brand brand.json --format onepage \
+    python3 scripts/new_page.py --brand brand/DESIGN.md --format onepage \
         --title "Forno & Brasa" --out landing.html
 
 Brand discovery follows ``build_theme.resolve_brand_path``:
-``--brand`` > ``./brand.json`` > ``./brand/brand.json`` > ask the user.
+``--brand`` > ``./brand/DESIGN.md`` > ask the user. A legacy ``brand.json``
+raises ``BrandError`` pointing at ``scripts/migrate_brand_json.py``.
 """
 
 from __future__ import annotations
@@ -342,7 +343,7 @@ ICON_SUN = (
 )
 
 
-# Placeholder sprite. The generator has no logo geometry in brand.json: the
+# Placeholder sprite. The generator has no logo geometry in the brand model: the
 # approved logo.svg from the theme/logo phase replaces this mark's path.
 SPRITE = (
     '<div hidden aria-hidden="true" data-logo-sprite>'
@@ -452,7 +453,7 @@ def _font_families(brand: dict) -> list[str]:
 def _font_links(brand: dict) -> str:
     # No weight axis on purpose: single-weight display families reject
     # ``wght@400;600;700`` and would lose the whole stylesheet. The CSS stack
-    # from brand.json remains the safety net when a family is not on Google.
+    # from the brand model remains the safety net when a family is not on Google.
     query = "&".join(
         f"family={quote_plus(family)}" for family in _font_families(brand)
     )
@@ -682,27 +683,54 @@ def render_toggle(recipe: str, brand: dict, placement: str = "header") -> str:
 
 
 _NAV_KEY_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+NAV_LABEL_MAX = 40
 
 
 def _nav_entries(sections: dict[str, str] | None) -> dict[str, str] | None:
-    """Keep only the anchor-id → label entries of ``sections``.
+    """Validate an explicit nav map, or return ``None`` for DESIGN.md prose.
 
-    ``render_page`` receives either a page map for the chrome (``{"contato":
-    "Contato"}``) or the DESIGN.md heading → prose map, where the values are
-    paragraphs and the keys are headings. Only the first shape can label a nav
-    item; the prose entries belong to the manual's brandbook sections.
+    ``sections`` is either a page map for the chrome (``{"contato": "Contato"}``)
+    or the DESIGN.md heading → prose map, where the values are paragraphs and
+    the keys are headings. A key that folds into a ``MANUAL_SECTIONS`` heading,
+    or any multi-line value, marks the whole dict as prose: the default nav is
+    used and no labels are extracted. Otherwise the whole dict is a nav map and
+    every entry is validated; a non-slug key or a label that is not 1–40
+    characters on a single line (``NAV_LABEL_MAX``, no newline) raises
+    ``ValueError`` instead of being silently dropped.
     """
 
     if not isinstance(sections, dict):
         return sections
-    nav = {
-        str(key): str(value)
-        for key, value in sections.items()
-        if _NAV_KEY_RE.match(str(key))
-        and "\n" not in str(value)
-        and 0 < len(str(value)) <= 40
+    if not sections:
+        return None
+
+    prose_keys = {
+        _fold_heading(key)
+        for keys in MANUAL_SECTIONS.values()
+        for key in keys
     }
-    return nav or None
+    if any(_fold_heading(str(key)) in prose_keys for key in sections) or any(
+        "\n" in str(value) for value in sections.values()
+    ):
+        return None
+
+    nav: dict[str, str] = {}
+    for key, value in sections.items():
+        slug = str(key)
+        if not _NAV_KEY_RE.match(slug):
+            raise ValueError(
+                f"sections: {key!r} is not a nav anchor id "
+                "(use lowercase letters, digits and hyphens)"
+            )
+        if not isinstance(value, str):
+            raise ValueError(f"sections[{key!r}]: nav label must be a string")
+        if "\n" in value or not 0 < len(value) <= NAV_LABEL_MAX:
+            raise ValueError(
+                f"sections[{key!r}]: nav label must be 1–{NAV_LABEL_MAX} "
+                f"characters on a single line, got {value!r}"
+            )
+        nav[slug] = value
+    return nav
 
 
 def _nav_and_cta(
@@ -1264,9 +1292,9 @@ def _design_section(sections: dict[str, str] | None, keys: tuple[str, ...]) -> s
     wanted = {_fold_heading(key) for key in keys}
     for heading, prose in sections.items():
         if _fold_heading(heading) in wanted:
-            html = _prose_html(prose)
-            if html:
-                return html
+            rendered = _prose_html(prose)
+            if rendered:
+                return rendered
     return ""
 
 
@@ -1369,32 +1397,6 @@ def _imagery_default(brand: dict) -> str:
     )
 
 
-def _logo_default(brand: dict) -> str:
-    logo = brand["design"]["logo"]
-    unit = brand["design"]["shape"]["unit"]
-    variant = logo.get("variant") or "C"
-    name = logo.get("name") or ""
-    notes = (logo.get("notes") or "").strip()
-    details = f" — {_esc(notes)}" if notes else ""
-    return "\n".join(
-        (
-            f'<p class="text-sm text-fg-muted">Variante <strong>{_esc(variant)}</strong>'
-            f"{(' para ' + _esc(name)) if name else ''}{details}.</p>",
-            '<ul class="mt-3 list-disc space-y-1 pl-4 text-sm text-fg-muted">',
-            f"  <li>Área de respiro S = {unit}px "
-            "(<code class=\"text-link\">--b-space-1</code>) em todos os lados; nada "
-            "entra nessa margem.</li>",
-            "  <li>Tamanho mínimo 16px; abaixo disso, degrade para o monograma (B) ou "
-            "para o wordmark (A).</li>",
-            "  <li>Uma cor via <code class=\"text-link\">currentColor</code>, testada em "
-            "light e dark, sem sombra, gradiente ou contorno.</li>",
-            "  <li>Usos proibidos: recolorir, rotacionar, esticar, trocar o símbolo, "
-            "aplicar sombra ou colocar sobre fundo sem contraste AA.</li>",
-            "</ul>",
-        )
-    )
-
-
 def _recipes_default(brand: dict) -> str:
     design = brand["design"]
     rows: list[str] = []
@@ -1453,7 +1455,9 @@ def _brandbook_sections(
         "GRID_SECTION": _grid_default(brand),
         "ICONOGRAPHY_SECTION": _iconography_default(brand),
         "IMAGERY_SECTION": _imagery_default(brand),
-        "LOGO_SECTION": _logo_default(brand),
+        # The manual skeleton already states the approved variant, breathing
+        # area and misuses; only DESIGN.md prose adds to it.
+        "LOGO_SECTION": "",
         "RECIPES_SECTION": _recipes_default(brand),
     }
     return {
@@ -1843,7 +1847,7 @@ def restyle_html(html: str, brand: dict) -> str:
 
     This is the post-delivery adjustment path: the composed copy, sections and
     page shell stay untouched; palette, type, spacing, radius, shadow, modes and
-    gradient tokens come from the current ``brand.json``. The page's recipe (read
+    gradient tokens come from the current brand model. The page's recipe (read
     from ``<body data-recipe="...">``) still determines its layout geometry, so a
     report or manual keeps ``--b-container: 896px`` after the split; pages
     without the attribute fall back to the brand-wide recipe.
@@ -1927,9 +1931,9 @@ def new_page(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Generate a branded single-file HTML starter page from brand.json."
+        description="Generate a branded single-file HTML starter page from DESIGN.md."
     )
-    parser.add_argument("--brand", help="path to brand.json (flag wins over discovery)")
+    parser.add_argument("--brand", help="path to DESIGN.md (flag wins over discovery)")
     parser.add_argument(
         "--format",
         choices=FORMATS,
@@ -1956,8 +1960,9 @@ def main(argv: list[str] | None = None) -> int:
         brand_path = resolve_brand_path(args.brand)
         if brand_path is None:
             print(
-                "No brand.json found. Pass --brand <path>, create ./brand.json, "
-                "or run discovery first (see SKILL.md, Phase 0).",
+                "No brand found. Pass --brand <path to DESIGN.md>, create "
+                "./brand/DESIGN.md, or run discovery first (see SKILL.md, "
+                "Phase 0).",
                 file=sys.stderr,
             )
             return 2

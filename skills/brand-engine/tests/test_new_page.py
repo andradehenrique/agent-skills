@@ -537,8 +537,30 @@ def test_app_is_supported() -> None:
 
 def test_manual_has_brandbook_sections() -> None:
     page = generator().render_page("manual", brand("forno-e-brasa"), "Manual")
+    assert page.count("<h1") == 1, "the manual must keep a single h1"
+
     for heading in ("Grid", "Iconografia", "Imagem", "Logo", "Receitas"):
         assert heading in page, f"manual is missing the {heading} brandbook section"
+
+    expected_order = (
+        "propósito e posicionamento",
+        "tom de voz",
+        "cores",
+        "tipografia",
+        "logo",
+        "grid e espaçamento",
+        "iconografia e ícones",
+        "imagem",
+        "componentes",
+        "composição",
+        "receitas",
+        "aplicações",
+        "como assinar",
+    )
+    found = [heading for heading in headings(page) if heading in expected_order]
+    assert found == list(expected_order), (
+        f"manual sections are out of order: {found}"
+    )
 
 
 def test_manual_uses_design_md_prose_when_present() -> None:
@@ -571,9 +593,10 @@ def test_manual_falls_back_to_brandbook_defaults() -> None:
     assert "photo" in page and "luz quente" in page, (
         "the imagery default must use design.imagery"
     )
-    assert "Variante <strong>C</strong>" in page, (
-        "the logo default must state the approved variant"
+    assert re.search(r"variante aprovada:.*?<strong[^>]*>C</strong>", page), (
+        "the logo section must state the approved variant from the skeleton"
     )
+    assert "..</p>" not in page, "the logo section must not emit a double period"
     assert "document" in page and "launch" in page, (
         "the recipes default must show the format → recipe table"
     )
@@ -593,6 +616,36 @@ def test_new_page_loads_design_md_sections() -> None:
         "new_page must load DESIGN.md and pass doc.sections to render_page"
     )
     assert "Grades modulares próprias" in html
+
+
+def test_nav_sections_reject_a_long_label_instead_of_dropping_it() -> None:
+    mod = generator()
+    label = "Fale com a gente sobre o seu próximo projeto"  # 44 chars
+    assert len(label) > mod.NAV_LABEL_MAX
+    try:
+        mod.render_header("launch", brand("forno-e-brasa"), {"contato": label})
+    except ValueError as exc:
+        assert "40" in str(exc) and "contato" in str(exc)
+    else:
+        raise AssertionError("a long nav label must raise, not disappear")
+
+
+def test_nav_sections_treats_design_md_prose_as_prose() -> None:
+    mod = generator()
+    prose = {"logo": "Variante C aprovada, sem símbolo figurativo."}
+    header = mod.render_header("launch", brand("forno-e-brasa"), prose)
+    assert 'href="#conteudo"' in header, "DESIGN.md prose must fall back to the default nav"
+    assert 'href="#logo"' not in header, "prose headings must not become nav labels"
+
+
+def test_nav_sections_reject_a_non_slug_key() -> None:
+    mod = generator()
+    try:
+        mod.render_header("launch", brand("forno-e-brasa"), {"Contato": "Contato"})
+    except ValueError as exc:
+        assert "Contato" in str(exc) and "anchor" in str(exc)
+    else:
+        raise AssertionError("a non-slug nav key must raise, not be filtered out")
 
 
 def test_manual_has_feedback_and_chart_sections() -> None:
@@ -694,7 +747,7 @@ def test_cli_missing_brand_exits_2() -> None:
         assert code == 2, message
         assert "Traceback" not in message
         assert "--brand" in message
-        assert "brand.json" in message
+        assert "DESIGN.md" in message
 
 
 if __name__ == "__main__":

@@ -1,20 +1,20 @@
 # Formats — eight formats, eight jobs, one system
 
-`scripts/new_page.py` turns an approved `brand.json` v2 into one self-contained
+`scripts/new_page.py` turns an approved `DESIGN.md` into one self-contained
 HTML **starter page** per format. The starter has default sections and copy
 slots; it is a ponto de partida, not a finished page and not a mold (não é
 molde). Compose from
 `components.md` and `sections.md`, guided by `design.composition.direction`.
 
 ```bash
-python3 <skill>/scripts/new_page.py --brand brand.json --format <fmt> \
+python3 <skill>/scripts/new_page.py --brand brand/DESIGN.md --format <fmt> \
   --title "..." --out <name>.html [--theme light|dark|system|light-only|dark-only] [--force]
 ```
 
 | Call | Contract |
 |---|---|
 | `new_page(fmt, brand_path, title, out, theme=None, force=False)` | -> `Path` of the written file; `brand_path` is a `DESIGN.md`. |
-| `render_page(fmt, brand, title, theme=None, sections=None)` | -> HTML string, no I/O; `brand` is the parsed dict, `sections` carries nav labels and/or DESIGN.md prose. |
+| `render_page(fmt, brand, title, theme=None, sections=None)` | -> HTML string, no I/O; `brand` is the parsed dict. `sections` is either an anchor-id → label nav map (every key must be a lowercase slug and every label 1–40 single-line characters, else `ValueError`) or the DESIGN.md heading → prose map used by `manual`; a manual heading or a multi-line value marks the whole dict as prose. |
 | `--out` | An `.html`/`.htm` file, or a directory where `<fmt>.html` is written. |
 | `--theme` | `light`, `dark`, `system`, `light-only` or `dark-only`; `None` follows `design.theme.default`. Single-mode brands are locked and render no toggle. |
 | `--force` | Required to replace an existing file; nothing is overwritten silently. |
@@ -103,7 +103,8 @@ Read `voice.md` before drafting. The rules that apply to every format:
   (**Nota**).
 - Keep the user's language. pt-BR is the default; the generated starter copy is
   pt-BR, so translate the manual and every format when the user's language
-  differs and set `language` in `brand.json` (it becomes `<html lang>`). Code,
+  differs and set `language` in the `DESIGN.md` front matter (it becomes
+  `<html lang>`). Code,
   flags and file names stay English.
 
 ## manual — the approval artifact
@@ -120,19 +121,23 @@ family and usage; imagery treatment; components; composition rules; applications
   `[placeholder — oposto de …]`; edit after generation. The user confirms it at
   the gate.
 - The gradient section exists only when the brand defines a gradient.
-- The manual fills the Grid, Iconografia, Imagem and Logo sections from the
-  brand's own `## Layout` / `## Iconography` / `## Imagery` / `## Logo` prose in
-  `DESIGN.md`; when a section is still a `[placeholder]` stub, the generator
+- The manual fills the Grid, Iconografia, Imagem, Logo and Receitas sections
+  from the brand's own `## Layout` (or `## Grid`) / `## Iconography` /
+  `## Imagery` / `## Logo` / `## Recipes` prose in `DESIGN.md`. That prose is
+  rendered as paragraphs and lists only: tables and markdown links are not
+  rendered. When a section is still a `[placeholder]` stub, the generator
   renders a brand-derived default instead (columns, icon family, imagery
-  treatment, logo variant and clear space).
+  treatment, recipe table); the logo section keeps the skeleton's approved
+  variant, breathing area and misuses.
 - The Receitas section shows the effective recipe per format and the chrome,
   container and density it implies; deviations are named, not hidden.
 - The checker requires the misuse terms recolor/rotate/stretch/replace and a
   breathing-area comment.
 
 The manual is the mandatory approval gate. Present its path and a short
-checklist, ask for an explicit `ok`, and only then set `"aceite": true` in
-`brand.json`. No script blocks the next phase, so you are the enforcement.
+checklist, ask for an explicit `ok`, and only then set `"aceite": true` in the
+`DESIGN.md` front matter. No script blocks the next phase, so you are the
+enforcement.
 
 ## brand-kit — the proof
 
