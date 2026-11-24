@@ -175,14 +175,31 @@ def test_evals_require_gate_and_variety() -> None:
         assert "design.md" in lowered, (
             f"eval {label} must name DESIGN.md as the canonical state"
         )
-        assert "recipe" in lowered, (
+        sentences = re.split(r"(?<=[.!?])\s+", expected)
+        recipe_sentences = [
+            sentence
+            for sentence in sentences
+            if re.search(r"\brecipes?\b", sentence, re.I)
+        ]
+        assert recipe_sentences, (
             f"eval {label} must propose a composition recipe per format"
         )
-        assert any(recipe in lowered for recipe in RECIPES), (
-            f"eval {label} must name at least one recipe"
-        )
-        assert "lint" in lowered and re.search(r"zero error|0 error", lowered), (
-            f"eval {label} must require a clean design.md lint"
+        assert any(
+            re.search(rf"\b{recipe}\b", sentence, re.I)
+            for sentence in recipe_sentences
+            for recipe in RECIPES
+        ), f"eval {label} must name a recipe inside the recipe sentence"
+
+        lint_sentences = [
+            sentence for sentence in sentences if "lint" in sentence.lower()
+        ]
+        assert lint_sentences, f"eval {label} must require a design.md lint run"
+        assert any(
+            re.search(r"design\.md", sentence, re.I)
+            and re.search(r"zero errors?|0 errors?", sentence, re.I)
+            for sentence in lint_sentences
+        ), (
+            f"eval {label} must require zero errors from the design.md lint itself"
         )
 
         # Visual difference must include composition, type, shape and color.

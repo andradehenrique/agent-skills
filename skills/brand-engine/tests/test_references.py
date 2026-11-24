@@ -280,7 +280,7 @@ def test_design_md_documents_the_state_contract() -> None:
         "Receitas",
         "Aceite",
     ):
-        assert f"`{key}`" in text or f"| {key} |" in text or key in text, (
+        assert re.search(rf"(?m)^\| {re.escape(key)} \|", text), (
             f"design-md.md must document the {key!r} metadata row"
         )
 

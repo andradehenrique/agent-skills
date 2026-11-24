@@ -33,7 +33,7 @@ An unknown recipe name fails loudly. Never guess or silently fall back.
 | Recipe | Job | Container | Chrome | Density |
 |---|---|---|---|---|
 | `launch` | Sell one offer. | contained, 1120px | bar + CTA, footer columns | regular |
-| `showcase` | Present a product or experience. | full-bleed alternating with contained content | minimal sticky, dense footer | airy |
+| `showcase` | Present a product or experience. | full-bleed alternating with contained content | minimal header, columns footer | airy |
 | `catalog` | Discover and compare many items. | wide, 1360px | bar with search, footer columns | compact |
 | `app` | Operate a product surface. | shell, 1280px | shell topbar + sidebar, utility footer | compact |
 | `document` | Explain and decide. | reading, 896px | band header, minimal footer | regular |
@@ -61,7 +61,7 @@ that loses the reading column.
 **Job:** present a product or experience so the work speaks before the copy.
 **Container:** `full` — `--b-container: 1280px`, `--b-container-wide: 1440px`;
 full-bleed blocks alternate with contained text.
-**Chrome:** header `minimal` (sticky, logo + action + toggle), footer `columns`,
+**Chrome:** header `minimal` (logo + action + toggle), footer `columns`,
 toggle `icon`; section rhythm `--b-section-y: 96px`.
 **Density:** `airy` — large type, generous space, few elements per block.
 **Grid:** wide columns for the visual blocks, the reading measure for the prose;

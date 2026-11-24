@@ -263,7 +263,7 @@ DEFAULT_LANGUAGE = "pt-BR"
 
 
 class BrandError(ValueError):
-    """A malformed or incomplete brand.json, or an unusable --brand path."""
+    """A malformed or incomplete DESIGN.md, or an unusable --brand path."""
 
 
 class ThemeBuild(NamedTuple):
@@ -292,7 +292,7 @@ class _Color:
 
 @dataclass(frozen=True)
 class _Model:
-    """Validated brand.json v2, ready for the theme builder and generators.
+    """Validated DESIGN.md brand model, ready for the theme builder and generators.
 
     ``tracking`` and ``case`` are ``(display, body)`` tuples; ``scale`` is
     ``(base, ratio)``. ``feedback`` is ``"auto"`` or a ``{role: hex}`` dict.
@@ -455,36 +455,36 @@ def _first_with_contrast(candidates: Iterable[str], background: str, minimum: fl
 
 def _text(value: Any, field: str) -> str:
     if not isinstance(value, str) or not value.strip():
-        raise BrandError(f"brand.json: {field} must be a non-empty string")
+        raise BrandError(f"DESIGN.md: {field} must be a non-empty string")
     return value.strip()
 
 
 def _string_list(value: Any, field: str) -> list[str]:
     if not isinstance(value, list):
-        raise BrandError(f"brand.json: {field} must be a list of strings")
+        raise BrandError(f"DESIGN.md: {field} must be a list of strings")
     return [_text(item, f"{field}[{index}]") for index, item in enumerate(value)]
 
 
 def _number(value: Any, field: str, minimum: float, maximum: float) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise BrandError(f"brand.json: {field} must be a number")
+        raise BrandError(f"DESIGN.md: {field} must be a number")
     if not minimum <= float(value) <= maximum:
-        raise BrandError(f"brand.json: {field} must be between {minimum:g} and {maximum:g}")
+        raise BrandError(f"DESIGN.md: {field} must be between {minimum:g} and {maximum:g}")
     return float(value)
 
 
 def _integer(value: Any, field: str, minimum: int, maximum: int) -> int:
     if isinstance(value, bool) or not isinstance(value, int):
-        raise BrandError(f"brand.json: {field} must be an integer")
+        raise BrandError(f"DESIGN.md: {field} must be an integer")
     if not minimum <= value <= maximum:
-        raise BrandError(f"brand.json: {field} must be between {minimum} and {maximum}")
+        raise BrandError(f"DESIGN.md: {field} must be between {minimum} and {maximum}")
     return value
 
 
 def _hex(value: Any, field: str) -> str:
     if not isinstance(value, str) or not _HEX_RE.match(value):
         raise BrandError(
-            f"brand.json: {field} must be a 6-digit hex colour (#RRGGBB) "
+            f"DESIGN.md: {field} must be a 6-digit hex colour (#RRGGBB) "
             f"such as #A6402F (got {value!r})"
         )
     return value.upper()
@@ -498,7 +498,7 @@ def _slug(name: str) -> str:
 
 def _object(value: Any, field: str) -> dict[str, Any]:
     if not isinstance(value, dict):
-        raise BrandError(f"brand.json: {field} must be an object")
+        raise BrandError(f"DESIGN.md: {field} must be an object")
     return value
 
 
@@ -506,7 +506,7 @@ def _reject_unknown(block: dict[str, Any], field: str, allowed: Iterable[str]) -
     unknown = sorted(set(block) - set(allowed))
     if unknown:
         raise BrandError(
-            f"brand.json: {field} has unknown key(s) {', '.join(unknown)} "
+            f"DESIGN.md: {field} has unknown key(s) {', '.join(unknown)} "
             f"(allowed: {', '.join(allowed)})"
         )
 
@@ -515,7 +515,7 @@ def _choice(value: Any, field: str, options: Iterable[str]) -> str:
     options = tuple(options)
     if value not in options:
         raise BrandError(
-            f"brand.json: {field} must be one of {', '.join(options)} (got {value!r})"
+            f"DESIGN.md: {field} must be one of {', '.join(options)} (got {value!r})"
         )
     return value
 
@@ -533,7 +533,7 @@ def _parse_color_role(value: Any, field: str, role: str) -> _Color:
     if note is None:
         note = ""
     if not isinstance(note, str):
-        raise BrandError(f"brand.json: {field}.note must be a string when present")
+        raise BrandError(f"DESIGN.md: {field}.note must be a string when present")
     return _Color(
         name=name,
         hex=_hex(spec.get("hex"), f"{field}.hex"),
@@ -547,7 +547,7 @@ def _parse_colors(design: dict[str, Any]) -> tuple[_Color, ...]:
     block = design.get("colors")
     if not isinstance(block, dict):
         raise BrandError(
-            "brand.json: design.colors must be an object with canvas, surface, "
+            "DESIGN.md: design.colors must be an object with canvas, surface, "
             "ink and primary roles"
         )
     _reject_unknown(
@@ -560,7 +560,7 @@ def _parse_colors(design: dict[str, Any]) -> tuple[_Color, ...]:
     for role in REQUIRED_COLOR_ROLES:
         if role not in block:
             raise BrandError(
-                f"brand.json: design.colors.{role} is required "
+                f"DESIGN.md: design.colors.{role} is required "
                 f"(roles: {', '.join(REQUIRED_COLOR_ROLES + OPTIONAL_COLOR_ROLES)})"
             )
         colors.append(_parse_color_role(block[role], f"design.colors.{role}", role))
@@ -576,7 +576,7 @@ def _parse_colors(design: dict[str, Any]) -> tuple[_Color, ...]:
             support = [support]
         if not isinstance(support, list):
             raise BrandError(
-                "brand.json: design.colors.support must be a colour, a colour "
+                "DESIGN.md: design.colors.support must be a colour, a colour "
                 "object, or a list of colours"
             )
         for index, item in enumerate(support):
@@ -595,13 +595,13 @@ def _parse_colors(design: dict[str, Any]) -> tuple[_Color, ...]:
         name_key = color.name.casefold()
         if name_key in seen_names:
             raise BrandError(
-                f"brand.json: duplicate colour name {color.name!r} "
+                f"DESIGN.md: duplicate colour name {color.name!r} "
                 f"(already used by {seen_names[name_key]})"
             )
         if color.slug in seen_slugs:
             other = seen_slugs[color.slug]
             raise BrandError(
-                f"brand.json: colour names {other.name!r} and {color.name!r} "
+                f"DESIGN.md: colour names {other.name!r} and {color.name!r} "
                 f"produce the same CSS token {color.slug!r} (duplicate slug)"
             )
         seen_names[name_key] = color.role
@@ -624,7 +624,7 @@ def _lookup_color(index: dict[str, _Color], reference: Any, field: str) -> _Colo
     if color is None:
         known = ", ".join(sorted({item.name for item in index.values()}))
         raise BrandError(
-            f"brand.json: {field} references unknown colour {name!r} "
+            f"DESIGN.md: {field} references unknown colour {name!r} "
             f"(known colours: {known})"
         )
     return color
@@ -640,7 +640,7 @@ def _parse_feedback(value: Any) -> Any:
         return "auto"
     if not isinstance(value, dict):
         raise BrandError(
-            'brand.json: design.feedback must be "auto" or an object with '
+            'DESIGN.md: design.feedback must be "auto" or an object with '
             f"{', '.join(FEEDBACK_ROLES)} overrides"
         )
     _reject_unknown(value, "design.feedback", FEEDBACK_ROLES)
@@ -654,7 +654,7 @@ def _parse_feedback(value: Any) -> Any:
             overrides[role] = _parse_color_role(spec, field, role).hex
         else:
             raise BrandError(
-                f"brand.json: {field} must be a hex colour or an object with name and hex"
+                f"DESIGN.md: {field} must be a hex colour or an object with name and hex"
             )
     return overrides
 
@@ -664,7 +664,7 @@ def _parse_charts(value: Any) -> Any:
         return "auto"
     if not isinstance(value, list) or not value:
         raise BrandError(
-            'brand.json: design.charts must be "auto" or a non-empty list of colours'
+            'DESIGN.md: design.charts must be "auto" or a non-empty list of colours'
         )
 
     charts: list[str] = []
@@ -676,7 +676,7 @@ def _parse_charts(value: Any) -> Any:
             charts.append(_parse_color_role(item, field, "chart").hex)
         else:
             raise BrandError(
-                f"brand.json: {field} must be a hex colour or an object with name and hex"
+                f"DESIGN.md: {field} must be a hex colour or an object with name and hex"
             )
     return tuple(charts)
 
@@ -711,16 +711,16 @@ def _parse_type(
         family = _text(spec.get("family", DEFAULT_TYPE_FAMILY), f"{field}.family")
         family = family.strip('"').strip("'")
         if "," in family or '"' in family:
-            raise BrandError(f"brand.json: {field}.family must be a single font family name")
+            raise BrandError(f"DESIGN.md: {field}.family must be a single font family name")
 
         fallback = _text(spec.get("fallback", default_fallback), f"{field}.fallback")
         weight = _integer(spec.get("weight", default_weight), f"{field}.weight", 100, 900)
         if weight % 100:
-            raise BrandError(f"brand.json: {field}.weight must be a multiple of 100")
+            raise BrandError(f"DESIGN.md: {field}.weight must be a multiple of 100")
 
         tracking = spec.get("tracking", "normal")
         if not isinstance(tracking, str) or not tracking.strip():
-            raise BrandError(f"brand.json: {field}.tracking must be a non-empty string")
+            raise BrandError(f"DESIGN.md: {field}.tracking must be a non-empty string")
 
         case = _choice(spec.get("case", "none"), f"{field}.case", TEXT_CASES)
 
@@ -763,7 +763,7 @@ def _parse_radius(value: Any) -> dict[str, float]:
             )
         return radius
     raise BrandError(
-        "brand.json: design.shape.radius must be a profile "
+        "DESIGN.md: design.shape.radius must be a profile "
         f"({', '.join(RADIUS_PROFILES)}) or an object with "
         f"{', '.join(RADIUS_KEYS)}"
     )
@@ -779,7 +779,7 @@ def _parse_shape(design: dict[str, Any]) -> tuple[dict[str, float], int, str]:
     unit = block.get("unit", DEFAULT_UNIT)
     if isinstance(unit, bool) or unit not in (4, 8):
         raise BrandError(
-            f"brand.json: design.shape.unit must be 4 or 8 (got {unit!r})"
+            f"DESIGN.md: design.shape.unit must be 4 or 8 (got {unit!r})"
         )
 
     shadows = _choice(block.get("shadows", DEFAULT_SHADOWS), "design.shape.shadows", SHADOWS)
@@ -797,7 +797,7 @@ def _parse_gradient(value: Any, index: dict[str, _Color]) -> dict[str, Any] | No
         return None
     if not isinstance(value, dict):
         raise BrandError(
-            "brand.json: design.theme.gradient must be null or an object "
+            "DESIGN.md: design.theme.gradient must be null or an object "
             "with from, to and angle"
         )
     _reject_unknown(value, "design.theme.gradient", ("from", "to", "angle", "via"))
@@ -806,7 +806,7 @@ def _parse_gradient(value: Any, index: dict[str, _Color]) -> dict[str, Any] | No
     end = _gradient_reference(value.get("to"), "design.theme.gradient.to", index)
     if start == end:
         raise BrandError(
-            "brand.json: design.theme.gradient.from and .to must be different colours"
+            "DESIGN.md: design.theme.gradient.from and .to must be different colours"
         )
 
     angle = _number(value.get("angle", 45), "design.theme.gradient.angle", 0, 360)
@@ -829,7 +829,7 @@ def _parse_theme(
     modes_raw = block.get("modes", list(DEFAULT_MODES))
     if not isinstance(modes_raw, list) or not modes_raw:
         raise BrandError(
-            "brand.json: design.theme.modes must be a non-empty list containing "
+            "DESIGN.md: design.theme.modes must be a non-empty list containing "
             f"{' and/or '.join(THEME_MODES)}"
         )
 
@@ -837,13 +837,13 @@ def _parse_theme(
     for position, mode in enumerate(modes_raw):
         mode = _choice(mode, f"design.theme.modes[{position}]", THEME_MODES)
         if mode in modes:
-            raise BrandError(f"brand.json: design.theme.modes repeats {mode!r}")
+            raise BrandError(f"DESIGN.md: design.theme.modes repeats {mode!r}")
         modes.append(mode)
 
     default = block.get("default", "light" if "light" in modes else modes[0])
     if default not in modes:
         raise BrandError(
-            f"brand.json: design.theme.default must be one of the enabled modes "
+            f"DESIGN.md: design.theme.default must be one of the enabled modes "
             f"({', '.join(modes)}), got {default!r}"
         )
 
@@ -872,7 +872,7 @@ def _parse_imagery(design: dict[str, Any]) -> dict[str, Any]:
     if treatment is None:
         treatment = ""
     if not isinstance(treatment, str):
-        raise BrandError("brand.json: design.imagery.treatment must be a string")
+        raise BrandError("DESIGN.md: design.imagery.treatment must be a string")
 
     return {"mode": mode, "treatment": treatment.strip()}
 
@@ -898,7 +898,7 @@ def _parse_composition(design: dict[str, Any]) -> dict[str, Any]:
         grid = _text(grid_raw, "design.composition.grid")
     else:
         raise BrandError(
-            "brand.json: design.composition.grid must be a string such as \"12\""
+            "DESIGN.md: design.composition.grid must be a string such as \"12\""
         )
 
     composition: dict[str, Any] = {
@@ -920,7 +920,7 @@ def _parse_composition(design: dict[str, Any]) -> dict[str, Any]:
         recipes_raw = block.get("recipes")
         if not isinstance(recipes_raw, dict):
             raise BrandError(
-                "brand.json: design.composition.recipes must be an object "
+                "DESIGN.md: design.composition.recipes must be an object "
                 "mapping format to recipe"
             )
         composition["recipes"] = {
@@ -949,9 +949,9 @@ def _parse_logo(design: dict[str, Any]) -> dict[str, str]:
     if notes is None:
         notes = ""
     if not isinstance(name, str):
-        raise BrandError("brand.json: design.logo.name must be a string when present")
+        raise BrandError("DESIGN.md: design.logo.name must be a string when present")
     if not isinstance(notes, str):
-        raise BrandError("brand.json: design.logo.notes must be a string when present")
+        raise BrandError("DESIGN.md: design.logo.notes must be a string when present")
 
     return {"variant": variant, "name": name.strip(), "notes": notes.strip()}
 
@@ -962,7 +962,7 @@ def _parse_language(brand: dict[str, Any]) -> str:
         return DEFAULT_LANGUAGE
     if not isinstance(value, str) or not _LANGUAGE_RE.match(value.strip()):
         raise BrandError(
-            "brand.json: language must be a BCP-47 tag such as pt-BR or en "
+            "DESIGN.md: language must be a BCP-47 tag such as pt-BR or en "
             f"(got {value!r})"
         )
     return value.strip()
@@ -979,7 +979,7 @@ def _parse_voice(brand: dict[str, Any]) -> dict[str, Any]:
             "emoji": "none",
         }
     if not isinstance(value, dict):
-        raise BrandError("brand.json: voice must be an object when present")
+        raise BrandError("DESIGN.md: voice must be an object when present")
     _reject_unknown(value, "voice", ("summary", "principles", "avoid", "person", "emoji"))
 
     return {
@@ -998,19 +998,19 @@ def _parse_voice(brand: dict[str, Any]) -> dict[str, Any]:
 
 def _build_model(brand: Any) -> _Model:
     if not isinstance(brand, dict):
-        raise BrandError("brand.json: top level must be a JSON object")
+        raise BrandError("DESIGN.md: top level must be a mapping")
 
     version = brand.get("version")
     if isinstance(version, bool) or version != 2:
         raise BrandError(
-            "brand.json: version must be 2 (the v2 schema is the final contract; "
-            "v1 brand.json is not supported)"
+            "DESIGN.md: version must be 2 (the v2 schema is the final contract; "
+            "v1 front matter is not supported)"
         )
 
     v1_keys = [key for key in V1_TOP_LEVEL_KEYS if key in brand]
     if v1_keys:
         raise BrandError(
-            f"brand.json: {', '.join(v1_keys)} belong to schema v1 and are not "
+            f"DESIGN.md: {', '.join(v1_keys)} belong to schema v1 and are not "
             "accepted in v2 (colors/type/shape/theme live under design)"
         )
 
@@ -1027,7 +1027,7 @@ def _build_model(brand: Any) -> _Model:
 
     attributes = _string_list(brand.get("attributes"), "attributes")
     if not attributes:
-        raise BrandError("brand.json: attributes must be a non-empty list of strings")
+        raise BrandError("DESIGN.md: attributes must be a non-empty list of strings")
 
     voice = _parse_voice(brand)
 
@@ -1058,7 +1058,7 @@ def _build_model(brand: Any) -> _Model:
 
     aceite = brand.get("aceite")
     if not isinstance(aceite, bool):
-        raise BrandError("brand.json: aceite must be true or false (manual approval flag)")
+        raise BrandError("DESIGN.md: aceite must be true or false (manual approval flag)")
 
     return _Model(
         name=name,

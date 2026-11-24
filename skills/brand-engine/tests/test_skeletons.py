@@ -250,6 +250,19 @@ def test_base_table_caption_has_breathing_room() -> None:
     )
 
 
+def test_skeleton_copy_points_at_design_md_not_brand_json() -> None:
+    for name in ("manual.html", "brand-kit.html"):
+        page = read(name)
+        assert "brand.json" not in page, (
+            f"{name} must send the reader to DESIGN.md, not the retired brand.json"
+        )
+
+    manual = read("manual.html")
+    assert "Aceite" in manual and "DESIGN.md" in manual, (
+        "manual.html must record approval as | Aceite | true | in DESIGN.md"
+    )
+
+
 def test_every_skeleton_has_logo_breathing_comment() -> None:
     pages = sorted(SKELETONS.glob("*.html"))
     assert pages, "no skeletons found"

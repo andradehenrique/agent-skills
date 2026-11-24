@@ -194,7 +194,7 @@ def readme_row_matches_skill_outputs() -> str:
     skill = skill_text()
     lowered = row.lower()
 
-    # The row must mirror the shipped formats and the v2 integration story.
+    # The row must mirror the shipped formats and integrations in v0.3.
     for term in ("brand", "manual", "landing", "deck", "report", "social"):
         assert term in lowered, f"README row must mention {term}"
     for term in ("flexible", "tailwind", "iconify", "chart.js", "placehold", "app", "brand-kit"):

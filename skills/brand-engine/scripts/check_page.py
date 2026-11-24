@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static v2 brand checker for single-file HTML pages.
+"""Static DESIGN.md brand checker for single-file HTML pages.
 
 ``check_page(path) -> list[str]`` reads one HTML file and returns findings.
 Every finding is a string starting with ``ERROR`` or ``WARN``::
@@ -15,8 +15,8 @@ checker infers the brand rules from the page itself:
 - whether dark mode exists from a ``[data-theme="dark"]`` block;
 - whether a brand gradient exists from ``--b-gradient``.
 
-``--brand`` is optional and only adds strict validation of the brand file,
-including a ``<html lang>``/``brand.json`` ``language`` match.
+``--brand`` is optional and only adds strict validation of the DESIGN.md state,
+including a ``<html lang>``/``DESIGN.md`` ``language`` match.
 
 Rules cover the Task 3 HTML contract:
 
@@ -52,13 +52,13 @@ Rules cover the Task 3 HTML contract:
   (logo sprite, breathing area, theme toggle, skip link) are skipped; the
   structure, a11y, table and token rules still run.
 
-The checker is deliberately static: it does not need a browser, ``brand.json``
+The checker is deliberately static: it does not need a browser, ``DESIGN.md``
 or an internet connection. Contrast maths stays in ``build_theme.py``; a
 browser pass (axe) is the complementary check described by the skill.
 
 CLI::
 
-    python3 scripts/check_page.py page.html [more.html …] [--strict] [--brand brand.json]
+    python3 scripts/check_page.py page.html [more.html …] [--strict] [--brand DESIGN.md]
 
 Exit codes: ``0`` clean, ``1`` findings (WARN only counts with ``--strict``),
 ``2`` unreadable HTML file. The checker never raises a traceback for a bad path.
@@ -2016,8 +2016,8 @@ def check_page(
 ) -> list[str]:
     """Read ``html_path`` and return findings; raises ``OSError`` if unreadable.
 
-    ``brand_path`` is optional. When given, the brand file must exist and parse
-    as a v2 brand (via ``build_theme.load_brand``); failures become findings.
+    ``brand_path`` is optional. When given, the DESIGN.md file must exist and parse
+    via ``build_theme.load_brand``; failures become findings.
     """
 
     path = Path(html_path)
@@ -2041,8 +2041,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--brand",
         default=None,
-        metavar="brand.json",
-        help="also validate the v2 brand file (optional)",
+        metavar="DESIGN.md",
+        help="also validate the DESIGN.md state (optional)",
     )
     args = parser.parse_args(argv)
 

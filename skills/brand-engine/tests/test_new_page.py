@@ -268,6 +268,18 @@ def test_manual_wires_voice_and_logo_name() -> None:
     assert 'data-logo-name="Chama"' in html
 
 
+def test_generated_manual_and_kit_never_mention_brand_json() -> None:
+    for fmt in ("manual", "brand-kit"):
+        html = render(fmt)
+        assert "brand.json" not in html, (
+            f"generated {fmt} still sends the user to the retired brand.json"
+        )
+
+    manual = render("manual")
+    assert "Aceite" in manual, "the manual must document the Aceite metadata row"
+    assert "DESIGN.md" in manual, "the manual must record approval in DESIGN.md"
+
+
 def test_type_weight_tracking_and_case_reach_css() -> None:
     data = json.loads(json.dumps(brand("forno-e-brasa")))
     data["design"]["type"]["display"].update(
