@@ -74,11 +74,11 @@ follows ``design.theme.default``. Single-mode brands are locked and render no
 toggle.
 
 ``Conteúdo | demo`` (the default) fills every material from the ``## Demo``
-block: brand-specific slots are fictional and labeled by a visible
-"Demonstração · conteúdo fictício" note, and ``<body data-content="demo">``
-marks the page. Demo images are an inline SVG (brand colours) for
-``abstract``/``illustration`` and a themed ``placehold.co`` for ``photo``.
-``Conteúdo | real`` keeps the v0.3 contract: the same slots carry
+block: brand-specific slots are fictional and labeled by a visible, localized
+demo note (pt-BR, en, es from :func:`demo.demo_labels`) and
+``<body data-content="demo">`` marks the page. Demo images are an inline SVG
+(brand colours) for ``abstract``/``illustration`` and a themed ``placehold.co``
+for ``photo``. ``Conteúdo | real`` keeps the v0.3 contract: the same slots carry
 ``[placeholder — …]``, the demo note is absent and ``data-content="real"``.
 
 CLI::
@@ -222,7 +222,7 @@ CONTENT_COPY: dict[str, tuple[str, str]] = {
         "Deixe seu contato e receba a próxima etapa.",
         "[placeholder — próximo passo, com dono e prazo.]",
     ),
-    "DEMO_UTILITY_LINE": ("Demonstração · v1.0", "[placeholder — ambiente · versão]"),
+    "DEMO_UTILITY_LINE": ("v1.0", "[placeholder — ambiente · versão]"),
     "DEMO_ACTION": ("Fale hoje", "[placeholder — ação]"),
     "DEMO_FIELD_LABEL": ("Cliente ou código", "[placeholder — rótulo do campo]"),
     "DEMO_FIELD_HELP": (
@@ -351,6 +351,7 @@ CONTENT_COPY: dict[str, tuple[str, str]] = {
     "DEMO_REPORT_TREND_1": ("+18%", "[+00%]"),
     "DEMO_REPORT_TREND_2": ("−12%", "[-00%]"),
     "DEMO_REPORT_TREND_3": ("estável", "[00%]"),
+    "DEMO_REPORT_TREND_4": ("estável", "[00%]"),
     "DEMO_REPORT_CHART_INTRO": (
         "Registros por semana no caso fictício; a série destaca o período de pico.",
         "[placeholder — o que a série mostra, unidade e recorte.]",
@@ -1033,24 +1034,32 @@ def _handle(company: str) -> str:
 
 
 def _demo_note(brand: dict) -> str:
-    """The visible demo label element, or ``""`` in real mode."""
+    """The visible demo label element, or ``""`` in real mode.
+
+    ``data-demo-label="demo"`` is the stable marker the checker requires;
+    ``data-demo-note`` stays for the older hook. The text is the localized
+    label for the brand language, not a fixed Portuguese string.
+    """
 
     if not _is_demo(brand):
         return ""
+    labels = demo_content.demo_labels(brand)
     return (
-        '<p data-demo-note class="text-xs text-fg-subtle">'
-        f"{_esc(demo_content.DEMO_NOTE)}</p>"
+        '<p data-demo-label="demo" data-demo-note class="text-xs text-fg-subtle">'
+        f"{_esc(labels['note'])}</p>"
     )
 
 
 def _content_mapping(brand: dict) -> dict[str, str]:
     """Every ``DEMO_*`` token: the demo block and the generic copy slots.
 
-    In demo mode the values are fictional and labeled by ``DEMO_NOTE``; in real
-    mode the same slots carry the v0.3 placeholders (or nothing, for the label).
+    In demo mode the values are fictional and labeled by the localized demo
+    label; in real mode the same slots carry the v0.3 placeholders (or nothing,
+    for the label).
     """
 
     mode = _content_mode(brand)
+    labels = demo_content.demo_labels(brand)
     demo = _demo_data(brand)
     mapping: dict[str, str] = {"CONTENT": mode, "DEMO_NOTE": _demo_note(brand)}
 
@@ -1062,6 +1071,9 @@ def _content_mapping(brand: dict) -> dict[str, str]:
         demo_value, real_value = CONTENT_COPY[key]
         mapping[key] = demo_value if mode == "demo" else real_value
 
+    if mode == "demo":
+        mapping["DEMO_SOCIAL_IMAGE_CAPTION"] = _esc(labels["social_image_caption"])
+
     for field, slug in _DEMO_TOKEN_SLUGS.items():
         value = demo.get(field, "") if mode == "demo" else _REAL_DEMO_FIELDS[field]
         mapping["DEMO_" + slug] = _esc(value)
@@ -1070,18 +1082,23 @@ def _content_mapping(brand: dict) -> dict[str, str]:
         if mode == "demo":
             full = demo.get(field, "")
             value, base, period = _metric_parts(full)
+            # A refined single-cell metric has no base/period: use a neutral
+            # localized fallback so no KPI renders an empty <dt>, <p> or <td>.
+            base = base or labels["metric_base"]
+            period = period or labels["metric_period"]
+            label = base
         else:
             full = "[placeholder — indicador · valor · base e período]"
-            value, base, period = (
-                "[00]",
-                "[placeholder — indicador]",
-                "[placeholder — base e período]",
-            )
+            value = "[00%]" if index == 2 else "[00]"
+            base = "[placeholder — indicador]"
+            period = "[placeholder — base e período]"
+            label = "[placeholder — rótulo]"
         prefix = f"DEMO_METRICA_{index}"
         mapping[prefix] = _esc(full)
         mapping[prefix + "_VALOR"] = _esc(value)
         mapping[prefix + "_BASE"] = _esc(base)
         mapping[prefix + "_PERIODO"] = _esc(period)
+        mapping[prefix + "_LABEL"] = _esc(label)
 
     # Derived copy that stitches the demo block into a format.
     territory = _clean_demo_text(
@@ -1110,7 +1127,7 @@ def _content_mapping(brand: dict) -> dict[str, str]:
             "[placeholder — uma linha sobre a marca.]",
         ),
         "DEMO_FOOTER_LINE": (
-            " · ".join(part for part in (contact, "São Paulo", legal) if part),
+            " · ".join(part for part in (contact, labels["city"], legal) if part),
             "[placeholder — contato · cidade · dados legais]",
         ),
         "DEMO_REPORT_META": (
@@ -1194,9 +1211,9 @@ def _content_mapping(brand: dict) -> dict[str, str]:
             "[placeholder — uma frase que interrompe o feed.]",
         ),
         "DEMO_SOCIAL_IMAGE_OBJECTIVE": (
-            f"Imagem de demonstração: {image2}."
+            f"{labels['social_image']}: {image2}."
             if image2
-            else "Imagem de demonstração do caso fictício.",
+            else labels["social_image_fallback"],
             "[placeholder — o que a imagem precisa mostrar e onde entra o recorte.]",
         ),
         "DEMO_KIT_PROMISE": (
@@ -2224,6 +2241,7 @@ def demo_image(
     demo = demo if isinstance(demo, dict) else {}
     if not demo:
         demo = _demo_data(brand)
+    labels = demo_content.demo_labels(brand)
     subject = _demo_subject(demo, subject_index)
 
     if mode == "none":
@@ -2255,17 +2273,17 @@ def demo_image(
             (
                 '<figure class="rounded-lg border border-line bg-surface p-3">',
                 f'  <img src="{_esc(src)}"{attrs} '
-                f'alt="{_esc(subject)} — imagem de demonstração" '
+                f'alt="{_esc(subject)} — {_esc(labels["photo_alt_suffix"])}" '
                 f'class="block h-auto w-full rounded-md" width="{width}" height="{height}" loading="lazy">',
                 '  <figcaption class="mt-2 text-xs text-fg-subtle">'
-                "Imagem de demonstração</figcaption>",
+                f"{_esc(labels['photo_caption'])}</figcaption>",
                 "</figure>",
             )
         )
 
     # abstract / illustration: small inline SVG, brand colours only.
     w, h = float(width), float(height)
-    label = f"{subject} — ilustração de demonstração"
+    label = f"{subject} — {labels['illustration_alt_suffix']}"
     svg = "\n".join(
         (
             f'<svg role="img" aria-label="{_esc(label)}" viewBox="0 0 {width} {height}" '
@@ -2288,7 +2306,7 @@ def demo_image(
             '<figure class="rounded-lg border border-line bg-surface p-3">',
             svg,
             '  <figcaption class="mt-2 text-xs text-fg-subtle">'
-            "Ilustração de demonstração</figcaption>",
+            f"{_esc(labels['illustration_caption'])}</figcaption>",
             "</figure>",
         )
     )
@@ -2621,10 +2639,12 @@ def render_page(
     # Every demo material carries the visible label. Footers render it for the
     # formats that have one; a recipe without a footer still gets the line.
     if _is_demo(brand) and "data-demo-note" not in body and "</main>" in body:
+        labels = demo_content.demo_labels(brand)
         body = body.replace(
             "</main>",
-            '  <p data-demo-note class="be-container py-4 text-xs text-fg-subtle">'
-            f"{_esc(demo_content.DEMO_NOTE)}</p>\n  </main>",
+            '  <p data-demo-label="demo" data-demo-note '
+            'class="be-container py-4 text-xs text-fg-subtle">'
+            f"{_esc(labels['note'])}</p>\n  </main>",
             1,
         )
 
@@ -2860,6 +2880,15 @@ def main(argv: list[str] | None = None) -> int:
             theme=args.theme,
             force=args.force,
         )
+        try:
+            doc = design_md.load_design(brand_path)
+        except design_md.DesignError:
+            doc = None
+        if doc is not None and design_md.content_row_missing(doc):
+            print(
+                f"new_page: {design_md.MISSING_CONTENT_WARNING}",
+                file=sys.stderr,
+            )
     except (BrandError, FileExistsError, OSError, ValueError) as exc:
         print(f"new_page: {exc}", file=sys.stderr)
         return 2

@@ -45,8 +45,59 @@ DEMO_FIELDS: tuple[str, ...] = (
     "Case",
 )
 
-#: Visible label every demo artifact carries next to the content.
-DEMO_NOTE = "Demonstração · conteúdo fictício"
+#: Visible labels every demo artifact carries, keyed by brand language.
+#:
+#: The label follows the brand's ``language`` (BCP-47): pt-BR is the default,
+#: en and es are supported. ``DEMO_NOTE`` keeps the pt-BR note for callers that
+#: imported it before localization existed.
+DEMO_LABELS: dict[str, dict[str, str]] = {
+    "pt-BR": {
+        "note": "Demonstração · conteúdo fictício",
+        "photo_caption": "Imagem de demonstração",
+        "photo_alt_suffix": "imagem de demonstração",
+        "illustration_caption": "Ilustração de demonstração",
+        "illustration_alt_suffix": "ilustração de demonstração",
+        "social_image": "Imagem de demonstração",
+        "social_image_fallback": "Imagem de demonstração do caso fictício.",
+        "social_image_caption": (
+            "Imagem de demonstração; troque por foto com direito de uso."
+        ),
+        "metric_base": "Resultado do período",
+        "metric_period": "período de demonstração",
+        "city": "Cidade de demonstração",
+    },
+    "en": {
+        "note": "Demo · fictional content",
+        "photo_caption": "Demo image",
+        "photo_alt_suffix": "demo image",
+        "illustration_caption": "Demo illustration",
+        "illustration_alt_suffix": "demo illustration",
+        "social_image": "Demo image",
+        "social_image_fallback": "Demo image from the fictional case.",
+        "social_image_caption": "Demo image; replace it with a licensed photo.",
+        "metric_base": "Result for the period",
+        "metric_period": "demo period",
+        "city": "Demo City",
+    },
+    "es": {
+        "note": "Demostración · contenido ficticio",
+        "photo_caption": "Imagen de demostración",
+        "photo_alt_suffix": "imagen de demostración",
+        "illustration_caption": "Ilustración de demostración",
+        "illustration_alt_suffix": "ilustración de demostración",
+        "social_image": "Imagen de demostración",
+        "social_image_fallback": "Imagen de demostración del caso ficticio.",
+        "social_image_caption": (
+            "Imagen de demostración; sustitúyala por una foto con licencia."
+        ),
+        "metric_base": "Resultado del período",
+        "metric_period": "período de demostración",
+        "city": "Ciudad de demostración",
+    },
+}
+
+#: Visible pt-BR label, kept for backwards compatibility.
+DEMO_NOTE = DEMO_LABELS["pt-BR"]["note"]
 
 #: Fictional contact domain and the reserved CNPJ for demo legal data.
 CONTACT_DOMAIN = "example.com"
@@ -150,8 +201,8 @@ _NICHES: tuple[_Niche, ...] = (
         ),
         quote="Prefiro um cheiro que volta depois do dia a um que grita na hora.",
         images=(
-            "Frasco de vidro sobre pedra clara, sombra longa",
-            "Bancada de ateliê com frascos e anotações",
+            "Tecido e vidro sobre pedra clara, sombra longa",
+            "Bancada de ateliê com amostras e anotações",
         ),
         case="{company} lançou a primeira coleção em lotes pequenos e esgotou em duas semanas.",
     ),
@@ -672,6 +723,31 @@ def demo_legal(company: str) -> str:
     """Fictional legal line for ``company`` with the reserved demo CNPJ."""
 
     return f"{company} Ltda · CNPJ {DEMO_CNPJ}"
+
+
+def demo_language(brand: dict[str, Any] | None) -> str:
+    """Return the supported demo-language key for ``brand``.
+
+    The brand language is BCP-47 (``en``, ``en-US``, ``es-MX``...); the demo
+    labels ship in pt-BR (default), en and es. Anything else falls back to
+    pt-BR, the generator's starter language.
+    """
+
+    raw = str((brand or {}).get("language") or "").strip().lower()
+    base = raw.split("-", 1)[0]
+    return {"pt": "pt-BR", "en": "en", "es": "es"}.get(base, "pt-BR")
+
+
+def demo_labels(brand: dict[str, Any] | None) -> dict[str, str]:
+    """Localized demo note and image captions for ``brand``.
+
+    Every value is a short label used next to the fictional content; the note
+    is the visible demo marker text, the others caption the demo image/alt and
+    the neutral metric and location fallbacks. The result is a fresh dict, so
+    callers may adjust it without mutating the shared table.
+    """
+
+    return dict(DEMO_LABELS[demo_language(brand)])
 
 
 def merge_demo(

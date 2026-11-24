@@ -75,8 +75,8 @@ Caso fictício de demonstração: empresa, pessoas, números, contato e dados le
 | Autor | Lia Prado · consultora de coleção · Atelier Vértice |
 | Contato | contato@ateliervertice.example.com |
 | Legal | Atelier Vértice Ltda · CNPJ 00.000.000/0001-00 |
-| Imagem 1 | Frasco de vidro sobre pedra clara, sombra longa |
-| Imagem 2 | Bancada de ateliê com frascos e anotações |
+| Imagem 1 | Tecido e vidro sobre pedra clara, sombra longa |
+| Imagem 2 | Bancada de ateliê com amostras e anotações |
 | Case | Atelier Vértice vendeu a primeira série de alfaiataria sem estoque parado. |
 
 ## Colors

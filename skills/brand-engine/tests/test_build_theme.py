@@ -7,8 +7,10 @@ Run directly with Python (pytest is unavailable):
 
 from __future__ import annotations
 
+import contextlib
 import copy
 import inspect
+import io
 import re
 import sys
 import tempfile
@@ -730,6 +732,46 @@ def test_build_theme_defaults_out_to_design_parent() -> None:
         assert (design.parent / "theme.css").is_file()
         assert (design.parent / "tailwind-theme.css").is_file()
         assert not (Path(tmp) / "theme.css").exists()
+
+
+def test_build_theme_cli_warns_about_a_missing_content_row() -> None:
+    """A v0.3 DESIGN.md still defaults to demo, but the CLI says so."""
+
+    mod = builder()
+    with tempfile.TemporaryDirectory() as tmp:
+        design = Path(tmp) / "DESIGN.md"
+        design.write_text(
+            SAMPLE_DESIGN.read_text(encoding="utf-8"), encoding="utf-8"
+        )
+        assert dm.content_row_missing(dm.load_design(design))
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            code = mod.main(
+                ["--brand", str(design), "--out", str(Path(tmp) / "out")]
+            )
+        message = stderr.getvalue()
+        assert code == 0, message
+        assert "no `Conteúdo` row; assuming demo" in message
+        assert "| Conteúdo | real |" in message
+        assert "to keep placeholders" in message
+
+        declared = design.read_text(encoding="utf-8").replace(
+            "| Idioma | `pt-BR` |",
+            "| Idioma | `pt-BR` |\n| Conteúdo | demo |",
+        )
+        design.write_text(declared, encoding="utf-8")
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            code = mod.main(
+                [
+                    "--brand",
+                    str(design),
+                    "--out",
+                    str(Path(tmp) / "out2"),
+                ]
+            )
+        assert code == 0, stderr.getvalue()
+        assert "no `Conteúdo` row" not in stderr.getvalue()
 
 
 # ---------------------------------------------------------------------------

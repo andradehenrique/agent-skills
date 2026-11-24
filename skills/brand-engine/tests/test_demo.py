@@ -144,6 +144,37 @@ def test_demo_note_labels_the_content():
     assert demo.DEMO_NOTE == "Demonstração · conteúdo fictício"
 
 
+def test_demo_labels_follow_the_brand_language():
+    assert demo.demo_labels({})["note"] == demo.DEMO_NOTE
+    assert demo.demo_labels({"language": "pt-PT"})["note"] == demo.DEMO_NOTE
+    assert demo.demo_labels({"language": "en"})["note"] == "Demo · fictional content"
+    assert demo.demo_labels({"language": "en-US"})["note"] == "Demo · fictional content"
+    assert demo.demo_labels({"language": "es-MX"})["note"] == (
+        "Demostración · contenido ficticio"
+    )
+    assert demo.demo_labels({"language": "fr"})["note"] == demo.DEMO_NOTE
+
+    english = demo.demo_labels({"language": "en"})
+    for key in (
+        "note",
+        "photo_caption",
+        "photo_alt_suffix",
+        "illustration_caption",
+        "illustration_alt_suffix",
+        "social_image",
+        "social_image_fallback",
+        "social_image_caption",
+        "metric_base",
+        "metric_period",
+        "city",
+    ):
+        assert english[key].strip(), key
+    # The result is a copy: callers cannot mutate the shared table.
+    english["note"] = "changed"
+    assert demo.demo_labels({"language": "en"})["note"] == "Demo · fictional content"
+
+
+
 def test_merge_demo_rederives_contact_and_legal_for_an_overridden_company():
     brand = _brand("forno-e-brasa")
     defaults = demo.default_demo(brand)

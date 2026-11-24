@@ -26,10 +26,13 @@ Rules cover the Task 3 HTML contract:
 - static a11y: accessible names, table ``caption``/``th``/``scope``, duplicate
   ids, dangling ARIA/fragment references, no inline handlers on ``div``;
 - content mode: a page declaring ``<body data-content="demo">`` must carry the
-  visible ``[data-demo-note]`` label, whose text says "Demonstração" or
-  "conteúdo fictício", and must not contain a ``[placeholder``;
-  ``data-content="real"`` must not carry the demo label and may keep
-  placeholders (WARN otherwise); a page without the attribute is not checked;
+  stable ``[data-demo-label="demo"]`` marker (plus ``[data-demo-note]``) with
+  non-empty text, or one of the localized demo notes ("Demonstração",
+  "Demo · fictional content", "Demostración"...), and must not contain a
+  ``[placeholder``; ``data-content="real"`` must not carry the demo label and
+  may keep placeholders (WARN otherwise); a page without the attribute gets a
+  WARN (ERROR under ``--strict``), and ``--brand`` requires the declared mode
+  to agree with the brand ``Conteúdo``;
 - tokens only: no bare hex, palette utilities, raw colours or arbitrary colours
   in content classes/styles, inline styles or non-generated ``<style>`` blocks;
   feedback (``success``/``warning``/``danger``/``info`` with soft/solid/on
@@ -74,11 +77,13 @@ from __future__ import annotations
 import argparse
 import re
 import sys
+import unicodedata
 from dataclasses import dataclass, field
 from html.parser import HTMLParser
 from pathlib import Path
 
 import build_theme
+import demo
 
 # ---------------------------------------------------------------------------
 # Contract constants (kept in sync with build_theme.py)
@@ -1974,7 +1979,7 @@ def _finalize(findings: list[str]) -> list[str]:
 
 
 def _check_brand(brand_path: str | Path, html: str) -> list[str]:
-    """Optional strict validation: parse the brand and match ``<html lang>``."""
+    """Optional strict validation: parse the brand, match lang and content mode."""
 
     try:
         data = build_theme.load_brand(brand_path)
@@ -1983,7 +1988,8 @@ def _check_brand(brand_path: str | Path, html: str) -> list[str]:
 
     findings: list[str] = []
     expected = str(data.get("language") or build_theme.DEFAULT_LANGUAGE)
-    for element in _parse(html).by_tag("html"):
+    doc = _parse(html)
+    for element in doc.by_tag("html"):
         actual = element.get("lang").strip()
         if actual and actual.casefold() != expected.casefold():
             findings.append(
@@ -1994,30 +2000,89 @@ def _check_brand(brand_path: str | Path, html: str) -> list[str]:
                     element.line,
                 )
             )
+
+    body = doc.body
+    page_mode = body.get("data-content").strip().lower() if body is not None else ""
+    expected_mode = str(data.get("content") or "demo").strip().lower()
+    if page_mode in ("demo", "real") and page_mode != expected_mode:
+        findings.append(
+            _finding(
+                "ERROR",
+                "content",
+                f'data-content="{page_mode}" disagrees with brand Conteúdo '
+                f'"{expected_mode}"',
+                body.line if body is not None else None,
+            )
+        )
     return findings
 
 
-def _check_content(doc: _Document, html: str) -> list[str]:
+def _fold_note(value: str) -> str:
+    """Fold accents/case for label matching (``Demonstração`` == ``demonstracao``)."""
+
+    text = unicodedata.normalize("NFKD", value)
+    text = "".join(ch for ch in text if not unicodedata.combining(ch))
+    return " ".join(text.casefold().split())
+
+
+def _demo_label_texts() -> tuple[str, ...]:
+    """Every localized demo note shipped by ``scripts/demo.py``.
+
+    The whole note and its ``·``-separated phrases both count, so the older
+    "conteúdo fictício" fragment stays valid next to the full English/Spanish
+    labels.
+    """
+
+    texts: list[str] = []
+    for labels in demo.DEMO_LABELS.values():
+        note = labels["note"]
+        texts.append(note)
+        # Short fragments such as "Demo" alone are too weak to prove a label.
+        texts.extend(part for part in note.split("·") if len(part.strip()) >= 8)
+    return tuple(_fold_note(text) for text in texts)
+
+
+def _check_content(doc: _Document, html: str, strict: bool = False) -> list[str]:
     """Enforce the content-mode contract marked on ``<body data-content>``.
 
-    Demo is the default of the generator, but the checker only enforces the
-    contract when the page declares it: a demo page must carry the visible
-    ``[data-demo-note]`` label, whose text must say "Demonstração" or
-    "conteúdo fictício", and must not contain a ``[placeholder``; a real page
-    must not carry the demo label and may keep placeholders.
+    Demo is the default of the generator, so a page that declares neither mode
+    cannot be fully checked: it gets a WARN (ERROR under ``--strict``). A demo
+    page must carry the stable ``[data-demo-label="demo"]`` marker (the older
+    ``[data-demo-note]`` hook still counts) with non-empty text, or carry one
+    of the localized demo notes, and must not contain a ``[placeholder``; the
+    label text follows the brand language, so Portuguese is not the only valid
+    copy. A real page must not carry the demo label and may keep placeholders.
     """
 
     body = doc.body
     mode = body.get("data-content").strip().lower() if body is not None else ""
     if mode not in ("demo", "real"):
-        return []
+        if body is None:
+            return []
+        severity = "ERROR" if strict else "WARN"
+        return [
+            _finding(
+                severity,
+                "content",
+                "no data-content; content rules not enforced; add demo|real",
+            )
+        ]
 
     note_elements = [
         element for element in doc.elements if "data-demo-note" in element.attrs
     ]
-    note_text = " ".join(element.text() for element in note_elements).lower()
-    has_note_text = "demonstração" in note_text or "conteúdo fictício" in note_text
+    note_text = _fold_note(
+        " ".join(element.text() for element in note_elements)
+    )
+    stable_markers = [
+        element
+        for element in note_elements
+        if element.get("data-demo-label").strip().lower() == "demo"
+        and element.text().strip()
+    ]
+    localized = any(label in note_text for label in _demo_label_texts())
     has_note = bool(note_elements)
+    has_note_text = bool(stable_markers) or localized
     has_placeholder = "[placeholder" in html.lower()
 
     if mode == "demo":
@@ -2028,7 +2093,7 @@ def _check_content(doc: _Document, html: str) -> list[str]:
                     "ERROR",
                     "content",
                     'demo page needs the visible label '
-                    '([data-demo-note] "Demonstração · conteúdo fictício")',
+                    '([data-demo-label="demo"] [data-demo-note] in the brand language)',
                 )
             )
         elif not has_note_text:
@@ -2036,8 +2101,8 @@ def _check_content(doc: _Document, html: str) -> list[str]:
                 _finding(
                     "ERROR",
                     "content",
-                    'the demo label must read "Demonstração" or "conteúdo '
-                    'fictício", not just carry [data-demo-note]',
+                    "the demo label needs non-empty, localized text "
+                    '([data-demo-label="demo"]), not just the [data-demo-note] hook',
                 )
             )
         if has_placeholder:
@@ -2062,14 +2127,18 @@ def _check_content(doc: _Document, html: str) -> list[str]:
     return []
 
 
-def check_html(html: str) -> list[str]:
-    """Check an HTML string and return the findings (strings, ERROR/WARN)."""
+def check_html(html: str, strict: bool = False) -> list[str]:
+    """Check an HTML string and return the findings (strings, ERROR/WARN).
+
+    ``strict=True`` upgrades the absent ``data-content`` warning to an error,
+    matching the CLI ``--strict`` contract.
+    """
 
     doc = _parse(html)
     artifact = _is_artifact(doc)
     findings: list[str] = []
     findings.extend(_check_document(doc, html))
-    findings.extend(_check_content(doc, html))
+    findings.extend(_check_content(doc, html, strict))
     if not artifact:
         findings.extend(_check_theme(doc, html))
     findings.extend(_check_structure(doc))
@@ -2093,17 +2162,21 @@ def check_html(html: str) -> list[str]:
 
 
 def check_page(
-    html_path: str | Path, brand_path: str | Path | None = None
+    html_path: str | Path,
+    brand_path: str | Path | None = None,
+    strict: bool = False,
 ) -> list[str]:
     """Read ``html_path`` and return findings; raises ``OSError`` if unreadable.
 
     ``brand_path`` is optional. When given, the DESIGN.md file must exist and parse
-    via ``build_theme.load_brand``; failures become findings.
+    via ``build_theme.load_brand``; failures become findings, and a declared
+    ``data-content`` must agree with the brand ``Conteúdo``. ``strict`` upgrades
+    the absent ``data-content`` warning to an error.
     """
 
     path = Path(html_path)
     html = path.read_text(encoding="utf-8")
-    findings = check_html(html)
+    findings = check_html(html, strict)
     if brand_path is not None:
         findings = _finalize(_check_brand(brand_path, html) + findings)
     return findings
@@ -2132,7 +2205,7 @@ def main(argv: list[str] | None = None) -> int:
     failed = False
     for name in args.files:
         try:
-            findings = check_page(name, args.brand)
+            findings = check_page(name, args.brand, strict=args.strict)
         except (OSError, UnicodeError) as exc:
             print(f"check_page: {name}: {exc}", file=sys.stderr)
             return 2

@@ -111,10 +111,16 @@ def build(
     head_extra: str = "",
     sprite: bool = True,
     breathing: bool = True,
-    mode: str = "",
+    mode: str = "real",
     demo_note: bool = False,
+    lang: str = "pt-BR",
 ) -> str:
-    """Build a clean v2 page around ``content`` inside <main>."""
+    """Build a clean v2 page around ``content`` inside <main>.
+
+    ``mode`` defaults to ``real`` so the fixture declares its content contract
+    (an absent ``data-content`` is now a warning). Pass ``mode=""`` to test the
+    absent-attribute path.
+    """
 
     assert theme in {"light", "dark", "both"}
     html_attrs = ' data-theme="dark"' if theme == "dark" else ""
@@ -123,7 +129,7 @@ def build(
     body_attrs = f' data-content="{mode}"' if mode else ""
     parts = [
         "<!doctype html>",
-        f'<html lang="pt-BR"{html_attrs}>',
+        f'<html lang="{lang}"{html_attrs}>',
         "<head>",
         '<meta charset="utf-8">',
         '<meta name="viewport" content="width=device-width, initial-scale=1">',
@@ -149,7 +155,7 @@ def build(
         parts.append(BREATHING)
     if demo_note:
         parts.append(
-            '<p data-demo-note class="text-xs text-fg-subtle">'
+            '<p data-demo-label="demo" data-demo-note class="text-xs text-fg-subtle">'
             "Demonstração · conteúdo fictício</p>"
         )
     parts.extend(
@@ -691,13 +697,45 @@ def test_demo_note_must_carry_visible_marker_text() -> None:
         mode="demo",
     )
     finding = assert_rule(unlabelled, "content")
-    assert "conteúdo fictício" in finding or "Demonstração" in finding, finding
+    assert "data-demo-label" in finding or "localized" in finding, finding
 
     labelled = build(
         '<p data-demo-note class="text-xs text-fg-subtle">conteúdo fictício</p>',
         mode="demo",
     )
     assert not has(labelled, "content"), findings(labelled)
+
+    marked = build(
+        '<p data-demo-label="demo" data-demo-note class="text-xs text-fg-subtle">'
+        "Rótulo</p>",
+        mode="demo",
+    )
+    assert not has(marked, "content"), findings(marked)
+
+    english = build(
+        '<p data-demo-label="demo" data-demo-note class="text-xs text-fg-subtle">'
+        "Demo · fictional content</p>",
+        mode="demo",
+    )
+    assert not has(english, "content"), findings(english)
+
+    accented = build(
+        '<p data-demo-label="demo" data-demo-note class="text-xs text-fg-subtle">'
+        "Demostracion · contenido ficticio</p>",
+        mode="demo",
+    )
+    assert not has(accented, "content"), findings(accented)
+
+
+def test_demo_page_accepts_a_localized_note_without_portuguese() -> None:
+    html = build(
+        '<p data-demo-label="demo" data-demo-note class="text-xs text-fg-subtle">'
+        "Demo · fictional content</p>"
+        '<p class="mt-2 text-sm text-fg-muted">A fictional case.</p>',
+        mode="demo",
+        lang="en",
+    )
+    assert findings(html) == [], findings(html)
 
 
 def test_demo_page_bans_placeholders() -> None:
@@ -727,9 +765,65 @@ def test_real_page_allows_placeholders_and_bans_the_note() -> None:
     assert_rule(labelled, "content", severity="WARN")
 
 
-def test_page_without_content_mode_is_not_checked() -> None:
-    html = build('<p class="mt-2 text-sm text-fg-muted">[placeholder — dado]</p>')
-    assert not has(html, "content"), findings(html)
+def test_page_without_content_mode_warns_and_strict_errors() -> None:
+    html = build(
+        '<p class="mt-2 text-sm text-fg-muted">[placeholder — dado]</p>',
+        mode="",
+    )
+    warning = assert_rule(html, "content", severity="WARN")
+    assert "data-content" in warning
+
+    strict = checker().check_html(html, strict=True)
+    errors = [item for item in strict if item.startswith("ERROR") and "[content]" in item]
+    assert errors, strict
+
+
+def test_brand_content_mode_must_match_the_page() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        page = write(
+            tmp,
+            "page.html",
+            build(
+                '<p class="mt-2 text-sm text-fg-muted">[placeholder — dado]</p>',
+                mode="real",
+            ),
+        )
+        matches = [
+            item
+            for item in checker().check_page(page, BRAND)
+            if "[content]" in item and item.startswith("ERROR")
+        ]
+        assert matches, "a real page under a demo brand must be flagged"
+        assert "Conteúdo" in matches[0], matches
+
+        matching = write(tmp, "matching.html", build(mode="demo", demo_note=True))
+        assert not [
+            item
+            for item in checker().check_page(matching, BRAND)
+            if "[content]" in item
+        ]
+
+
+def test_english_brand_and_note_pass_with_brand_flag() -> None:
+    brand_text = BRAND.read_text(encoding="utf-8").replace(
+        "| Idioma |  |", "| Idioma | en |"
+    )
+    with tempfile.TemporaryDirectory() as tmp:
+        english_brand = Path(tmp) / "DESIGN.md"
+        english_brand.write_text(brand_text, encoding="utf-8")
+        page = write(
+            tmp,
+            "english.html",
+            build(
+                '<p data-demo-label="demo" data-demo-note '
+                'class="text-xs text-fg-subtle">Demo · fictional content</p>'
+                '<p class="mt-2 text-sm text-fg-muted">A fictional case.</p>',
+                mode="demo",
+                lang="en",
+            ),
+        )
+        errors = [item for item in checker().check_page(page, english_brand) if item.startswith("ERROR")]
+        assert not errors, errors
 
 
 # ---------------------------------------------------------------------------
@@ -781,10 +875,18 @@ def test_checker_cli_reports_and_exits() -> None:
         assert strict.returncode == 1
         assert "WARN [table]" in strict.stdout
 
+        undeclared = write(tmp, "undeclared.html", build(mode=""))
+        relaxed = run_cli(undeclared)
+        assert relaxed.returncode == 0, relaxed.stdout + relaxed.stderr
+        assert "WARN [content]" in relaxed.stdout
+        strict_content = run_cli(undeclared, "--strict")
+        assert strict_content.returncode == 1
+        assert "ERROR [content]" in strict_content.stdout
+
 
 def test_cli_brand_flag_is_optional_and_validates() -> None:
     with tempfile.TemporaryDirectory() as tmp:
-        clean = write(tmp, "clean.html", build())
+        clean = write(tmp, "clean.html", build(mode="demo", demo_note=True))
 
         valid = run_cli(clean, "--brand", str(BRAND))
         assert valid.returncode == 0, valid.stdout + valid.stderr
@@ -800,12 +902,12 @@ def test_cli_brand_flag_is_optional_and_validates() -> None:
 
 def test_brand_language_must_match_html_lang() -> None:
     with tempfile.TemporaryDirectory() as tmp:
-        mismatched = build().replace('lang="pt-BR"', 'lang="en"')
+        mismatched = build(mode="demo", demo_note=True).replace('lang="pt-BR"', 'lang="en"')
         page = write(tmp, "lang.html", mismatched)
         matches = [item for item in checker().check_page(page, BRAND) if "[language]" in item]
         assert matches, "html lang disagreeing with brand language must be flagged"
 
-        same = write(tmp, "same.html", build())
+        same = write(tmp, "same.html", build(mode="demo", demo_note=True))
         assert checker().check_page(same, BRAND) == []
 
 

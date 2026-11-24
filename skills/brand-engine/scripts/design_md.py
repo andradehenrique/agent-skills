@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Canonical ``DESIGN.md`` state parser for brand-engine v0.3.
+"""Canonical ``DESIGN.md`` state parser for brand-engine v0.4.
 
 ``DESIGN.md`` replaces ``brand.json`` as the single source of truth. It has two
 layers, mirroring the Google ``@google/design.md`` format:
@@ -290,8 +290,8 @@ def parse_metadata(markdown: str) -> dict[str, str]:
             if result:  # the table ended
                 break
             continue
-        # Skip the ``| --- | --- |`` alignment row.
-        if cells and all(re.fullmatch(r":?-{2,}:?", cell) for cell in cells):
+        # Skip the ``| --- | --- |`` alignment row (single dashes are valid).
+        if cells and all(re.fullmatch(r":?-+:?", cell) for cell in cells):
             continue
         if len(cells) < 2:
             continue
@@ -333,9 +333,13 @@ def _slug(name: str) -> str:
 
 
 def _is_alignment_row(cells: list[str]) -> bool:
-    """True for a markdown ``| --- | :---: |`` alignment row."""
+    """True for a markdown ``| --- | :---: |`` alignment row.
 
-    return bool(cells) and all(re.fullmatch(r":?-{2,}:?", cell) for cell in cells)
+    Markdown accepts a single dash (``|-|-|``), so the check must not insist
+    on two or more.
+    """
+
+    return bool(cells) and all(re.fullmatch(r":?-+:?", cell) for cell in cells)
 
 
 def _first_table(prose: str) -> list[list[str]]:
@@ -744,6 +748,26 @@ def content_value(raw: Any) -> str:
         f"Invalid `Conteúdo` value {raw!r}: use `demo` (fictional demo content) "
         "or `real` (only supplied facts, `[placeholder]` elsewhere)."
     )
+
+
+#: Actionable line printed by the CLIs when a DESIGN.md predates the
+#: ``Conteúdo`` row (a v0.3 document).
+MISSING_CONTENT_WARNING = (
+    "no `Conteúdo` row; assuming demo; set `| Conteúdo | real |` "
+    "to keep placeholders"
+)
+
+
+def content_row_missing(doc_or_meta: Any) -> bool:
+    """True when the parsed metadata has no ``Conteúdo`` row.
+
+    Accepts a :class:`DesignDoc` or its ``meta`` dict. Demo stays the default
+    for an absent row, but the CLIs use this to tell a returning v0.3 brand
+    exactly how to keep the placeholder contract.
+    """
+
+    meta = getattr(doc_or_meta, "meta", doc_or_meta)
+    return isinstance(meta, dict) and "Conteúdo" not in meta
 
 
 def _content_mode(brand: dict[str, Any]) -> str:

@@ -2018,6 +2018,16 @@ def main(argv: list[str] | None = None) -> int:
         print(f"build_theme: {exc}", file=sys.stderr)
         return 2
 
+    try:
+        doc = design_md.load_design(brand_path)
+    except design_md.DesignError:
+        doc = None
+    if doc is not None and design_md.content_row_missing(doc):
+        print(
+            f"build_theme: {design_md.MISSING_CONTENT_WARNING}",
+            file=sys.stderr,
+        )
+
     out = Path(args.out) if args.out is not None else brand_path.parent
     sheet = out / COMPONENTS_DIR / COMPONENT_SHEET_FILE
     print(

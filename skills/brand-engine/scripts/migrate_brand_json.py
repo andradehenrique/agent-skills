@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """One-way migration from a legacy ``brand.json`` (schema v2) to ``DESIGN.md``.
 
-Brand Engine v0.3 reads only ``DESIGN.md``. Existing v2 projects keep their
+Brand Engine v0.4 reads only ``DESIGN.md``. Existing v2 projects keep their
 ``brand.json``; this script converts it once, seeds the per-format recipe map
 from the discovery ``direction`` and never deletes the source file.
 

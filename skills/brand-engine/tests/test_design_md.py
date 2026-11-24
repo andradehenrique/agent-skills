@@ -46,6 +46,35 @@ def test_requires_overview_table():
             raise AssertionError("missing metadata table must fail")
 
 
+def test_missing_content_row_defaults_demo_and_is_reported(tmp_path):
+    text = FIXTURE.read_text(encoding="utf-8")
+    assert "| Conteúdo |" not in text
+    path = tmp_path / "DESIGN.md"
+    path.write_text(text, encoding="utf-8")
+
+    doc = dm.load_design(path)
+    assert doc.brand["content"] == "demo"
+    assert doc.brand["demo"]
+    assert dm.content_row_missing(doc)
+    assert dm.content_row_missing(doc.meta)
+    assert "no `Conteúdo` row; assuming demo" in dm.MISSING_CONTENT_WARNING
+
+
+def test_metadata_accepts_single_dash_alignment_rows(tmp_path):
+    text = FIXTURE.read_text(encoding="utf-8").replace(
+        "| Campo | Valor |\n| --- | --- |",
+        "| Campo | Valor |\n|-|-|",
+        1,
+    )
+    assert "\n|-|-|" in text
+    path = tmp_path / "DESIGN.md"
+    path.write_text(text, encoding="utf-8")
+
+    doc = dm.load_design(path)
+    assert doc.meta["Propósito"].startswith("Colocar agentes")
+    assert doc.meta["Idioma"] == "pt-BR"
+
+
 def test_malformed_yaml_is_an_actionable_error(tmp_path):
     """A typo must not silently degrade to the dtcg export when PyYAML exists."""
 

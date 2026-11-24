@@ -762,6 +762,8 @@ def test_demo_block_reaches_every_format() -> None:
     report = render("report")
     assert demo["Empresa"] in report
     assert metric4_value in report
+    data_table = report.split("<table", 1)[1].split("</table>", 1)[0]
+    assert metric4_value in data_table, "Métrica 4 is missing from the report data table"
 
     app = render("app")
     assert demo["Pessoa 1"].split(" · ")[0] in app
@@ -848,6 +850,64 @@ def test_demo_single_cell_metric_uses_the_whole_string_as_value() -> None:
     assert "99,9% de disponibilidade no trimestre" in deck
     assert "resultado do período" in deck
 
+    # A single-cell metric may leave base/period empty; the KPI grid and the
+    # data table must never render an empty <dt>, <p> or <td>.
+    for fmt in ("onepage", "report", "app"):
+        html = generator().render_page(fmt, data, "Omnia Labs")
+        assert not re.search(r"<dt[^>]*>\s*</dt>", html), fmt
+        assert not re.search(r"<td[^>]*>\s*</td>", html), fmt
+        assert not re.search(r"<p[^>]*>\s*</p>", html), fmt
+        assert "Resultado do período" in html, fmt
+        if fmt in ("report", "app"):
+            assert "período de demonstração" in html, fmt
+
+
+def test_demo_labels_follow_the_brand_language() -> None:
+    mod = generator()
+    data = brand("forno-e-brasa")
+    data["language"] = "en"
+    data["demo"] = {
+        **{key: value for key, value in data["demo"].items()},
+        "Empresa": "North Studio",
+        "Oferta": "A small-batch offer for the demo.",
+        "Pessoa 1": "Rafa Nunes · partner",
+        "Pessoa 2": "Bia Salles · manager",
+        "Case": "North Studio opened a second shift for the demo.",
+    }
+
+    onepage = mod.render_page("onepage", data, "North Studio")
+    assert "Demo · fictional content" in onepage
+    assert 'data-demo-label="demo"' in onepage
+    assert "Demonstração · conteúdo fictício" not in onepage
+    errors = [
+        item for item in checker().check_html(onepage) if item.startswith("ERROR")
+    ]
+    assert not errors, errors
+
+    manual = mod.render_page("manual", data, "North Studio")
+    assert "Demo image" in manual
+    assert "Imagem de demonstração" not in manual
+
+
+def test_demo_illustration_caption_follows_the_brand_language() -> None:
+    data = brand("omnia")
+    data["language"] = "en"
+    manual = generator().render_page("manual", data, "Omnia Labs")
+    assert "Demo illustration" in manual
+    assert "Ilustração de demonstração" not in manual
+    assert "Demo · fictional content" in manual
+
+
+def test_demo_footer_has_a_neutral_location_and_one_label() -> None:
+    report = render("report")
+    assert "Cidade de demonstração" in report
+    assert "São Paulo" not in report
+
+    app = render("app")
+    assert "Demonstração · v1.0" not in app
+    assert "Demonstração · conteúdo fictício" in app
+    assert app.count("Demonstração · conteúdo fictício") == 1
+
 
 def test_demo_render_raises_when_a_placeholder_reaches_the_page() -> None:
     data = brand("omnia")
@@ -894,10 +954,16 @@ def test_demo_drops_mid_string_placeholders_from_brand_scalars() -> None:
 
 
 def test_real_mode_keeps_the_per_cell_kpi_placeholders() -> None:
-    html = generator().render_page("onepage", real_brand(), "Forno & Brasa")
+    onepage = generator().render_page("onepage", real_brand(), "Forno & Brasa")
+    assert "[00]" in onepage
+    assert "[00%]" in onepage
+    assert "[placeholder — rótulo]" in onepage
 
-    assert "[00]" in html
-    assert "[placeholder — indicador]" in html
+    report = generator().render_page("report", real_brand(), "Forno & Brasa")
+    assert "[00]" in report
+    assert "[00%]" in report
+    assert "[placeholder — indicador]" in report
+    assert "[placeholder — base e período]" in report
 
 
 # ---------------------------------------------------------------------------
@@ -959,6 +1025,57 @@ def test_cli_missing_brand_exits_2() -> None:
         assert "Traceback" not in message
         assert "--brand" in message
         assert "DESIGN.md" in message
+
+
+def test_cli_warns_when_design_md_has_no_content_row() -> None:
+    mod = generator()
+    with tempfile.TemporaryDirectory() as tmp:
+        design = Path(tmp) / "DESIGN.md"
+        design.write_text(
+            (FIXTURES / "minimal.design.md").read_text(encoding="utf-8"),
+            encoding="utf-8",
+        )
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            code = mod.main(
+                [
+                    "--brand",
+                    str(design),
+                    "--format",
+                    "blank",
+                    "--title",
+                    "Sem conteúdo",
+                    "--out",
+                    str(Path(tmp) / "blank.html"),
+                ]
+            )
+        message = stderr.getvalue()
+        assert code == 0, message
+        assert "no `Conteúdo` row; assuming demo" in message
+        assert "| Conteúdo | real |" in message
+
+        declared = design.read_text(encoding="utf-8").replace(
+            "| Idioma | `pt-BR` |",
+            "| Idioma | `pt-BR` |\n| Conteúdo | demo |",
+        )
+        design.write_text(declared, encoding="utf-8")
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            code = mod.main(
+                [
+                    "--brand",
+                    str(design),
+                    "--format",
+                    "blank",
+                    "--title",
+                    "Com conteúdo",
+                    "--out",
+                    str(Path(tmp) / "blank.html"),
+                    "--force",
+                ]
+            )
+        assert code == 0, stderr.getvalue()
+        assert "no `Conteúdo` row" not in stderr.getvalue()
 
 
 if __name__ == "__main__":
