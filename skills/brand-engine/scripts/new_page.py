@@ -645,7 +645,7 @@ def _toggle_icon(brand: dict, semantic: str, placement: str) -> str:
         name = _icon_name(brand, semantic)
         return (
             f'<iconify-icon icon="{_esc(name)}" aria-hidden="true" '
-            f'class="be-icon-{semantic} text-base"></iconify-icon>'
+            f'class="be-icon be-icon-{semantic} be-icon--20"></iconify-icon>'
         )
     return ICON_MOON if semantic == "moon" else ICON_SUN
 
@@ -772,9 +772,8 @@ def _nav_and_cta(
     if sections and "contato" in sections:
         label = sections.get("contato") or "Contato"
         cta = (
-            '<a href="#contato" class="inline-flex h-6 items-center rounded-md '
-            "border border-line-input px-3 text-sm font-semibold text-fg no-underline "
-            f'hover:bg-surface-muted">{_esc(label)}</a>'
+            '<a href="#contato" class="be-btn be-btn--primary be-btn--sm no-underline">'
+            f"{_esc(label)}</a>"
         )
     return nav, cta
 

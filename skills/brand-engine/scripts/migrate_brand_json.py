@@ -146,7 +146,7 @@ def main(argv: list[str] | None = None) -> int:
         help="path to brand.json (default: ./brand.json or ./brand/brand.json)",
     )
     parser.add_argument(
-        "--out", default=".", help="output directory for DESIGN.md (default: .)"
+        "--out", default="brand", help="output directory for DESIGN.md (default: brand)"
     )
     parser.add_argument(
         "--force", action="store_true", help="replace an existing DESIGN.md"

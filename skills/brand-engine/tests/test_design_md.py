@@ -46,6 +46,49 @@ def test_requires_overview_table():
             raise AssertionError("missing metadata table must fail")
 
 
+def test_malformed_yaml_is_an_actionable_error(tmp_path):
+    """A typo must not silently degrade to the dtcg export when PyYAML exists."""
+
+    try:
+        import yaml  # noqa: F401, PLC0415
+    except ImportError:
+        return
+
+    text = FIXTURE.read_text(encoding="utf-8")
+    bad = text.replace("name: Agentes", "name: [Agentes", 1)
+    path = tmp_path / "DESIGN.md"
+    path.write_text(bad, encoding="utf-8")
+    try:
+        dm.load_design(path)
+    except dm.DesignError as exc:
+        message = str(exc)
+        assert "invalid YAML" in message, message
+        assert str(path) in message, message
+        assert "line" in message.lower() and "column" in message.lower(), message
+    else:
+        raise AssertionError("malformed YAML must raise DesignError")
+
+
+def test_non_mapping_yaml_front_matter_is_rejected(tmp_path):
+    try:
+        import yaml  # noqa: F401, PLC0415
+    except ImportError:
+        return
+
+    text = FIXTURE.read_text(encoding="utf-8")
+    _, body = text[1:].split("---", 1) if text.startswith("\ufeff") else text.split("---", 1)
+    body = body.split("---", 1)[1]
+    path = tmp_path / "DESIGN.md"
+    path.write_text(f"---\n- um\n- dois\n---\n{body}", encoding="utf-8")
+    try:
+        dm.load_design(path)
+    except dm.DesignError as exc:
+        message = str(exc)
+        assert "mapping" in message.lower(), message
+    else:
+        raise AssertionError("a non-mapping front matter must raise DesignError")
+
+
 def test_resolves_brand_dir_and_legacy_json():
     with tempfile.TemporaryDirectory() as tmp:
         base = Path(tmp)

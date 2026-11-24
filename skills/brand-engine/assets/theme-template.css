@@ -48,7 +48,7 @@
 
 /* Brand type is authoritative. Unlayered on purpose: starter-page utilities such
    as font-semibold must not silently override the display/body weight, tracking
-   or case recorded in brand.json. Explicit inline styles can still win. */
+   or case recorded in DESIGN.md. Explicit inline styles can still win. */
 h1, h2, h3, h4 {
   font-weight: var(--b-weight-display);
   letter-spacing: var(--b-tracking-display);

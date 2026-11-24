@@ -70,7 +70,7 @@ def start_tag(html: str, tag: str) -> str:
 BINDING_TABLE = {
     "launch": ("bar", "columns", "icon", "contained", "regular"),
     "showcase": ("minimal", "columns", "icon", "full", "airy"),
-    "catalog": ("bar", "columns", "icon", "wide", "compact"),
+    "catalog": ("bar", "columns", "icon", "catalog", "compact"),
     "app": ("shell", "utility", "icon", "shell", "compact"),
     "document": ("band", "minimal", "label", "reading", "regular"),
     "editorial": ("minimal", "minimal", "label", "reading", "airy"),
@@ -226,11 +226,12 @@ def test_container_class_mapping() -> None:
     assert mod.CONTAINER["launch"] == "contained"
     assert mod.container_class("launch") == "be-container--contained"
     assert mod.container_class("showcase") == "be-container--full"
-    assert mod.container_class("catalog") == "be-container--wide"
+    assert mod.container_class("catalog") == "be-container--catalog"
     assert mod.container_class("document") == "be-container--reading"
     assert mod.container_class("editorial") == "be-container--reading"
-    # The app shell and the poster manage their own width.
-    assert mod.container_class("app") == "be-container--full"
+    # The app shell is bounded by the brand container; the poster manages its
+    # own frame and keeps the full-width class.
+    assert mod.container_class("app") == "be-container--shell"
     assert mod.container_class("poster") == "be-container--full"
 
 
@@ -259,7 +260,7 @@ def test_render_page_uses_the_design_recipe() -> None:
     design["design"]["composition"]["recipes"] = {"onepage": "catalog"}
     page = generator().render_page("onepage", design, "Título")
     assert 'data-recipe="catalog"' in start_tag(page, "body")
-    assert "be-container--wide" in start_tag(page, "main")
+    assert "be-container--catalog" in start_tag(page, "main")
     assert "be-container--contained" not in start_tag(page, "main")
 
 

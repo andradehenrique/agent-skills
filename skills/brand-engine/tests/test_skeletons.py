@@ -258,7 +258,7 @@ def test_skeleton_copy_points_at_design_md_not_brand_json() -> None:
         )
 
     manual = read("manual.html")
-    assert "Aceite" in manual and "DESIGN.md" in manual, (
+    assert "| Aceite | true |" in manual and "DESIGN.md" in manual, (
         "manual.html must record approval as | Aceite | true | in DESIGN.md"
     )
 

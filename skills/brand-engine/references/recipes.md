@@ -34,7 +34,7 @@ An unknown recipe name fails loudly. Never guess or silently fall back.
 |---|---|---|---|---|
 | `launch` | Sell one offer. | contained, 1120px | bar + CTA, footer columns | regular |
 | `showcase` | Present a product or experience. | full-bleed alternating with contained content | minimal header, columns footer | airy |
-| `catalog` | Discover and compare many items. | wide, 1360px | bar with search, footer columns | compact |
+| `catalog` | Discover and compare many items. | catalog, 1360px | bar with search, footer columns | compact |
 | `app` | Operate a product surface. | shell, 1280px | shell topbar + sidebar, utility footer | compact |
 | `document` | Explain and decide. | reading, 896px | band header, minimal footer | regular |
 | `editorial` | Read a story. | reading, 720px | minimal header, minimal footer | airy |
@@ -74,8 +74,9 @@ airy layout that pushes the CTA below three screens.
 ### catalog
 
 **Job:** help someone discover, filter and compare many items.
-**Container:** `wide` — `--b-container: 1360px`, `--b-container-wide: 1520px`;
-filters may stick while the list scrolls.
+**Container:** `catalog` — `--b-container: 1360px`; `<main>` is bounded to that
+width (not the wider `--b-container-wide` bleed); filters may stick while the
+list scrolls.
 **Chrome:** header `bar` with search, footer `columns`, toggle `icon`; section
 rhythm `--b-section-y: 48px`.
 **Density:** `compact` — dense cards, short labels, data-first hierarchy.

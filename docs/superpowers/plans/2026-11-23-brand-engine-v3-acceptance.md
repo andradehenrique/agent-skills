@@ -1,27 +1,26 @@
 # Brand Engine v0.3 — real-world acceptance (Omnia + rebs)
 
-Date: 2026-11-24 (re-run after the Task 10b review fix)
+Date: 2026-11-24 (final fix wave after the whole-branch review)
 Skill under test: `skills/brand-engine` → `/tmp/opencode/brand-accept/brand-engine`
 Scratch root: `/tmp/opencode/brand-accept`
 Sources: `~/work/temp/brands-example/omnialabs-v2` (→ `omnialabs`), `~/work/temp/brands-example/rebs` (→ `rebs`)
 Verification only: `skills/` and the approved project pages were not modified.
 
-**Status: PASS on the v0.3 lint contract — 0 errors and 0 contrast warnings on
-both brands.** Page check: 0 ERROR on all five pages. Remaining warnings are
-derived-token/orphan and schema-key classes, listed in §2.4. No browser run
-(see §4).
+**Status: PASS on the v0.3 lint contract — 0 errors on both brands and only
+`orphaned-tokens` warnings (108 Omnia, 110 rebs).** Page check: 0 ERROR on all
+six pages; onepage and report are 0 WARN, the two app pages keep 14
+`raw-control-height` template warnings (§4). Browser and axe checks ran
+(§4 and §4.1).
 
 > History: the first Task 10 run failed lint with 13 errors (Omnia) and 11
 > (rebs) because the compiled front matter wrote colour objects, a `support`
 > list, `letterSpacing: normal` and unknown component sub-tokens. Task 10b fixed
-> the merge in `build_theme._compiled_front_matter` (start from
-> `design_md._design_front_matter`, add derived light tokens only when absent,
-> dark as a map of strings), omitted non-dimension `letterSpacing`, and moved
-> components to the linter's sub-token vocabulary. The Task 10b review then
-> found one remaining component warning: `card` paired the derived light `fg`
-> with the dark-first brand's `surface` (1.20:1 on rebs). The card now uses the
-> mode-agnostic brand `ink` role, so both sampled brands clear 4.5:1. This note
-> records the post-fix re-run.
+> the merge in `build_theme._compiled_front_matter`, omitted non-dimension
+> `letterSpacing`, and moved components to the linter's sub-token vocabulary.
+> The final fix wave made the top level the **default mode** (rebs is
+> dark-first), moved the fixed control/icon/tile/stack scales into `spacing`,
+> emitted the real `rounded` px scale, and aligned the app/catalog containers
+> with the documented widths.
 
 ## 1. Copy and migrate
 
@@ -64,20 +63,26 @@ Lint: **both exit 0.**
 
 | brand | errors | warnings | infos |
 |---|---|---|---|
-| Omnia Labs | **0** | 113 | 2 |
-| rebs. | **0** | 115 | 2 |
+| Omnia Labs | **0** | 108 | 1 |
+| rebs. | **0** | 110 | 1 |
 
 ### 2.1 Compiled colour shape
 
-- Every top-level `colors` value is a CSS hex string; `colors.dark` is a map of
-  hex strings. No `{name, hex, note}` objects anywhere in `colors`.
+- Every top-level `colors` value is a CSS hex string; the non-default mode is a
+  map of hex strings. No `{name, hex, note}` objects anywhere in `colors`.
+- **Top level = the default mode.** Omnia (light default) writes the light
+  tokens at the top and `colors.dark`; rebs (dark default) writes the dark
+  tokens at the top and `colors.light`. Top-level `fg`/`canvas` read
+  **17.38:1** on Omnia and **12.64:1** on rebs — the regression that started
+  this pass was rebs' light `fg` `#252220` on the dark `canvas` `#182820`
+  (1.03:1).
 - `support` is not a list: Omnia emits the scalar `support: "#0E7A4E"`; rebs
   emits the grouped map `moss` / `sage` / `blush`. Both accepted by the linter.
 - Approved roles survive untouched: Omnia `canvas #F5F5F2`, `surface #FFFFFF`,
   `ink #0E1110`, `primary #1D3FFF`, `accent #FF6B3D`; rebs `canvas #182820`,
   `surface #0B1210`, `ink #EEE8DE`, `primary #81C8A6`, `accent #8C455B`.
-- Derived light tokens are merged only when the key is absent (they never
-  overwrite a brand role); `colors.dark` carries the full derived dark set.
+- Derived default-mode tokens are merged only when the key is absent (they never
+  overwrite a brand role).
 
 ### 2.2 Typography shape
 
@@ -95,33 +100,32 @@ Six components (`button`, `input`, `chip`, `icon`, `tile`, `card`), using only
 
 ```yaml
 components:
-  button: {height: "40px", rounded: "{rounded.soft}", backgroundColor: "{colors.primary}", textColor: "{colors.on-primary}"}
-  input: {height: "48px", rounded: "{rounded.soft}"}
-  chip: {height: "32px", rounded: "{rounded.soft}"}
+  button: {height: "40px", rounded: "{rounded.sm}", backgroundColor: "{colors.primary}", textColor: "{colors.on-primary}"}
+  input: {height: "48px", rounded: "{rounded.sm}"}
+  chip: {height: "32px", rounded: "{rounded.full}"}
   icon: {size: "20px"}
   tile: {size: "40px"}
-  card: {rounded: "{rounded.soft}", backgroundColor: "{colors.surface}", textColor: "{colors.ink}"}
+  card: {rounded: "{rounded.md}", backgroundColor: "{colors.surface}", textColor: "{colors.ink}"}
 ```
 
-`rounded` references the active profile (`soft` for both brands); the linter
-accepts it, and `min-height`/`border-color`/`background`/`radius`/`gap`/
-`max-width` are gone. The card deliberately pairs the two brand roles
-(`ink` on `surface`) instead of the derived light `fg`, so a dark-first brand
-keeps a readable card: Omnia 18.98:1, rebs 15.55:1.
+`rounded` now references the real six-step scale (`xs 4`, `sm 8`, `md 12`,
+`lg 16`, `xl 24`, `full 9999` for both brands) instead of the profile name; the
+linter resolves every reference and `min-height`/`border-color`/`background`/
+`radius`/`gap`/`max-width` are gone. The card deliberately pairs the two brand
+roles (`ink` on `surface`) instead of the derived light `fg`, so a dark-first
+brand keeps a readable card: Omnia 18.98:1, rebs 15.55:1.
 
 ### 2.4 Remaining warnings (triaged, not hidden)
 
 | category | Omnia | rebs | cause | verdict |
 |---|---|---|---|---|
 | `orphaned-tokens` | 108 | 110 | every derived semantic colour and chart token is defined but no component references it | expected: the compile emits the full token set for the CSS layer, not only linter-referenced ones |
-| `token-like-ignored` | 5 | 5 | `layout`, `control`, `icon`, `tile`, `stack` are engine mirrors written only by `build_theme.py`; they sit outside the linter's `colors/typography/spacing/rounded/components` schema | accepted: they are not consumed by `new_page.py` (the generator derives geometry from the normalized brand), and they cannot move under `spacing` because the poster recipe's `container: 100%` is not a valid DESIGN.md dimension |
-| `contrast-ratio` | 0 | 0 | card pairs the brand roles `ink` on `surface` | fixed: Omnia 18.98:1, rebs 15.55:1 |
-| info `token-summary` | 1 | 1 | 113/114 colours, 2 typography scales, 1 rounding level, 6 components | informational |
-| info `missing-sections` | 1 | 1 | the body has no `## Spacing` heading, so the linter reports the section as missing | informational: the front matter **does** carry the normative `spacing: {base: 8}` block; only the prose heading is absent |
+| `token-like-ignored` | 0 | 0 | the former `layout`/`control`/`icon`/`tile`/`stack` side-maps | fixed: the fixed scales moved into the supported `spacing` map; the per-recipe geometry stays in `theme.css` |
+| info `token-summary` | 1 | 1 | 108/110 colours, 2 typography scales, 6 rounding levels, 15 spacing tokens, 6 components | informational |
 
-There are no palette or component warnings left. The remaining warnings are the
-tolerated derived-token class (`orphaned-tokens`) and the engine side-maps
-(`token-like-ignored`), both justified above; the two infos are informational.
+There are no palette, component or schema warnings left. The only remaining
+warning class is the tolerated derived-token `orphaned-tokens`; the single info
+is the token summary.
 
 ## 3. Generated formats
 
@@ -131,30 +135,35 @@ python3 brand-engine/scripts/new_page.py --brand omnialabs/brand/DESIGN.md --for
 python3 brand-engine/scripts/new_page.py --brand omnialabs/brand/DESIGN.md --format app     --title "Gabinete"  --out omnialabs/app/index.html --force
 python3 brand-engine/scripts/new_page.py --brand rebs/brand/DESIGN.md      --format onepage --title "rebs."     --out rebs/onepage-v3.html      --force
 python3 brand-engine/scripts/new_page.py --brand rebs/brand/DESIGN.md      --format report  --title "Relatório" --out rebs/report-v3.html      --force
+python3 brand-engine/scripts/new_page.py --brand rebs/brand/DESIGN.md      --format app     --title "Gabinete"  --out rebs/app/index.html       --force
 ```
 
 All exit 0, e.g. `ok: omnialabs/index.html (onepage, tema padrão da marca)`.
+Both brands now cover onepage, report and app (six pages).
 
 ### Per-format recipe / chrome / container
 
-| page | `data-recipe` | `data-chrome` | `--b-container` | `--b-chrome-h` | `--b-section-y` |
-|---|---|---|---|---|---|
-| Omnia `index.html` (onepage) | `launch` | `bar` | `1120px` | `72px` | `64px` |
-| Omnia `report.html` (report) | `document` | `band` | `896px` | `68px` | `64px` |
-| Omnia `app/index.html` (app) | `app` | `shell` | `1280px` | `64px` | `48px` |
-| rebs `onepage-v3.html` (onepage) | `editorial` | `minimal` | `720px` | `72px` | `96px` |
-| rebs `report-v3.html` (report) | `document` | `band` | `896px` | `68px` | `64px` |
+| page | `data-recipe` | `data-chrome` | `--b-container` | `--b-chrome-h` | `--b-section-y` | `<main>` class |
+|---|---|---|---|---|---|---|
+| Omnia `index.html` (onepage) | `launch` | `bar` | `1120px` | `72px` | `64px` | `be-container--contained` |
+| Omnia `report.html` (report) | `document` | `band` | `896px` | `68px` | `64px` | `be-container--reading` |
+| Omnia `app/index.html` (app) | `app` | `shell` | `1280px` | `64px` | `48px` | `be-container--shell` |
+| rebs `onepage-v3.html` (onepage) | `editorial` | `minimal` | `720px` | `72px` | `96px` | `be-container--reading` |
+| rebs `report-v3.html` (report) | `document` | `band` | `896px` | `68px` | `64px` | `be-container--reading` |
+| rebs `app/index.html` (app) | `app` | `shell` | `1280px` | `64px` | `48px` | `be-container--shell` |
 
-- `be-container--*` per page: onepage also exposes `be-container--contained`, report/app expose
-  `be-container--full`, all three expose `be-container--reading` and `be-container--wide`
-  (utility set, not the page container).
+- The applied main classes are bounded, not decorative: `contained`, `reading`,
+  `catalog` and `shell` all resolve to `max-width: var(--b-container)`; `full`
+  is reserved for `showcase`/`poster`. The app page no longer gets
+  `be-container--full`, so `--b-container: 1280px` is live again.
 - Brand distinction holds where brand metadata drives the recipe: Omnia onepage = `launch`/`bar`/1120px,
-  rebs onepage = `editorial`/`minimal`/720px/96px. Both brands declare the same `layout.container`
-  (1120px) and `layout.chrome-h` (72px), so the onepage difference comes from brand metadata
-  (`default_recipe` / recipe), not from layout tokens.
-- `report` is recipe-defined for both brands: identical `document`/`band`/896px/68px/64px. Only
-  colors and type differ. Not a bug, but it means "distinct brands ⇒ distinct chrome/container" only
-  holds for formats whose recipe is brand-selected.
+  rebs onepage = `editorial`/`minimal`/720px/96px. Both brands declare the same
+  per-recipe container and chrome height, so the onepage difference comes from
+  brand metadata (`default_recipe` / recipe), not from a global layout token.
+- `report` and `app` are recipe-defined for both brands: identical
+  `document`/896px and `app`/1280px geometry. Only colors and type differ. Not a
+  bug, but it means "distinct brands ⇒ distinct chrome/container" only holds for
+  formats whose recipe is brand-selected.
 
 ### Single-file / no legacy artifacts
 
@@ -174,35 +183,72 @@ All exit 0, e.g. `ok: omnialabs/index.html (onepage, tema padrão da marca)`.
 
 ```bash
 python3 brand-engine/scripts/check_page.py omnialabs/index.html omnialabs/report.html omnialabs/app/index.html --brand omnialabs/brand/DESIGN.md
-python3 brand-engine/scripts/check_page.py rebs/onepage-v3.html rebs/report-v3.html --brand rebs/brand/DESIGN.md
+python3 brand-engine/scripts/check_page.py rebs/onepage-v3.html rebs/report-v3.html rebs/app/index.html --brand rebs/brand/DESIGN.md
 ```
 
-Both exit 0. **0 ERROR on all five pages.**
+Both exit 0. **0 ERROR on all six pages.**
 
 | page | ERROR | WARN |
 |---|---|---|
-| Omnia onepage | 0 | 5 |
-| Omnia report | 0 | 4 |
-| Omnia app | 0 | 31 |
-| rebs onepage | 0 | 5 |
-| rebs report | 0 | 4 |
+| Omnia onepage | 0 | 0 |
+| Omnia report | 0 | 0 |
+| Omnia app | 0 | 14 |
+| rebs onepage | 0 | 0 |
+| rebs report | 0 | 0 |
+| rebs app | 0 | 14 |
 
 Warnings, by kind:
 
-- `icon-size-class` — scaffold icons (`lucide:menu`, `lucide:moon`, `lucide:sun`, `lucide:arrow-right`,
-  `lucide:info`, `lucide:circle-check`, …) have no `icon-16/20/24/32` class. Omnia onepage 5, report 4;
-  rebs onepage 5, report 4.
-- `raw-control-height` (app only, 14) — scaffold `<button>/<input>/<select>` use `h-6` instead of
-  `.be-btn` / `.be-input` min-height. Omnia app also carries the icon warnings for its nav and table
-  (31 total).
-- rebs scaffold uses Phosphor (`ph:*`) icons instead of Lucide — a per-brand icon-set difference that
-  does reach the generated page.
+- `raw-control-height` (app only, 14 per app) — the app scaffold still writes
+  `h-6` on `<button>/<input>/<select>` instead of `.be-btn` / `.be-input`
+  min-height. This is a template-quality warning, not a brand-token violation;
+  both app pages carry the same 14 because the skeleton is brand-agnostic.
+- No `icon-size-class` warnings remain: the toggle, disclosure, onepage/report
+  and app scaffold glyphs now carry `be-icon--20`/`be-icon--24`.
 
-These are all template/scaffold warnings, not brand-token violations. **No browser
-check was performed**: 1440/375 widths, dark/light toggle, keyboard focus and
-horizontal scroll were not exercised visually. Static evidence only: no
-`min-width` above 375px in the page CSS, `viewport-fit=cover` meta present,
-inline dark/light token blocks and the toggle script present.
+Browser and accessibility checks are recorded in §4.1 and §4.2.
+
+## 4.1 Browser check
+
+Served `/tmp/opencode/brand-accept` on `localhost:8801` and measured the
+generated pages at 1440 and 375 in Playwright.
+
+| Page | Recipe / chrome / container | 1440 | 375 | h1 | Toggle |
+|---|---|---|---|---|---|
+| Omnia onepage | launch / bar + columns / 1120px | no h-scroll; main 1120; header 73 | no h-scroll; main 360; header 73 | 1 (76px → 39px) | icon + soft; light ↔ dark works |
+| Omnia report | document / band + minimal / 896px | no h-scroll; main 896; header 68 | no h-scroll; main 360; header 68 | 1 (61px → 39px) | label + soft |
+| Omnia app | app / shell + utility / 1280px | no h-scroll; main ≤1280 (sidebar 256); header 65 | no h-scroll; main 360; header 65 | 1 (39px → 31px) | icon; nav disclosure |
+| rebs onepage | editorial / minimal + minimal / 720px | no h-scroll; main 720; header 73; dark default | no h-scroll; main 360; header 73 | 1 (61px → 35px) | label + soft; dark ↔ light works |
+| rebs report | document / band + minimal / 896px | no h-scroll; main 896; header 68 | no h-scroll; main 360; header 68 | 1 (51px → 35px) | label + soft |
+| rebs app | app / shell + utility / 1280px | no h-scroll; main ≤1280 (sidebar 256); header 65 | no h-scroll; main 360; header 65 | 1 | icon; nav disclosure |
+
+Theme toggle: Omnia light `rgb(245,245,242)` ↔ dark `rgb(15,20,30)`; rebs dark
+`rgb(24,40,32)` ↔ light `rgb(254,254,254)`. One toggle per page, visible; no
+horizontal scroll at 375.
+
+Screenshots (local, git-ignored): `.playwright-mcp/omnia-launch-1440.png`,
+`.playwright-mcp/omnia-launch-375.png`, `.playwright-mcp/rebs-launch-1440.png`,
+`.playwright-mcp/omnia-app-1440.png`.
+
+No horizontal scroll, one `h1`, one visible toggle, and the recipe geometry
+matches the declared per-format values in both brands. The app page now measures
+at most `--b-container` (1280) instead of growing to 1664 from the retired
+`be-container--full`.
+
+## 4.2 Accessibility (axe)
+
+Generated the audit copy with `axe_copy.py` and ran it in headless Chrome
+(`--virtual-time-budget=15000`):
+
+```bash
+python3 brand-engine/scripts/axe_copy.py omnialabs/index.html --out omnialabs/index.axe.html
+google-chrome --headless=new --no-sandbox --disable-gpu \
+  --virtual-time-budget=15000 --dump-dom http://localhost:8807/omnialabs/index.axe.html
+```
+
+Result: `AXE ok [light, dark]` — zero WCAG 2.2 A/AA (plus best-practice)
+violations in both themes on the Omnia onepage. The copy was deleted after the
+run; no delivered page was modified.
 
 ## 5. Placeholders
 
@@ -212,9 +258,10 @@ Counted `[placeholder` occurrences (unfilled copy slots are intentional per the 
 |---|---|
 | Omnia onepage | 26 |
 | Omnia report | 34 |
-| Omnia app | 48 |
+| Omnia app | 50 |
 | rebs onepage | 22 |
 | rebs report | 34 |
+| rebs app | 50 |
 
 Examples: `[placeholder — duas linhas de sustentação.]`, `[placeholder — indicador A]`,
 `[placeholder — ação 01 · dono · prazo]`, `[placeholder — substitua por números verificados. Nada aqui foi inventado.]`.
@@ -237,14 +284,10 @@ Approved pages inspected read-only (`omnialabs-v2/index.html`, `rebs/onepage.htm
 
 ## 7. Follow-ups (non-blocking)
 
-1. Radius fallback is cosmetic: the compiled `rounded` map exposes only the
-   active profile (plus any explicit step overrides), so every component
-   resolves to the same radius. A future pass could emit distinct `sm`/`md`
-   steps; it does not affect lint or contrast.
-2. Scaffold quality: the app template ships `h-6` raw control heights (14
-   `raw-control-height` warnings) and size-less `<iconify-icon>` elements across
-   all formats; scaffolding could adopt `.be-btn`/`.be-input` and
-   `icon-20`/`be-icon` to make checker output clean.
-3. Browser check remains **not performed** (recorded in §4): widths,
-   dark/light toggle, keyboard focus and horizontal scroll were not exercised
-   visually.
+1. Scaffold quality: the app template still ships `h-6` raw control heights (14
+   `raw-control-height` warnings per app). The checker now also flags an
+   anchor styled as a control, so adopting `.be-btn`/`.be-input` across the app
+   skeleton is the remaining cleanup; it does not affect the brand contract.
+2. The two app pages are recipe-identical (`app`/`shell`/1280px) by design;
+   brand distinction on those pages comes from color, type and copy, not
+   chrome. That is the recipe contract, not a defect.

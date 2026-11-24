@@ -90,7 +90,7 @@ spacing:
 | `colors` | Six roles: `canvas`, `surface`, `ink`, `primary` (required) and `accent`/`support` (optional). |
 | `typography` | `display` and `body`, each with `fontFamily` and optional `fontWeight`/`letterSpacing`. |
 | `rounded` | One radius profile (`sharp`, `soft`, `round`) mapped to a length, plus optional `xs`/`sm`/`md`/`lg`/`xl`/`full` step overrides. |
-| `spacing` | `base`: the unit, `4` or `8`. |
+| `spacing` | Authored `base`: the unit, `4` or `8`. The compiler adds the fixed `control-*`/`icon-*`/`tile-*`/`stack-*` scale. |
 
 Role semantics: `canvas` is the page ground, `surface` is cards and raised
 content, `ink` is text and strong lines, `primary` is action and signature,
@@ -106,9 +106,9 @@ an agent create a light and a dark piece from the document alone. The
 `components` block references the top-level tokens; `build_theme.py` validates
 the dark pairs.
 
-Never hand-write derived tokens (`fg`, `line`, `chart-1`, `layout`, `components`):
-they belong to the compiled block. Adjust color through the route and this
-front matter, not through a stray hex in prose.
+Never hand-write derived tokens (`fg`, `line`, `chart-1`, `components`, or the
+compiled `spacing` scale): they belong to the compiled block. Adjust color
+through the route and this front matter, not through a stray hex in prose.
 
 ## The Overview metadata table
 
@@ -201,32 +201,63 @@ derives the semantic tokens and calls `design_md.apply_compiled`, which replaces
 **only** the front matter and leaves every prose line and the metadata table
 verbatim. The compiled block adds:
 
-- `colors`: the approved roles plus derived semantic tokens (`fg`, `fg-muted`,
-  `line`, `line-input`, `band`, `primary-hover`, feedback, charts…) and
-  `colors.dark` with the full dark set.
+- `colors`: the approved roles plus the derived semantic tokens of the
+  **default mode** (`fg`, `fg-muted`, `line`, `line-input`, `band`,
+  `primary-hover`, feedback, charts…). The other enabled mode is a single map of
+  strings under `colors.dark` (light-default brand) or `colors.light`
+  (dark-first brand) — the same shape as `theme.css`.
 - `typography`: the two families with weight and letter-spacing.
-- `rounded` and `spacing`: normalized from the profile and the unit.
-- `layout`: `container`, `container-wide`, `gutter`, `section-y`, `chrome-h`,
-  `measure`.
-- `control`, `icon`, `tile`, `stack`: the fixed control/icon/tile/stack scales.
-- `components`: each primitive bound to its tokens, for example a button's
-  `min-height: var(--b-control-md)` or a card's surface and radius.
+- `rounded`: the six-step scale the CSS uses (`xs`, `sm`, `md`, `lg`, `xl`,
+  `full`) in px, so component references resolve to real values.
+- `spacing`: `base` plus the fixed control/icon/tile/stack scale
+  (`control-sm`…`control-lg`, `icon-16`…`icon-32`, `tile-32`…`tile-48`,
+  `stack-tight`…`stack-section`). There is no `layout` mirror: container,
+  rhythm and chrome height differ per format and live in `theme.css`.
+- `components`: each primitive bound to its tokens with the linter's vocabulary
+  (`height`, `rounded`, `backgroundColor`, `textColor`).
 
 ```yaml
-layout:
-  container: 1120px
-  container-wide: 1280px
-  gutter: 24px
-  section-y: 64px
-  chrome-h: 72px
-  measure: 65ch
-control:
-  sm: 32px
-  md: 40px
-  lg: 48px
+colors:
+  canvas: "#F4E9D8"
+  surface: "#FFFBF4"
+  ink: "#241A14"
+  primary: "#A6402F"
+  on-primary: "#FFFFFF"
+  dark:
+    fg: "#F2EDE4"
+rounded:
+  xs: 4px
+  sm: 8px
+  md: 12px
+  lg: 16px
+  xl: 24px
+  full: 9999px
+spacing:
+  base: 8
+  control-sm: 32px
+  control-md: 40px
+  control-lg: 48px
+  icon-16: 16px
+  icon-20: 20px
+  icon-24: 24px
+  icon-32: 32px
+  tile-32: 32px
+  tile-36: 36px
+  tile-40: 40px
+  tile-48: 48px
+  stack-tight: 0px
+  stack-compact: 8px
+  stack-block: 16px
+  stack-section: 24px
 components:
   button:
-    min-height: var(--b-control-md)
+    height: 40px
+    rounded: "{rounded.sm}"
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.on-primary}"
+  chip:
+    height: 32px
+    rounded: "{rounded.full}"
 ```
 
 Do not edit the compiled block: the next build overwrites it. A token change

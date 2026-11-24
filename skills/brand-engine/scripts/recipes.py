@@ -89,7 +89,7 @@ TOGGLE: dict[str, str] = {
 CONTAINER: dict[str, str] = {
     "launch": "contained",
     "showcase": "full",
-    "catalog": "wide",
+    "catalog": "catalog",
     "app": "shell",
     "document": "reading",
     "editorial": "reading",
@@ -106,14 +106,17 @@ DENSITY: dict[str, str] = {
     "poster": "variable",
 }
 
-# Container value -> main container class. ``shell`` and ``poster`` manage their
-# own width, so both render the full-width container.
+# Container value -> main container class. ``poster`` manages its own width and
+# renders the full-width container; ``shell`` and ``catalog`` still bound
+# ``<main>`` to ``--b-container`` (the recipe's own 1280/1360), not to the wide
+# derivative.
 _CONTAINER_CLASS: dict[str, str] = {
     "reading": "be-container--reading",
     "contained": "be-container--contained",
+    "catalog": "be-container--catalog",
     "wide": "be-container--wide",
     "full": "be-container--full",
-    "shell": "be-container--full",
+    "shell": "be-container--shell",
 }
 
 

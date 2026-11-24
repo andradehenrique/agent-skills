@@ -33,7 +33,7 @@ the metadata table survive).
 |---|---|
 | `build_theme(brand_path, out_dir, force=False)` | validates, renders and writes both CSS files plus the component sheet, then compiles the input `DESIGN.md`. `out_dir=None` defaults to the `DESIGN.md` parent. |
 | `load_brand(brand_path)` | -> `dict`; reads `DESIGN.md`, validates and returns the normalized v2 brand object. |
-| `render_theme(brand)` | -> `ThemeBuild`; same render with no file I/O. |
+| `render_theme(brand, recipe=None)` | -> `ThemeBuild`; same render with no file I/O. ``recipe`` is the format recipe a page renders with; omitted, the brand-wide recipe governs. |
 | `resolve_brand_path(brand_flag=None, cwd=None)` | -> `Path` or `None`; `--brand` > `./brand/DESIGN.md` > `None`. A legacy `brand.json` raises `BrandError` pointing to `scripts/migrate_brand_json.py`. |
 | `missing_brand_behavior()` | -> `"ask-for-path-or-discovery"`. |
 | `contrast_ratio(foreground, background)` | -> float 1.0–21.0 (WCAG 2.x). |
@@ -41,10 +41,10 @@ the metadata table survive).
 
 `ThemeBuild(theme_css, tailwind_theme_css, compiled)` returns three fields.
 `compiled: dict` is the **complete** YAML front matter for `DESIGN.md` (brand
-input palette + typography + rounded + spacing + derived semantic colors + dark
-overrides + layout/control/icon/tile/stack tokens + components). `apply_compiled`
-replaces the whole front matter, so `compiled` must carry the brand inputs, not
-only derived tokens.
+input palette + typography + rounded + spacing + derived semantic colors + the
+non-default mode overrides + the control/icon/tile/stack spacing scale +
+components). `apply_compiled` replaces the whole front matter, so `compiled`
+must carry the brand inputs, not only derived tokens.
 
 A missing brand raises `BrandError`; the CLI prints one actionable line and
 exits `2`, never a traceback.
@@ -263,8 +263,12 @@ Fixed scales (theme invariant):
 - Tiles `--b-tile-32/36/40/48`: 32/36/40/48px.
 - Stacks `--b-stack-tight/compact/block/section`: 0/8/16/24px (parent gap, not child margin).
 
-The compiled front matter records these under `layout`, `control`, `icon`, `tile`
-and `stack`, plus a `components` map binding each primitive to its tokens.
+The compiled front matter records these fixed scales under `spacing`
+(`control-sm`, `control-md`, `control-lg`, `icon-16`…`icon-32`, `tile-32`…
+`tile-48`, `stack-tight`…`stack-section`) beside the authored `base`, plus a
+`components` map binding each primitive to its tokens. The per-recipe container,
+rhythm and chrome height stay in `theme.css`: they differ per format, so a single
+`layout` mirror would misdescribe every page that is not the brand default.
 
 ## Semantic tokens and their limits
 

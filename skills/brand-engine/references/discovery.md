@@ -87,7 +87,7 @@ line. Every route uses the same fields so the user can compare:
 | **Composição** | Direction (`editorial`/`structured`/`poster`/`minimal`), measure and grid. |
 | **Receita** | The proposed recipe per delivered format (`launch`/`showcase`/`catalog`/`app`/`document`/`editorial`/`poster`) with a one-line why. |
 | **Chrome** | The header/footer the recipe implies (bar, minimal, band, shell, columns, utility, none). |
-| **Container** | The width policy the recipe implies (contained, full, wide, shell, reading, frame). |
+| **Container** | The width policy the recipe implies (contained, full, wide, shell, reading). |
 | **Ícones** | Family (`fluent`/`lucide`/`phosphor`/`tabler`) and size. |
 | **Imagem** | Mode (`photo`/`illustration`/`abstract`/`none`) and treatment. |
 | **Por que** | At least two answers from P1–P7 that this route satisfies. |

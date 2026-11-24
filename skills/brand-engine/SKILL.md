@@ -113,7 +113,7 @@ Then compile it:
 python3 <skill>/scripts/build_theme.py --brand brand/DESIGN.md [--out brand] [--force]
 ```
 
-This emits `brand/theme.css` with `--b-*` variables and `brand/tailwind-theme.css` with the semantic utility mapping (`@theme`, `@theme inline`, `@custom-variant dark`, `--spacing`), writes `brand/components/controls.html`, and replaces only the generated front matter of `brand/DESIGN.md` with the derived semantic, layout and component tokens. Feedback and chart colors default to `auto`; dark and gradient are optional. Full contract in `references/design-md.md`.
+This emits `brand/theme.css` with `--b-*` variables and `brand/tailwind-theme.css` with the semantic utility mapping (`@theme`, `@theme inline`, `@custom-variant dark`, `--spacing`), writes `brand/components/controls.html`, and replaces only the generated front matter of `brand/DESIGN.md` with the derived semantic, spacing and component tokens. Feedback and chart colors default to `auto`; dark and gradient are optional. Full contract in `references/design-md.md`.
 
 Resolve the logo in cascade order C → B → A and write `brand/logo.svg`:
 
@@ -252,7 +252,7 @@ app/
 
 | File | Contents |
 |---|---|
-| `brand/DESIGN.md` | The approved state: normative YAML tokens (palette, dark overrides, type, shape, spacing), the `## Overview` metadata table (purpose, persona, territory, archetype, attributes, language, theme, scale, unit, shadows, gradient, feedback, charts, icons, imagery, logo, tone, measure, grid, recipes, `Aceite`), the compiled semantic/layout/components block and the brandbook prose. |
+| `brand/DESIGN.md` | The approved state: normative YAML tokens (palette, dark overrides, type, shape, spacing), the `## Overview` metadata table (purpose, persona, territory, archetype, attributes, language, theme, scale, unit, shadows, gradient, feedback, charts, icons, imagery, logo, tone, measure, grid, recipes, `Aceite`), the compiled semantic/spacing/components block and the brandbook prose. |
 | `brand/theme.css` | `--b-*` custom properties for colors, surfaces, text, feedback, charts, focus, type, spacing, layout, controls, icons, tiles, stacks, radius, shadows, optional gradient, light and optional dark. |
 | `brand/tailwind-theme.css` | Maps the `--b-*` variables to Tailwind v4 semantic utilities such as `bg-surface`, `text-fg-muted`, `border-line`. |
 | `brand/components/controls.html` | The canonical sheet: real markup for each primitive, with `<!-- COMPONENT: name -->` markers, referenced from `## Components`. |

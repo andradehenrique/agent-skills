@@ -204,6 +204,72 @@ def test_toggle_variants_and_accessible_control() -> None:
 # ---------------------------------------------------------------------------
 
 
+def test_app_and_catalog_mains_use_the_brand_container() -> None:
+    """The app shell and the catalog are bounded by ``--b-container``.
+
+    Regression for the documented-width drift: ``app`` rendered
+    ``be-container--full`` (max-width:none, dead ``--b-container: 1280px``) and
+    ``catalog`` rendered ``be-container--wide`` (1520px) while the docs promised
+    1360px. The CSS rule must be the one that applies the recipe width.
+    """
+
+    app = generator().render_page("app", brand_data(), "Título")
+    app_main = start_tag(app, "main")
+    assert "be-container--shell" in app_main, app_main
+    assert "be-container--full" not in app_main, app_main
+    assert ".be-container--shell { max-width: var(--b-container); }" in app
+    assert "--b-container: 1280px;" in app
+
+    catalog_brand = brand_data()
+    catalog_brand["design"]["composition"]["recipes"] = {"onepage": "catalog"}
+    catalog = generator().render_page("onepage", catalog_brand, "Título")
+    catalog_main = start_tag(catalog, "main")
+    assert "be-container--catalog" in catalog_main, catalog_main
+    assert "be-container--wide" not in catalog_main, catalog_main
+    assert ".be-container--catalog { max-width: var(--b-container); }" in catalog
+    assert "--b-container: 1360px;" in catalog
+
+    # ``contained`` had no rule at all; it now applies the same brand width.
+    onepage = generator().render_page("onepage", brand_data(), "Título")
+    assert ".be-container--contained { max-width: var(--b-container); }" in onepage
+    assert "--b-container: 1120px;" in onepage
+
+
+def test_app_nav_targets_exist_in_a_visible_section() -> None:
+    """Every APP_NAV anchor resolves, including on mobile where the aside hides."""
+
+    page = generator().render_page("app", brand_data(), "Título")
+    for slug in generator().APP_NAV:
+        assert f'id="{slug}"' in page, slug
+    main = re.search(r"<main\b.*?</main>", page, re.S)
+    assert main is not None
+    assert 'id="conta"' in main.group(0), (
+        "the Conta target must live inside <main>, not only in the hidden sidebar"
+    )
+
+
+def test_chrome_controls_use_the_primitives_and_icon_scale() -> None:
+    page = generator().render_page(
+        "onepage", brand_data(), "Título", sections={"contato": "Contato"}
+    )
+    header = re.search(r"<header\b.*?</header>", page, re.S)
+    assert header is not None
+    header_markup = header.group(0)
+    # Header CTA is the button primitive, not a hand-sized anchor.
+    assert "be-btn be-btn--primary be-btn--sm" in header_markup, header_markup
+    assert "h-6" not in header_markup, header_markup
+    # Toggle and disclosure glyphs are sized by the icon primitive.
+    assert "be-icon--20" in header_markup
+    assert re.search(
+        r'aria-label="Abrir menu"[^>]*>\s*<iconify-icon[^>]*class="be-icon--20"',
+        header_markup,
+    ), "the disclosure summary icon must carry be-icon--20"
+    assert re.search(
+        r'<iconify-icon[^>]*class="be-icon be-icon-(?:sun|moon) be-icon--20"',
+        header_markup,
+    ), "the theme toggle glyphs must carry be-icon--20"
+
+
 def test_no_tailwind_max_width_on_the_main_container() -> None:
     mod = generator()
     brand = brand_data()

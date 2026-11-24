@@ -749,7 +749,9 @@ def test_render_theme_layout_tokens_follow_the_page_recipe() -> None:
     assert "recipe" not in built.compiled, (
         "the compiled front matter must not pin the resolved brand-wide recipe"
     )
-    assert built.compiled["layout"]["container"] == "1120px"
+    assert built.compiled["spacing"]["control-md"] == "40px"
+    assert built.compiled["rounded"]["md"] == "12px"
+    assert "layout" not in built.compiled
 
     expectations = {
         "document": "--b-container: 896px;",
@@ -813,7 +815,7 @@ def test_compiled_real_omnia_is_lint_shaped(tmp_path) -> None:
 
     colors = compiled["colors"]
     for key, value in colors.items():
-        if key == "dark":
+        if key in ("dark", "light"):
             assert isinstance(value, dict) and value, key
             assert all(isinstance(item, str) for item in value.values()), key
         elif key == "support":
@@ -860,6 +862,81 @@ def test_compiled_real_omnia_is_lint_shaped(tmp_path) -> None:
             for group, key in re.findall(r"\{([a-z-]+)\.([a-z0-9-]+)\}", value):
                 assert group in compiled, (name, token, group)
                 assert key in compiled[group], (name, token, f"{{{group}.{key}}}")
+
+
+def test_compiled_top_level_colors_are_the_default_mode(tmp_path) -> None:
+    """Top level = default mode; the other mode is the override group.
+
+    Regression for the dark-first failure: rebs kept the light derived ``fg``
+    at the top while ``canvas`` was the approved dark paper (1.03:1). A
+    dark-first brand must put its dark tokens at the top and ``colors.light``
+    under the override key; Omnia is the inverse.
+    """
+
+    import migrate_brand_json as mig
+
+    mod = builder()
+
+    rebs = mig.migrate(REBS_BRAND_JSON, tmp_path / "rebs")
+    compiled = mod.build_theme(rebs, force=True).compiled
+    colors = compiled["colors"]
+    assert "light" in colors and "dark" not in colors, sorted(colors)
+    assert colors["canvas"] == "#182820", colors["canvas"]
+    assert mod.contrast_ratio(colors["fg"], colors["canvas"]) >= 4.5
+    assert all(isinstance(value, str) for value in colors["light"].values())
+    assert len(colors["light"]) >= 40
+
+    omnia = mig.migrate(OMNIA_BRAND_JSON, tmp_path / "omnia")
+    compiled = mod.build_theme(omnia, force=True).compiled
+    colors = compiled["colors"]
+    assert "dark" in colors and "light" not in colors, sorted(colors)
+    assert mod.contrast_ratio(colors["fg"], colors["canvas"]) >= 4.5
+    assert all(isinstance(value, str) for value in colors["dark"].values())
+
+
+def test_compiled_radius_scale_and_component_refs(tmp_path) -> None:
+    """``rounded`` carries the real px scale the CSS uses, not the profile name."""
+
+    mod = builder()
+    design = _write_design(tmp_path / "brand")
+    compiled = mod.build_theme(design, force=True).compiled
+
+    assert compiled["rounded"] == {
+        "xs": "4px",
+        "sm": "8px",
+        "md": "12px",
+        "lg": "16px",
+        "xl": "24px",
+        "full": "9999px",
+    }, compiled["rounded"]
+    components = compiled["components"]
+    assert components["chip"]["rounded"] == "{rounded.full}"
+    assert components["button"]["rounded"] == "{rounded.sm}"
+    assert components["input"]["rounded"] == "{rounded.sm}"
+    assert components["card"]["rounded"] == "{rounded.md}"
+
+    # The fixed scales are supported spacing tokens; the five side-maps are gone.
+    for group in ("layout", "control", "icon", "tile", "stack"):
+        assert group not in compiled, group
+    for key in ("base", "control-sm", "control-md", "control-lg", "icon-20", "tile-40", "stack-compact"):
+        assert key in compiled["spacing"], key
+
+
+def test_compiled_round_radius_scale_survives_the_roundtrip(tmp_path) -> None:
+    """A round profile compiles to its numeric steps and reloads unchanged."""
+
+    mod = builder()
+    data = brand_data()
+    data["design"]["shape"]["radius"] = "round"
+    design = tmp_path / "brand" / "DESIGN.md"
+    design.parent.mkdir()
+    dm.write_design(design, dm.new_design(data))
+    compiled = mod.build_theme(design, force=True).compiled
+    assert compiled["rounded"]["sm"] == "12px"
+    assert compiled["rounded"]["xl"] == "9999px"
+    reloaded = mod.load_brand(design)
+    assert reloaded["design"]["shape"]["radius"]["sm"] == 12
+    assert reloaded["design"]["shape"]["radius"]["full"] == 9999
 
 
 def _resolve_token(compiled: dict[str, Any], reference: str) -> str:

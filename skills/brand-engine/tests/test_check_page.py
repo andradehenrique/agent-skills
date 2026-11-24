@@ -444,6 +444,30 @@ def test_raw_height_rule_only_targets_controls() -> None:
     )
 
 
+def test_raw_height_rule_targets_anchor_controls() -> None:
+    """A CTA that is an ``<a>`` is checked too, not only form controls."""
+
+    assert_rule(
+        build('<a href="#contato" class="btn h-6 px-3">Contato</a>'),
+        "raw-control-height",
+        severity="WARN",
+    )
+    # The primitive-sized CTA (min-height from --b-control-sm) is exempt.
+    assert not has(
+        build(
+            '<a href="#contato" class="be-btn be-btn--primary be-btn--sm no-underline">'
+            "Contato</a>"
+        ),
+        "raw-control-height",
+        severity="WARN",
+    ), findings(
+        build(
+            '<a href="#contato" class="be-btn be-btn--primary be-btn--sm no-underline">'
+            "Contato</a>"
+        )
+    )
+
+
 def test_component_primitives_are_not_flagged() -> None:
     html = build(
         '<button type="button" class="be-btn be-btn--primary">Ok</button>'

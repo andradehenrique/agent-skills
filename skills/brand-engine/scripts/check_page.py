@@ -1817,13 +1817,23 @@ def _check_control_geometry(doc: _Document) -> list[str]:
     Controls size from ``--b-control-*`` through the ``.be-btn``/``.be-input``
     primitives (``min-height``). A hand-written ``h-*``/``min-h-*`` on a control
     or on a generic ``.btn``/``.input`` drifts with the spacing unit, so it is a
-    WARN; the primitives themselves are exempt.
+    WARN; the primitives themselves are exempt. An anchor styled as a control
+    (``btn``/``be-btn`` or another control class) is checked too: a CTA that is
+    an ``<a>`` must still take its height from the primitive scale.
     """
 
     findings: list[str] = []
     for element in doc.elements:
-        control_like = element.tag in CONTROL_TAGS or any(
-            _base_class(token) in CONTROL_CLASS_TOKENS for token in element.classes
+        anchor_control = element.tag == "a" and any(
+            "btn" in _base_class(token) or _base_class(token) in CONTROL_CLASS_TOKENS
+            for token in element.classes
+        )
+        control_like = (
+            element.tag in CONTROL_TAGS
+            or anchor_control
+            or any(
+                _base_class(token) in CONTROL_CLASS_TOKENS for token in element.classes
+            )
         )
         if not control_like:
             continue

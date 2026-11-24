@@ -21,7 +21,10 @@ job of ``build_theme.py`` in a later task.
 PyYAML is the primary YAML parser. If it is unavailable, the front matter is
 reconstructed from ``npx -y @google/design.md@0.4.0 export --format dtcg``;
 if both fail, a :class:`DesignError` with an actionable install line is raised.
-The markdown table/section parsers are pure-Python and need neither dependency.
+When PyYAML *is* installed, a malformed document raises an actionable
+``DesignError`` (path plus PyYAML's line/column) instead of falling back; the
+dtcg export is never a silent repair path. The markdown table/section parsers
+are pure-Python and need neither dependency.
 
 Resolution order: an explicit ``--brand`` flag wins; otherwise the only default
 is ``./brand/DESIGN.md``. There is no automatic ``./DESIGN.md`` read. Legacy v2
@@ -558,30 +561,40 @@ def _front_matter_via_dtcg(path: Path) -> dict[str, Any] | None:
 
 
 def _load_front_matter(fm_text: str | None, path: Path) -> dict[str, Any]:
-    """Parse front matter with PyYAML, falling back to the dtcg export."""
+    """Parse front matter with PyYAML; use the dtcg export only when absent.
+
+    The Node dtcg export is a *fallback for a missing PyYAML*, never a silent
+    repair path: when PyYAML is installed and rejects the document, the typo
+    surfaces as an actionable :class:`DesignError` (line and column included)
+    instead of a degraded brand with a missing palette.
+    """
 
     if fm_text is None:
         raise DesignError(f"{path}: DESIGN.md is missing YAML front matter (--- ... ---)")
 
-    raw: dict[str, Any] | None = None
     try:
         import yaml  # type: ignore[import-not-found]  # noqa: PLC0415
     except ImportError:
         yaml = None  # type: ignore[assignment]
-    if yaml is not None:
-        try:
-            loaded = yaml.safe_load(fm_text) or {}
-            if isinstance(loaded, dict):
-                raw = loaded
-        except yaml.YAMLError:  # fall through to the Node dtcg fallback
-            raw = None
-    if raw is not None:
-        return _coerce_fm(raw)
 
-    fm = _front_matter_via_dtcg(path)
-    if fm is not None:
-        return fm
-    raise DesignError(_ACTIONS)
+    if yaml is None:
+        fm = _front_matter_via_dtcg(path)
+        if fm is not None:
+            return fm
+        raise DesignError(_ACTIONS)
+
+    try:
+        loaded = yaml.safe_load(fm_text)
+    except yaml.YAMLError as exc:
+        raise DesignError(f"{path}: invalid YAML: {exc}") from exc
+    if loaded is None:
+        loaded = {}
+    if not isinstance(loaded, dict):
+        raise DesignError(
+            f"{path}: YAML front matter must be a mapping, got "
+            f"{type(loaded).__name__}"
+        )
+    return _coerce_fm(loaded)
 
 
 # ---------------------------------------------------------------------------
@@ -915,7 +928,7 @@ def _build_brand(
         "archetype": bare("Arquétipo"),
         "attributes": _split_list(bare("Atributos")),
         "design": design,
-        "aceite": bare("Aceite").lower() in ("true", "sim", "yes", "1", "aprovado", "ok"),
+        "aceite": bare("Aceite").lower() == "true",
     }
     if voice is not None:
         brand["voice"] = voice
@@ -1428,5 +1441,9 @@ def write_design(path: str | Path, text: str, force: bool = False) -> Path:
             "or pass force=True to overwrite)"
         )
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(text, encoding="utf-8")
+    # Write beside the target and rename, so a crash mid-write cannot leave a
+    # truncated DESIGN.md (the canonical state) behind.
+    temporary = target.with_name(f".{target.name}.tmp")
+    temporary.write_text(text, encoding="utf-8")
+    temporary.replace(target)
     return target

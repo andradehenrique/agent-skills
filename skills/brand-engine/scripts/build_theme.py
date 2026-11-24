@@ -270,10 +270,10 @@ class ThemeBuild(NamedTuple):
     """The two generated stylesheets plus the complete compiled front matter.
 
     ``compiled`` is the **complete** YAML front matter for ``DESIGN.md`` (brand
-    input palette + typography + rounded + spacing + derived semantic colors +
-    dark overrides + layout/control/icon/tile/stack tokens + components). It is
-    what :func:`design_md.apply_compiled` writes back, so it must carry the brand
-    inputs, not only the derived tokens.
+    input palette + typography + rounded + spacing + default-mode semantic
+    colors + the non-default mode override map + the fixed spacing scale +
+    components). It is what :func:`design_md.apply_compiled` writes back, so it
+    must carry the brand inputs, not only the derived tokens.
     """
 
     theme_css: str
@@ -1658,32 +1658,35 @@ def _compiled_front_matter(model: _Model, brand: dict[str, Any]) -> dict[str, An
     """Assemble the **complete** YAML front matter for ``DESIGN.md``.
 
     Keeps the brand inputs (palette, typography, rounded, spacing) and adds the
-    derived semantic colors (light at the top of ``colors``, dark under
-    ``colors.dark``), the layout/control/icon/tile/stack tokens and a components
-    map. ``apply_compiled`` replaces the whole front matter, so a partial dict
-    would drop the brand inputs.
+    derived semantic colors, the override block for the non-default mode, the
+    spacing scale and a components map. ``apply_compiled`` replaces the whole
+    front matter, so a partial dict would drop the brand inputs.
+
+    The top level is the **default mode** (the spec's rule), the other enabled
+    mode is the override group under ``colors.dark`` or ``colors.light``. A
+    dark-first brand therefore gets light text at the top instead of a dark
+    canvas paired with a light-mode ``fg``.
     """
 
     fm = design_md._design_front_matter(brand)
 
     # ``_design_front_matter`` already emits the brand palette in the linter's
     # shape (hex strings; ``support`` as a scalar or a name->hex map). Keep it
-    # and merge the derived light semantic tokens only where a role is absent;
-    # ``canvas``/``surface``/``primary``/``accent`` and ``support`` keep the
-    # approved values. Dark overrides are a map of strings, never a nested
-    # colour object.
+    # and merge the default-mode semantic tokens only where a role is absent;
+    # the approved roles keep their values. The non-default mode is a map of
+    # strings, never a nested colour object.
     colors = fm.get("colors")
     if not isinstance(colors, dict):
         colors = {}
         fm["colors"] = colors
-    if "light" in model.modes:
-        light = _semantic_tokens(model, "light")
-        for key in SEMANTIC_COLOR_KEYS:
-            if key not in colors:
-                colors[key] = light[key]
-    if "dark" in model.modes:
-        dark = _semantic_tokens(model, "dark")
-        colors["dark"] = {key: dark[key] for key in SEMANTIC_COLOR_KEYS}
+    default = _semantic_tokens(model, model.default_mode)
+    for key in SEMANTIC_COLOR_KEYS:
+        if key not in colors:
+            colors[key] = default[key]
+    other_mode = "dark" if model.default_mode == "light" else "light"
+    if other_mode in model.modes:
+        overrides = _semantic_tokens(model, other_mode)
+        colors[other_mode] = {key: overrides[key] for key in SEMANTIC_COLOR_KEYS}
 
     # No ``recipe`` key here on purpose. Writing the resolved brand-wide recipe
     # into the front matter re-pins the default: ``recipes.recipe_for`` would
@@ -1693,30 +1696,43 @@ def _compiled_front_matter(model: _Model, brand: dict[str, Any]) -> dict[str, An
     # (``| Receita | ... |``), which ``apply_compiled`` leaves untouched, so it
     # still survives the build and keeps precedence in ``recipe_for``.
 
+    # The body's radius scale, not the profile name: components reference
+    # ``{rounded.sm}``/``{rounded.md}``/``{rounded.full}`` and must resolve to
+    # the same values the CSS `RADIUS_PROFILES` projects.
+    fm["rounded"] = {key: _css_px(model.radius[key]) for key in RADIUS_KEYS}
+
     layout = _layout_tokens(model)
-    fm["layout"] = {
-        key: layout[key]
-        for key in ("container", "container-wide", "gutter", "section-y", "chrome-h", "measure")
-    }
-    fm["control"] = {size: layout[f"control-{size}"] for size in ("sm", "md", "lg")}
-    fm["icon"] = {size: layout[f"icon-{size}"] for size in ("16", "20", "24", "32")}
-    fm["tile"] = {size: layout[f"tile-{size}"] for size in ("32", "36", "40", "48")}
-    fm["stack"] = {
-        name: layout[f"stack-{name}"] for name in ("tight", "compact", "block", "section")
-    }
+    # The fixed control/icon/tile/stack scales are spacing tokens: keep them in
+    # the supported ``spacing`` map (with the authored unit) instead of the five
+    # engine side-maps the linter reported as ``token-like-ignored``. The
+    # per-recipe geometry stays in ``theme.css`` only (it differs per format).
+    spacing = fm.get("spacing") if isinstance(fm.get("spacing"), dict) else {}
+    spacing = dict(spacing)
+    spacing.setdefault("base", model.unit)
+    for key in (
+        "control-sm",
+        "control-md",
+        "control-lg",
+        "icon-16",
+        "icon-20",
+        "icon-24",
+        "icon-32",
+        "tile-32",
+        "tile-36",
+        "tile-40",
+        "tile-48",
+        "stack-tight",
+        "stack-compact",
+        "stack-block",
+        "stack-section",
+    ):
+        spacing[key] = layout[key]
+    fm["spacing"] = spacing
+
     # Components use only the linter's sub-token vocabulary
     # (backgroundColor, textColor, typography, rounded, padding, size, height,
     # width) and reference tokens that exist in this compiled map. Geometry
-    # comes from the layout tokens; radius falls back to the active profile.
-    rounded_map = fm.get("rounded") if isinstance(fm.get("rounded"), dict) else {}
-    profile = next(iter(rounded_map), None)
-
-    def rounded_ref(*preferred: str) -> str | None:
-        for key in preferred:
-            if key in rounded_map:
-                return f"{{rounded.{key}}}"
-        return f"{{rounded.{profile}}}" if profile else None
-
+    # comes from the spacing scale above.
     def color_ref(key: str) -> str | None:
         return f"{{colors.{key}}}" if key in colors else None
 
@@ -1730,12 +1746,12 @@ def _compiled_front_matter(model: _Model, brand: dict[str, Any]) -> dict[str, An
     add(
         "button",
         height=layout["control-md"],
-        rounded=rounded_ref("sm"),
+        rounded="{rounded.sm}",
         backgroundColor=color_ref("primary"),
         textColor=color_ref("on-primary"),
     )
-    add("input", height=layout["control-lg"], rounded=rounded_ref("sm"))
-    add("chip", height=layout["control-sm"], rounded=rounded_ref("full"))
+    add("input", height=layout["control-lg"], rounded="{rounded.sm}")
+    add("chip", height=layout["control-sm"], rounded="{rounded.full}")
     add("icon", size=layout["icon-20"])
     add("tile", size=layout["tile-40"])
     # ``ink`` is the brand's text role and is mode-agnostic: the approved
@@ -1745,7 +1761,7 @@ def _compiled_front_matter(model: _Model, brand: dict[str, Any]) -> dict[str, An
     # read 1.20:1 and the linter must stay clean).
     add(
         "card",
-        rounded=rounded_ref("md"),
+        rounded="{rounded.md}",
         backgroundColor=color_ref("surface"),
         textColor=color_ref("ink"),
     )
@@ -1926,6 +1942,15 @@ def build_theme(
                 f"refusing to overwrite {', '.join(existing)} without --force"
             )
 
+    # DESIGN.md is the canonical state: compile it before the CSS projections
+    # (and atomically inside ``write_design``), so the document never lags the
+    # stylesheets it describes.
+    try:
+        updated = design_md.apply_compiled(doc, result.compiled)
+        design_md.write_design(path, updated, force=True)
+    except design_md.DesignError as exc:
+        raise BrandError(str(exc)) from exc
+
     targets[0].write_text(result.theme_css, encoding="utf-8")
     targets[1].write_text(result.tailwind_theme_css, encoding="utf-8")
     write_component_sheet(
@@ -1935,12 +1960,6 @@ def build_theme(
         result.tailwind_theme_css,
         force=True,
     )
-
-    try:
-        updated = design_md.apply_compiled(doc, result.compiled)
-        design_md.write_design(path, updated, force=True)
-    except design_md.DesignError as exc:
-        raise BrandError(str(exc)) from exc
     return result
 
 

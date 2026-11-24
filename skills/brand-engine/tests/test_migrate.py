@@ -12,6 +12,7 @@ import contextlib
 import copy
 import io
 import json
+import os
 import sys
 import tempfile
 from pathlib import Path
@@ -161,6 +162,21 @@ def test_main_cli(tmp_path):
     with contextlib.redirect_stdout(io.StringIO()):
         assert migrate.main(argv + ["--force"]) == 0
     assert dm.load_design(path).brand["name"] == "Maison Verre"
+
+
+def test_main_cli_defaults_to_brand_directory(tmp_path):
+    """The documented default is ``--out brand``, never the project root."""
+
+    previous = Path.cwd()
+    try:
+        os.chdir(tmp_path)
+        argv = ["--brand", str(FIXTURES / "luxury.brand.json")]
+        with contextlib.redirect_stdout(io.StringIO()):
+            assert migrate.main(argv) == 0
+    finally:
+        os.chdir(previous)
+    assert (tmp_path / "brand" / "DESIGN.md").is_file()
+    assert not (tmp_path / "DESIGN.md").exists()
 
 
 def test_fixture_migrations_match_committed_design_md(tmp_path):

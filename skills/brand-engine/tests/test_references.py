@@ -235,7 +235,7 @@ def test_tokens_documents_the_normalized_model() -> None:
         "build_theme(brand_path, out_dir, force=False)",
         "ThemeBuild(theme_css, tailwind_theme_css, compiled)",
         "load_brand(brand_path)",
-        "render_theme(brand)",
+        "render_theme(brand, recipe=None)",
         "resolve_brand_path(brand_flag=None, cwd=None)",
         "contrast_ratio(foreground, background)",
         "BrandError",
@@ -301,9 +301,13 @@ def test_design_md_documents_the_state_contract() -> None:
         assert extension in text, f"design-md.md must list the {extension!r} extension"
 
     # Compiled block and its ownership.
-    for token_group in ("layout", "control", "icon", "tile", "stack", "components"):
+    for token_group in ("spacing", "components"):
         assert token_group in lowered, (
             f"design-md.md must document the compiled {token_group!r} block"
+        )
+    for retired in ("layout:", "control:", "tile:", "stack:"):
+        assert retired not in lowered, (
+            f"design-md.md still documents the retired {retired.strip(':')} side-map"
         )
     assert "apply_compiled" in text, (
         "design-md.md must name the compiled-front-matter writer"
@@ -337,6 +341,61 @@ def test_design_md_documents_the_state_contract() -> None:
     assert "legacy_brand_path" in text or "brand.json" in text, (
         "design-md.md must say a legacy brand.json stops"
     )
+
+
+def test_design_md_compiled_example_matches_the_linter_vocabulary() -> None:
+    """The documented example must be the compiled shape, not the retired one."""
+
+    text = (REFS / "design-md.md").read_text(encoding="utf-8")
+    blocks = [
+        block
+        for block in re.findall(r"```yaml\n(.*?)```", text, re.DOTALL)
+        if "components:" in block
+    ]
+    assert blocks, "design-md.md has no compiled components example"
+    example = blocks[-1]
+    assert "min-height" not in example.lower(), (
+        "the components example must use the linter's height/rounded/color tokens"
+    )
+
+    allowed = {
+        "backgroundColor",
+        "textColor",
+        "typography",
+        "rounded",
+        "padding",
+        "size",
+        "height",
+        "width",
+    }
+    # Parse the example loosely: component name at two spaces, tokens below.
+    component = None
+    groups: dict[str, set[str]] = {}
+    in_components = False
+    for raw in example.splitlines():
+        if not raw.strip():
+            continue
+        line = raw.rstrip()
+        if line.strip() == "components:":
+            in_components = True
+            continue
+        if not in_components:
+            continue
+        if line.startswith("  ") and not line.startswith("    ") and line.endswith(":"):
+            component = line.strip().rstrip(":")
+            continue
+        if component and line.startswith("    ") and ":" in line:
+            key, value = line.strip().split(":", 1)
+            assert key in allowed, f"unexpected component token {key!r}"
+            for group, token in re.findall(r"\{([a-z-]+)\.([a-z0-9-]+)\}", value):
+                groups.setdefault(group, set()).add(token)
+    assert component is not None
+    for group, tokens in groups.items():
+        assert group in example, group
+        for token in tokens:
+            assert re.search(rf"(?m)^\s*{re.escape(token)}:", example), (
+                f"component reference {{{group}.{token}}} is undefined in the example"
+            )
 
 
 def test_formats_has_all_formats() -> None:
@@ -827,7 +886,9 @@ def test_references_have_no_v1_or_product_flavor() -> None:
         )
         assert "allowed_pairs" not in lowered, f"{name}.md still documents allowed_pairs"
         assert "colors.secondary" not in lowered, f"{name}.md still has v1 colour keys"
-        assert "colors.primary" not in lowered, f"{name}.md still has v1 colour keys"
+        assert not re.search(r"colors\.primary(?!\})", lowered), (
+            f"{name}.md still has v1 colour keys"
+        )
 
     assert '"version": 2' in read_ref("tokens"), "tokens.md must pin the v2 contract"
 
