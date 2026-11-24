@@ -1714,7 +1714,7 @@ def _compiled_front_matter(model: _Model, brand: dict[str, Any]) -> dict[str, An
     }
     fm["components"] = {
         "button": {"min-height": "var(--b-control-md)"},
-        "input": {"min-height": "var(--b-control-md)", "border-color": "var(--b-line-input)"},
+        "input": {"min-height": "var(--b-control-lg)", "border-color": "var(--b-line-input)"},
         "chip": {"min-height": "var(--b-control-sm)"},
         "icon": {"size": "var(--b-icon-20)"},
         "tile": {"size": "var(--b-tile-40)"},

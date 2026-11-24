@@ -857,6 +857,43 @@ def test_primitives_present_in_generated_page() -> None:
     assert ".be-btn" in page and ".be-input" in page and ".be-stack-compact" in page
 
 
+def test_icon_size_rules_present_in_generated_page() -> None:
+    """The checker accepts ``icon-NN`` and bare ``.be-icon``; both must size.
+
+    Silencing the ``icon-size-class`` WARN with a class that has no CSS would
+    let an unsized glyph pass, so the generated page must carry the rule.
+    """
+
+    import new_page as npg
+
+    page = npg.render_page("onepage", brand_data(), "Título")
+    for size in (16, 20, 24, 32):
+        assert f".icon-{size} {{" in page, f"missing .icon-{size} sizing rule"
+        assert f"font-size: var(--b-icon-{size})" in page, size
+
+    default_rule = re.search(r"\.be-icon \{[^}]*\}", page)
+    assert default_rule is not None, "missing .be-icon default rule"
+    rule = default_rule.group(0)
+    for declaration in (
+        "width: var(--b-icon-20)",
+        "height: var(--b-icon-20)",
+        "font-size: var(--b-icon-20)",
+    ):
+        assert declaration in rule, rule
+
+    # The bare .be-tile ancestor is also accepted, so it must size as well.
+    tile_rule = re.search(r"\.be-tile \{[^}]*\}", page)
+    assert tile_rule is not None, "missing .be-tile default rule"
+    tile = tile_rule.group(0)
+    for declaration in (
+        "width: var(--b-tile-40)",
+        "height: var(--b-tile-40)",
+        "font-size: var(--b-icon-24)",
+        "box-sizing: border-box",
+    ):
+        assert declaration in tile, tile
+
+
 def test_sheet_has_component_markers(tmp_path) -> None:
     mod = builder()
     out = tmp_path / "brand"
@@ -867,6 +904,8 @@ def test_sheet_has_component_markers(tmp_path) -> None:
     sheet = (out / "components" / "controls.html").read_text(encoding="utf-8")
     assert "<!-- COMPONENT: button-primary -->" in sheet
     assert "<!-- COMPONENT: input-default -->" in sheet
+    # The inlined component CSS survives: the sheet cannot lose its primitives.
+    assert ".be-btn {" in sheet
     # Standalone: the theme is inlined, never linked from a local file.
     assert "--b-canvas:" in sheet
     assert 'href="theme.css"' not in sheet

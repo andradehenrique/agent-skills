@@ -46,7 +46,11 @@ Rules cover the Task 3 HTML contract:
 - component consistency (WARN, never ERROR): controls with a raw
   ``h-*``/``min-h-*`` outside the ``be-*`` primitives
   (``raw-control-height``) and unsized Iconify icons (``icon-size-class``);
-- formats: ``app`` and ``brand-kit`` pages are accepted.
+- formats: ``app`` and ``brand-kit`` pages are accepted;
+- artifacts: a file that declares ``<meta name="be-artifact" content="…">``
+  (the generated component sheet) is not a page, so the page-shell rules
+  (logo sprite, breathing area, theme toggle, skip link) are skipped; the
+  structure, a11y, table and token rules still run.
 
 The checker is deliberately static: it does not need a browser, ``brand.json``
 or an internet connection. Contrast maths stays in ``build_theme.py``; a
@@ -455,6 +459,8 @@ DARK_BLOCK_RE = re.compile(
     re.S,
 )
 
+ARTIFACT_META_NAME = "be-artifact"
+
 LOGO_CLASSES = frozenset({"be-mark", "be-wordmark", "be-monogram", "be-brand"})
 MISUSE_TERMS = (
     ("recolor", r"recolor|recolorir|cor fora|gradiente no logo"),
@@ -739,6 +745,24 @@ def _is_theme_locked(doc: _Document) -> bool:
     return any("data-theme-lock" in element.attrs for element in doc.elements)
 
 
+def _is_artifact(doc: _Document) -> bool:
+    """True when the file declares itself a brand artifact, not a page.
+
+    The generated component sheet is HTML but has no page shell: no logo
+    sprite, no breathing-area comment, no theme toggle and no skip link. An
+    explicit ``<meta name="be-artifact" content="…">`` opts out of those
+    page-shell rules only; structure, a11y, table and token checks still run,
+    so real pages keep every rule.
+    """
+
+    return any(
+        element.tag == "meta"
+        and element.get("name").strip().lower() == ARTIFACT_META_NAME
+        and element.get("content").strip()
+        for element in doc.elements
+    )
+
+
 def _check_theme(doc: _Document, html: str) -> list[str]:
     """Require a toggle only for both-mode pages without a lock."""
 
@@ -884,7 +908,7 @@ def _check_structure(doc: _Document) -> list[str]:
         and element.get("href").strip()
         for element in doc.elements
     )
-    if not skip_link:
+    if not skip_link and not _is_artifact(doc):
         findings.append(_finding("WARN", "a11y", "missing skip link to the main content"))
 
     return findings
@@ -1962,9 +1986,11 @@ def check_html(html: str) -> list[str]:
     """Check an HTML string and return the findings (strings, ERROR/WARN)."""
 
     doc = _parse(html)
+    artifact = _is_artifact(doc)
     findings: list[str] = []
     findings.extend(_check_document(doc, html))
-    findings.extend(_check_theme(doc, html))
+    if not artifact:
+        findings.extend(_check_theme(doc, html))
     findings.extend(_check_structure(doc))
     findings.extend(_check_assets(doc))
     findings.extend(_check_events(doc))
@@ -1978,8 +2004,9 @@ def check_html(html: str) -> list[str]:
     findings.extend(_check_type_scale(doc, html))
     findings.extend(_check_spacing(doc, html))
     findings.extend(_check_gradient(doc, html))
-    findings.extend(_check_sprite(doc))
-    findings.extend(_check_logo_rules(doc))
+    if not artifact:
+        findings.extend(_check_sprite(doc))
+        findings.extend(_check_logo_rules(doc))
     findings.extend(_check_semantic_tokens(doc))
     return _finalize(findings)
 

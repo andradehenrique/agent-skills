@@ -150,14 +150,31 @@
     font-weight: var(--b-weight-display);
   }
 
-  .be-icon { display: inline-block; flex: none; }
+  /* ``.be-icon`` is the sized primitive; its documented default is 20px, so a
+     bare ``.be-icon`` wrapper always sizes the glyph it holds. */
+  .be-icon {
+    display: inline-flex; align-items: center; justify-content: center; flex: none;
+    width: var(--b-icon-20); height: var(--b-icon-20); font-size: var(--b-icon-20);
+    line-height: 1;
+  }
   .be-icon--16 { width: var(--b-icon-16); height: var(--b-icon-16); font-size: var(--b-icon-16); }
   .be-icon--20 { width: var(--b-icon-20); height: var(--b-icon-20); font-size: var(--b-icon-20); }
   .be-icon--24 { width: var(--b-icon-24); height: var(--b-icon-24); font-size: var(--b-icon-24); }
   .be-icon--32 { width: var(--b-icon-32); height: var(--b-icon-32); font-size: var(--b-icon-32); }
+  /* ``.icon-NN`` sizes a bare Iconify glyph without a wrapper; the checker
+     accepts this class, so the rule must exist or the WARN could be silenced
+     without sizing anything. */
+  .icon-16 { width: var(--b-icon-16); height: var(--b-icon-16); font-size: var(--b-icon-16); display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
+  .icon-20 { width: var(--b-icon-20); height: var(--b-icon-20); font-size: var(--b-icon-20); display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
+  .icon-24 { width: var(--b-icon-24); height: var(--b-icon-24); font-size: var(--b-icon-24); display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
+  .icon-32 { width: var(--b-icon-32); height: var(--b-icon-32); font-size: var(--b-icon-32); display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
 
   .be-tile {
     display: inline-flex; align-items: center; justify-content: center; flex: none;
+    box-sizing: border-box; padding: 0;
+    /* A bare tile defaults to the 40px plate (``components.tile`` default), so
+       the accepted ``.be-tile`` ancestor always sizes the glyph it holds. */
+    width: var(--b-tile-40); height: var(--b-tile-40); font-size: var(--b-icon-24);
     border-radius: var(--b-radius-md);
     background: var(--b-surface-muted); color: var(--b-fg-muted);
   }

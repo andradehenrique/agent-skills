@@ -485,6 +485,64 @@ def test_image_alt_required() -> None:
 
 
 # ---------------------------------------------------------------------------
+# Artifacts (component sheet)
+# ---------------------------------------------------------------------------
+
+
+ARTIFACT_META = '<meta name="be-artifact" content="component-sheet">'
+
+
+def test_artifact_declaration_skips_page_shell_rules() -> None:
+    html = build(
+        sprite=False,
+        breathing=False,
+        toggle=False,
+        head_extra=ARTIFACT_META,
+    ).replace(SKIP_LINK, "")
+    assert findings(html) == [], findings(html)
+
+
+def test_page_shell_rules_still_apply_without_the_artifact_meta() -> None:
+    html = build(sprite=False, breathing=False, toggle=False)
+    for rule in ("sprite", "logo-breathing", "structure"):
+        assert_rule(html, rule)
+    assert_rule(build().replace(SKIP_LINK, ""), "a11y", severity="WARN")
+
+
+def test_artifact_keeps_a11y_checks_that_apply() -> None:
+    broken = build(
+        '<img src="data:image/png;base64,AA">',
+        sprite=False,
+        breathing=False,
+        toggle=False,
+        head_extra=ARTIFACT_META,
+    )
+    assert_rule(broken, "images")
+
+
+def test_component_sheet_reports_zero_errors() -> None:
+    import build_theme as bt
+    import design_md
+
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / "brand"
+        out.mkdir()
+        design = out / "DESIGN.md"
+        design.write_text(
+            design_md.new_design(design_md.load_design(BRAND).brand),
+            encoding="utf-8",
+        )
+        bt.build_theme(design, out, force=True)
+
+        sheet = out / "components" / "controls.html"
+        markup = sheet.read_text(encoding="utf-8")
+        assert 'name="be-artifact"' in markup, "the sheet must declare its artifact role"
+        results = checker().check_page(sheet)
+        errors = [item for item in results if item.startswith("ERROR")]
+        assert not errors, errors
+
+
+# ---------------------------------------------------------------------------
 # Formats
 # ---------------------------------------------------------------------------
 

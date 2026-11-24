@@ -55,26 +55,27 @@ primitive has one `<!-- COMPONENT: name -->` marker and a stable `id`
 visible focus and a name on every control are part of the primitive, not an
 extra.
 
+The shipped starter skeletons still use the legacy `h-*`/`text-base` idiom; new
+markup uses the primitives. The generator migration is tracked separately.
+
 ## Actions
 
 **When:** every page; one primary action per view, at most one secondary.
 
 ```html
-<a href="#contato"
-   class="inline-flex h-6 items-center gap-1 rounded-md bg-primary px-3 text-sm font-semibold text-on-primary no-underline hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
+<a href="#contato" class="be-btn be-btn--primary">
   Falar com a gente
-  <iconify-icon icon="fluent:arrow-right-24-regular" aria-hidden="true" class="text-base"></iconify-icon>
+  <iconify-icon icon="fluent:arrow-right-24-regular" aria-hidden="true" class="be-icon--20"></iconify-icon>
 </a>
-<button type="button"
-        class="inline-flex h-6 items-center rounded-md border border-line-input bg-surface px-3 text-sm font-semibold text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
-  Ver detalhes
-</button>
+<button type="button" class="be-btn be-btn--secondary">Ver detalhes</button>
 ```
 
 **Rules:** `bg-primary` always pairs with `text-on-primary` and
-`hover:bg-primary-hover`; never hand-pick a hover color. On an optional brand
-band, text and links use `text-on-band` / `text-on-band-muted`. Controls use
-`border-line-input`, not `border-line`. A link navigates; a `<button>` acts.
+`hover:bg-primary-hover`; never hand-pick a hover color. `.be-btn--primary`
+already carries that pair, so reach for the primitive before the utilities. On
+an optional brand band, text and links use `text-on-band` /
+`text-on-band-muted`. Controls use `border-line-input`, not `border-line` — the
+secondary primitive does it. A link navigates; a `<button>` acts.
 **A11y:** visible focus ring, 24×24px minimum target, action text states the
 outcome. Icon-only actions need `aria-label`.
 
@@ -83,16 +84,15 @@ outcome. Icon-only actions need `aria-label`.
 **When:** status, category, filter or an attribute list — not decoration.
 
 ```html
-<span class="inline-flex items-center gap-1 rounded-full bg-success-soft px-2 py-1 text-xs font-medium text-on-success-soft">
-  <iconify-icon icon="fluent:checkmark-circle-24-regular" aria-hidden="true"></iconify-icon>
+<span class="be-badge bg-success-soft text-on-success-soft">
+  <iconify-icon icon="fluent:checkmark-circle-24-regular" aria-hidden="true" class="be-icon--16"></iconify-icon>
   Ativo
 </span>
-<span class="inline-flex items-center rounded-full border border-line px-2 py-1 text-xs text-fg-muted">
-  Categoria
-</span>
+<span class="be-chip">Categoria</span>
 ```
 
-**Rules:** the sentence carries the meaning; color is reinforcement. Use
+**Rules:** the sentence carries the meaning; color is reinforcement. `.be-chip`
+and `.be-badge` already provide the control height, radius and gap. Use
 `*-soft` with `on-*-soft` for feedback badges, `primary-soft` with
 `on-primary-soft` for brand chips. **A11y:** never color-only; keep the text
 label inside the badge. A removable chip is a `<button>` with an accessible
@@ -140,7 +140,7 @@ paragraph.
 
 ```html
 <div role="note" class="flex items-start gap-2 rounded-lg bg-info-soft p-3">
-  <iconify-icon icon="fluent:info-24-regular" aria-hidden="true" class="mt-1 text-base text-info"></iconify-icon>
+  <iconify-icon icon="fluent:info-24-regular" aria-hidden="true" class="be-icon--24 mt-1 text-info"></iconify-icon>
   <p class="text-sm text-fg">[placeholder — o que muda a leitura do bloco.]</p>
 </div>
 ```
@@ -319,10 +319,10 @@ configured yet.
 ```html
 <section data-state="empty" aria-labelledby="vazio"
          class="rounded-lg border border-dashed border-line-strong bg-surface p-6 text-center">
-  <iconify-icon icon="fluent:document-24-regular" aria-hidden="true" class="text-2xl text-fg-subtle"></iconify-icon>
+  <iconify-icon icon="fluent:document-24-regular" aria-hidden="true" class="be-icon--32 text-fg-subtle"></iconify-icon>
   <h3 id="vazio" class="mt-2 text-base font-semibold">Nada por aqui ainda</h3>
   <p class="mt-1 text-sm text-fg-muted">[placeholder — o que fazer quando a lista está vazia.]</p>
-  <button type="button" class="mt-3 inline-flex h-6 items-center rounded-md bg-primary px-3 text-sm font-semibold text-on-primary hover:bg-primary-hover">Criar o primeiro</button>
+  <button type="button" class="be-btn be-btn--primary mt-3">Criar o primeiro</button>
 </section>
 ```
 
@@ -355,22 +355,23 @@ the loading text once, not once per block.
 **When:** collecting or editing input; contact, filters, settings.
 
 ```html
-<form class="space-y-3">
-  <div>
+<form class="be-stack-block">
+  <div class="be-stack-compact">
     <label for="campo" class="block text-sm font-medium">[placeholder — rótulo]</label>
-    <input id="campo" name="campo" type="text" aria-describedby="campo-ajuda"
-           class="mt-1 h-6 w-full rounded-md border border-line-input bg-surface px-2 text-sm text-fg">
-    <p id="campo-ajuda" class="mt-1 text-xs text-fg-subtle">[placeholder — formato esperado.]</p>
+    <input id="campo" name="campo" type="text" aria-describedby="campo-ajuda" class="be-input">
+    <p id="campo-ajuda" class="text-xs text-fg-subtle">[placeholder — formato esperado.]</p>
   </div>
   <p id="campo-erro" role="alert" class="text-sm text-danger">[placeholder — o que corrigir.]</p>
-  <button type="submit" class="inline-flex h-6 items-center rounded-md bg-primary px-3 text-sm font-semibold text-on-primary hover:bg-primary-hover">Salvar</button>
+  <button type="submit" class="be-btn be-btn--primary">Salvar</button>
 </form>
 ```
 
 **Rules:** every control has a visible `<label>`; help text is always visible
 and linked with `aria-describedby`; errors use `text-danger` and explain the
-fix. Boundaries use `border-line-input`. **A11y:** no placeholder as the only
-label, no `outline: none`, error summary announced with `role="alert"`.
+fix. `.be-input` carries the 48px `min-height` and the `border-line-input`
+boundary; `.be-btn--primary` carries the primary fill and hover.
+**A11y:** no placeholder as the only label, no `outline: none`, error summary
+announced with `role="alert"`.
 
 ## Avatar
 
@@ -445,17 +446,18 @@ the frame adds no focusable controls.
 **When:** reinforcing a label, marking a state, or a familiar action.
 
 ```html
-<iconify-icon icon="fluent:checkmark-circle-24-regular" aria-hidden="true" class="text-base text-success"></iconify-icon>
-<button type="button" aria-label="Fechar" class="inline-flex size-6 items-center justify-center rounded-md text-fg-muted hover:bg-surface-muted hover:text-fg">
-  <iconify-icon icon="fluent:dismiss-24-regular" aria-hidden="true" class="text-base"></iconify-icon>
+<iconify-icon icon="fluent:checkmark-circle-24-regular" aria-hidden="true" class="be-icon--20 text-success"></iconify-icon>
+<button type="button" aria-label="Fechar" class="be-btn be-btn--icon text-fg-muted">
+  <iconify-icon icon="fluent:dismiss-24-regular" aria-hidden="true" class="be-icon--20"></iconify-icon>
 </button>
-<iconify-icon icon="fluent:warning-24-regular" role="img" aria-label="Atenção" class="text-base text-warning"></iconify-icon>
+<iconify-icon icon="fluent:warning-24-regular" role="img" aria-label="Atenção" class="be-icon--20 text-warning"></iconify-icon>
 ```
 
-**Rules:** icons inherit `currentColor`, so `text-*` and dark work automatically.
-The family comes from `design.icons.family`; the generator rewrites the Fluent
-names listed in `assets/icons.json`, and raw Iconify names are allowed for
-everything else. One family per page. **A11y:** decorative icons are
-`aria-hidden="true"`; a meaningful icon needs `role="img"` plus `aria-label` and
-should never be the only name of a control. Offline, icons do not render — keep
-the text label.
+**Rules:** icons inherit `currentColor`, so `text-*` and dark work
+automatically. Size comes from `.be-icon--16/20/24/32` (or the `.icon-16/20/24/32`
+utilities on a bare glyph); 20 is the default. The family comes from
+`design.icons.family`; the generator rewrites the Fluent names listed in
+`assets/icons.json`, and raw Iconify names are allowed for everything else. One
+family per page. **A11y:** decorative icons are `aria-hidden="true"`; a
+meaningful icon needs `role="img"` plus `aria-label` and should never be the
+only name of a control. Offline, icons do not render — keep the text label.
