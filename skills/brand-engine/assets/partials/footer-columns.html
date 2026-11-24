@@ -3,7 +3,7 @@
     <div class="grid gap-6 md:grid-cols-[2fr_1fr_1fr]">
       <div>
         {{LOGO_HEADER}}
-        <p class="mt-2 max-w-sm text-sm text-fg-muted">{{BRAND_NAME}} · [placeholder — uma linha sobre a marca.]</p>
+        <p class="mt-2 max-w-sm text-sm text-fg-muted">{{BRAND_NAME}} · {{DEMO_BRAND_LINE}}</p>
       </div>
       <nav aria-label="Rodapé: seções">
         <p class="text-xs font-semibold uppercase tracking-widest text-fg-subtle">Seções</p>
@@ -12,15 +12,16 @@
       <div>
         <p class="text-xs font-semibold uppercase tracking-widest text-fg-subtle">Contato</p>
         <ul class="mt-2 space-y-1 text-sm">
-          <li><a href="#conteudo" class="block rounded-md px-2 py-1 text-fg-muted no-underline hover:bg-surface-muted hover:text-fg">[placeholder — e-mail]</a></li>
-          <li><a href="#conteudo" class="block rounded-md px-2 py-1 text-fg-muted no-underline hover:bg-surface-muted hover:text-fg">[placeholder — telefone]</a></li>
-          <li><a href="#conteudo" class="block rounded-md px-2 py-1 text-fg-muted no-underline hover:bg-surface-muted hover:text-fg">[placeholder — endereço]</a></li>
+          <li><a href="#conteudo" class="block rounded-md px-2 py-1 text-fg-muted no-underline hover:bg-surface-muted hover:text-fg">{{DEMO_CONTATO}}</a></li>
+          <li><a href="#conteudo" class="block rounded-md px-2 py-1 text-fg-muted no-underline hover:bg-surface-muted hover:text-fg">{{DEMO_FOOTER_PHONE}}</a></li>
+          <li><a href="#conteudo" class="block rounded-md px-2 py-1 text-fg-muted no-underline hover:bg-surface-muted hover:text-fg">{{DEMO_FOOTER_ADDRESS}}</a></li>
         </ul>
       </div>
     </div>
     <div class="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 text-xs text-fg-subtle">
       <span>© {{BRAND_NAME}}</span>
-      <span>[placeholder — dados legais e ano]</span>
+      {{DEMO_NOTE}}
+      <span>{{DEMO_LEGAL}}</span>
     </div>
   </div>
 </footer>

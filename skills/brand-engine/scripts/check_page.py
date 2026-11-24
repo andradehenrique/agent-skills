@@ -25,6 +25,10 @@ Rules cover the Task 3 HTML contract:
   page is not locked with ``data-theme-lock``;
 - static a11y: accessible names, table ``caption``/``th``/``scope``, duplicate
   ids, dangling ARIA/fragment references, no inline handlers on ``div``;
+- content mode: a page declaring ``<body data-content="demo">`` must carry the
+  visible ``[data-demo-note]`` label and must not contain a ``[placeholder``;
+  ``data-content="real"`` must not carry the demo label and may keep
+  placeholders (WARN otherwise); a page without the attribute is not checked;
 - tokens only: no bare hex, palette utilities, raw colours or arbitrary colours
   in content classes/styles, inline styles or non-generated ``<style>`` blocks;
   feedback (``success``/``warning``/``danger``/``info`` with soft/solid/on
@@ -1992,6 +1996,56 @@ def _check_brand(brand_path: str | Path, html: str) -> list[str]:
     return findings
 
 
+def _check_content(doc: _Document, html: str) -> list[str]:
+    """Enforce the content-mode contract marked on ``<body data-content>``.
+
+    Demo is the default of the generator, but the checker only enforces the
+    contract when the page declares it: a demo page must carry the visible
+    ``[data-demo-note]`` label and must not contain a ``[placeholder``; a real
+    page must not carry the demo label and may keep placeholders.
+    """
+
+    body = doc.body
+    mode = body.get("data-content").strip().lower() if body is not None else ""
+    if mode not in ("demo", "real"):
+        return []
+
+    has_note = any("data-demo-note" in element.attrs for element in doc.elements)
+    has_placeholder = "[placeholder" in html.lower()
+
+    if mode == "demo":
+        findings: list[str] = []
+        if not has_note:
+            findings.append(
+                _finding(
+                    "ERROR",
+                    "content",
+                    'demo page needs the visible label '
+                    '([data-demo-note] "Demonstração · conteúdo fictício")',
+                )
+            )
+        if has_placeholder:
+            findings.append(
+                _finding(
+                    "ERROR",
+                    "content",
+                    "demo page contains a [placeholder]; demo materials carry "
+                    "fictional content instead (use Conteúdo | real for gaps)",
+                )
+            )
+        return findings
+
+    if has_note:
+        return [
+            _finding(
+                "WARN",
+                "content",
+                "real-mode page carries the demo label; remove [data-demo-note]",
+            )
+        ]
+    return []
+
+
 def check_html(html: str) -> list[str]:
     """Check an HTML string and return the findings (strings, ERROR/WARN)."""
 
@@ -1999,6 +2053,7 @@ def check_html(html: str) -> list[str]:
     artifact = _is_artifact(doc)
     findings: list[str] = []
     findings.extend(_check_document(doc, html))
+    findings.extend(_check_content(doc, html))
     if not artifact:
         findings.extend(_check_theme(doc, html))
     findings.extend(_check_structure(doc))

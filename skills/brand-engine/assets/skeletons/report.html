@@ -1,4 +1,4 @@
-<body class="min-h-svh bg-canvas font-sans text-fg antialiased" data-format="report">
+<body class="min-h-svh bg-canvas font-sans text-fg antialiased" data-format="report" data-content="{{CONTENT}}">
   <a href="#conteudo" class="be-skip">Pular para o conteúdo</a>
 
   <!-- chrome: header/footer come from assets/partials; the recipe picks the variant. -->
@@ -12,40 +12,40 @@
       <p class="text-xs font-semibold uppercase tracking-widest text-accent">Relatório</p>
       <h1 id="report-title" class="mt-2 text-3xl font-semibold tracking-tight md:text-5xl">{{TITLE}}</h1>
       <p class="mt-3 max-w-2xl text-lg text-fg-muted">{{PURPOSE}}</p>
-      <p class="mt-3 text-sm text-fg-subtle">[placeholder — período · responsável · versão]</p>
+      <p class="mt-3 text-sm text-fg-subtle">{{DEMO_REPORT_META}}</p>
     </section>
 
     <!-- report:summary · 3–4 números com base de comparação declarada. -->
     <section aria-labelledby="resumo" class="py-6">
       <h2 id="resumo" class="text-2xl font-semibold tracking-tight">Resumo executivo</h2>
-      <p class="mt-2 max-w-3xl text-fg-muted">[placeholder — três frases: o que mudou, por quê e o que fazer agora.]</p>
+      <p class="mt-2 max-w-3xl text-fg-muted">{{DEMO_REPORT_SUMMARY}}</p>
       <div class="mt-4 flex items-start gap-3 rounded-lg bg-success-soft p-3">
         <iconify-icon icon="fluent:checkmark-circle-24-regular" aria-hidden="true" class="mt-1 be-icon--20 text-success"></iconify-icon>
         <div>
-          <p class="text-sm font-semibold text-on-success-soft">[placeholder — estado do período]</p>
-          <p class="mt-1 text-sm text-fg-muted">[placeholder — o que mudou, contra qual base e o que isso permite concluir.]</p>
+          <p class="text-sm font-semibold text-on-success-soft">{{DEMO_REPORT_STATUS}}</p>
+          <p class="mt-1 text-sm text-fg-muted">{{DEMO_REPORT_STATUS_NOTE}}</p>
         </div>
       </div>
       <dl class="mt-6 grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-4">
         <div class="border-t-2 border-primary pt-2">
-          <dt class="text-sm text-fg-muted">[placeholder — indicador]</dt>
-          <dd class="mt-1 text-3xl font-semibold tabular-nums">[00]</dd>
-          <p class="mt-1 text-xs text-fg-subtle">[placeholder — base e período]</p>
+          <dt class="text-sm text-fg-muted">{{DEMO_METRICA_1_BASE}}</dt>
+          <dd class="mt-1 text-3xl font-semibold tabular-nums">{{DEMO_METRICA_1_VALOR}}</dd>
+          <p class="mt-1 text-xs text-fg-subtle">{{DEMO_METRICA_1_PERIODO}}</p>
         </div>
         <div class="border-t-2 border-primary pt-2">
-          <dt class="text-sm text-fg-muted">[placeholder — indicador]</dt>
-          <dd class="mt-1 text-3xl font-semibold tabular-nums">[00%]</dd>
-          <p class="mt-1 text-xs text-fg-subtle">[placeholder — base e período]</p>
+          <dt class="text-sm text-fg-muted">{{DEMO_METRICA_2_BASE}}</dt>
+          <dd class="mt-1 text-3xl font-semibold tabular-nums">{{DEMO_METRICA_2_VALOR}}</dd>
+          <p class="mt-1 text-xs text-fg-subtle">{{DEMO_METRICA_2_PERIODO}}</p>
         </div>
         <div class="border-t-2 border-line-strong pt-2">
-          <dt class="text-sm text-fg-muted">[placeholder — indicador]</dt>
-          <dd class="mt-1 text-3xl font-semibold tabular-nums">[00]</dd>
-          <p class="mt-1 text-xs text-fg-subtle">[placeholder — base e período]</p>
+          <dt class="text-sm text-fg-muted">{{DEMO_METRICA_3_BASE}}</dt>
+          <dd class="mt-1 text-3xl font-semibold tabular-nums">{{DEMO_METRICA_3_VALOR}}</dd>
+          <p class="mt-1 text-xs text-fg-subtle">{{DEMO_METRICA_3_PERIODO}}</p>
         </div>
         <div class="border-t-2 border-line-strong pt-2">
-          <dt class="text-sm text-fg-muted">[placeholder — indicador]</dt>
-          <dd class="mt-1 text-3xl font-semibold tabular-nums">[00]</dd>
-          <p class="mt-1 text-xs text-fg-subtle">[placeholder — base e período]</p>
+          <dt class="text-sm text-fg-muted">{{DEMO_METRICA_4_BASE}}</dt>
+          <dd class="mt-1 text-3xl font-semibold tabular-nums">{{DEMO_METRICA_4_VALOR}}</dd>
+          <p class="mt-1 text-xs text-fg-subtle">{{DEMO_METRICA_4_PERIODO}}</p>
         </div>
       </dl>
     </section>
@@ -53,10 +53,10 @@
     <!-- report:data · caption descreve o recorte; th em toda coluna. -->
     <section aria-labelledby="dados" class="border-t border-line py-6">
       <h2 id="dados" class="text-2xl font-semibold tracking-tight">Dados</h2>
-      <p class="mt-2 max-w-2xl text-fg-muted">[placeholder — como os dados foram coletados e o que fica de fora.]</p>
+      <p class="mt-2 max-w-2xl text-fg-muted">{{DEMO_REPORT_DATA_INTRO}}</p>
       <div class="be-scroll-x mt-4 rounded-lg border border-line bg-surface">
         <table class="be-table min-w-[560px]">
-          <caption>Indicadores por período — [placeholder — recorte e fonte].</caption>
+          <caption>{{DEMO_REPORT_CAPTION}}</caption>
           <thead>
             <tr>
               <th scope="col">Indicador</th>
@@ -67,22 +67,22 @@
           </thead>
           <tbody>
             <tr>
-              <td class="font-medium">[placeholder — indicador A]</td>
-              <td>[placeholder — período]</td>
-              <td class="text-right tabular-nums">[00]</td>
-              <td class="text-right tabular-nums">[+00%]</td>
+              <td class="font-medium">{{DEMO_METRICA_1_BASE}}</td>
+              <td>{{DEMO_REPORT_PERIOD}}</td>
+              <td class="text-right tabular-nums">{{DEMO_METRICA_1_VALOR}}</td>
+              <td class="text-right tabular-nums">{{DEMO_REPORT_TREND_1}}</td>
             </tr>
             <tr>
-              <td class="font-medium">[placeholder — indicador B]</td>
-              <td>[placeholder — período]</td>
-              <td class="text-right tabular-nums">[00]</td>
-              <td class="text-right tabular-nums">[-00%]</td>
+              <td class="font-medium">{{DEMO_METRICA_2_BASE}}</td>
+              <td>{{DEMO_REPORT_PERIOD}}</td>
+              <td class="text-right tabular-nums">{{DEMO_METRICA_2_VALOR}}</td>
+              <td class="text-right tabular-nums">{{DEMO_REPORT_TREND_2}}</td>
             </tr>
             <tr>
-              <td class="font-medium">[placeholder — indicador C]</td>
-              <td>[placeholder — período]</td>
-              <td class="text-right tabular-nums">[00]</td>
-              <td class="text-right tabular-nums">[00%]</td>
+              <td class="font-medium">{{DEMO_METRICA_3_BASE}}</td>
+              <td>{{DEMO_REPORT_PERIOD}}</td>
+              <td class="text-right tabular-nums">{{DEMO_METRICA_3_VALOR}}</td>
+              <td class="text-right tabular-nums">{{DEMO_REPORT_TREND_3}}</td>
             </tr>
           </tbody>
         </table>
@@ -92,10 +92,10 @@
     <!-- report:chart · uma série destacada; a tabela de dados é o fallback acessível. -->
     <section aria-labelledby="tendencia" class="border-t border-line py-6">
       <h2 id="tendencia" class="text-2xl font-semibold tracking-tight">Tendência</h2>
-      <p class="mt-2 max-w-2xl text-fg-muted">[placeholder — o que a série mostra, unidade e recorte.]</p>
+      <p class="mt-2 max-w-2xl text-fg-muted">{{DEMO_REPORT_CHART_INTRO}}</p>
       <figure class="mt-4 rounded-lg border border-line bg-surface p-4">
-        <canvas id="report-chart" height="240" role="img" aria-label="[placeholder — série do período; os mesmos dados estão na tabela de dados.]"></canvas>
-        <figcaption class="mt-3 text-xs text-fg-subtle">[placeholder — fonte e período; a tabela de dados correspondente traz os mesmos valores quando preenchida.]</figcaption>
+        <canvas id="report-chart" height="240" role="img" aria-label="{{DEMO_REPORT_CHART_ALT}}"></canvas>
+        <figcaption class="mt-3 text-xs text-fg-subtle">{{DEMO_REPORT_CHART_CAPTION}}</figcaption>
       </figure>
       {{CHART_SCRIPT}}
       <script>
@@ -104,8 +104,8 @@
           BrandCharts.create("report-chart", {
             type: "line",
             data: {
-              labels: ["[01]", "[02]", "[03]", "[04]"],
-              datasets: [{ label: "[placeholder — série]", data: [0, 0, 0, 0], tension: 0.3 }]
+              labels: {{DEMO_CHART_LABELS}},
+              datasets: [{ label: "{{DEMO_CHART_SERIES}}", data: {{DEMO_CHART_DATA}}, tension: 0.3 }]
             },
             options: {
               plugins: { legend: { display: false } },
@@ -122,18 +122,18 @@
       <div class="mt-4 grid gap-4 md:grid-cols-3">
         <article class="rounded-lg border border-line bg-surface p-4">
           <h3 class="text-lg font-semibold">Achado 01</h3>
-          <p class="mt-2 text-sm text-fg-muted">[placeholder — o que os dados mostram, em uma frase.]</p>
-          <p class="mt-2 text-xs text-fg-subtle">Evidência: [placeholder — tabela ou seção].</p>
+          <p class="mt-2 text-sm text-fg-muted">{{DEMO_FINDING_1}}</p>
+          <p class="mt-2 text-xs text-fg-subtle">{{DEMO_EVIDENCE_1}}</p>
         </article>
         <article class="rounded-lg border border-line bg-surface p-4">
           <h3 class="text-lg font-semibold">Achado 02</h3>
-          <p class="mt-2 text-sm text-fg-muted">[placeholder — o que os dados mostram, em uma frase.]</p>
-          <p class="mt-2 text-xs text-fg-subtle">Evidência: [placeholder — tabela ou seção].</p>
+          <p class="mt-2 text-sm text-fg-muted">{{DEMO_FINDING_2}}</p>
+          <p class="mt-2 text-xs text-fg-subtle">{{DEMO_EVIDENCE_2}}</p>
         </article>
         <article class="rounded-lg border border-line bg-surface p-4">
           <h3 class="text-lg font-semibold">Achado 03</h3>
-          <p class="mt-2 text-sm text-fg-muted">[placeholder — o que os dados mostram, em uma frase.]</p>
-          <p class="mt-2 text-xs text-fg-subtle">Evidência: [placeholder — tabela ou seção].</p>
+          <p class="mt-2 text-sm text-fg-muted">{{DEMO_FINDING_3}}</p>
+          <p class="mt-2 text-xs text-fg-subtle">{{DEMO_EVIDENCE_3}}</p>
         </article>
       </div>
     </section>
@@ -142,9 +142,9 @@
     <section aria-labelledby="recomendacoes" class="border-t border-line py-6">
       <h2 id="recomendacoes" class="text-2xl font-semibold tracking-tight">Recomendações</h2>
       <ol class="mt-4 list-decimal space-y-2 pl-4 text-fg">
-        <li>[placeholder — ação 01 · dono · prazo]</li>
-        <li>[placeholder — ação 02 · dono · prazo]</li>
-        <li>[placeholder — ação 03 · dono · prazo]</li>
+        <li>{{DEMO_REPORT_ACTION_1}}</li>
+        <li>{{DEMO_REPORT_ACTION_2}}</li>
+        <li>{{DEMO_REPORT_ACTION_3}}</li>
       </ol>
     </section>
 

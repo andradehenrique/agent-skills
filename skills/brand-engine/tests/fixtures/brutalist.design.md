@@ -65,6 +65,7 @@ Caso fictício de demonstração: empresa, pessoas, números, contato e dados le
 | Métrica 1 | 9 · projetos por ano · no estúdio |
 | Métrica 2 | 3 · bairros atendidos · na última temporada |
 | Métrica 3 | 76% · de peças reaproveitadas · entre projetos |
+| Métrica 4 | 4,8 · de satisfação do público · de 0 a 5 |
 | Depoimento | Sinalização boa é a que some e deixa o lugar aparecer. |
 | Autor | Davi Lins · educador do programa · Coletivo Alvorada |
 | Contato | contato@coletivoalvorada.example.com |

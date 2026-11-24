@@ -1,4 +1,4 @@
-<body class="min-h-svh bg-canvas font-sans text-fg antialiased" data-format="manual">
+<body class="min-h-svh bg-canvas font-sans text-fg antialiased" data-format="manual" data-content="{{CONTENT}}">
   <a href="#conteudo" class="be-skip">Pular para o conteúdo</a>
 
   <!-- chrome: header/footer come from assets/partials; the recipe picks the variant. -->
@@ -62,7 +62,7 @@
         </figure>
         <figure class="rounded-lg border border-line bg-surface p-4">
           <figcaption class="text-xs font-semibold uppercase tracking-widest text-fg-subtle">Errado</figcaption>
-          <blockquote class="mt-2 text-fg-muted">[placeholder — a mesma informação em tom oposto: genérica, sem ponto de vista e sem prova.]</blockquote>
+          <blockquote class="mt-2 text-fg-muted">{{DEMO_MANUAL_WRONG}}</blockquote>
         </figure>
       </div>
     </section>
@@ -264,6 +264,7 @@
     <section aria-labelledby="aplicacoes" class="border-t border-line pt-8">
       <h2 id="aplicacoes" class="text-2xl font-semibold tracking-tight md:text-3xl">Aplicações</h2>
       <p class="mt-2 max-w-3xl text-fg-muted">As peças abaixo provam o sistema fora do manual. O brand-kit vivo reúne os mesmos componentes em light e dark.</p>
+      <p class="mt-2 max-w-3xl text-sm text-fg-muted">{{DEMO_CASE}}</p>
       <div class="mt-6 grid gap-4 sm:grid-cols-2">
         {{APPLICATION_CARDS}}
       </div>

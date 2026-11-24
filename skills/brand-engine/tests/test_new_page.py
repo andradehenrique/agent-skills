@@ -692,13 +692,148 @@ def test_font_links_include_display_and_body() -> None:
 
 
 def test_manual_nao_somos_fallback() -> None:
-    data = brand("forno-e-brasa")
-    data = json.loads(json.dumps(data))
+    data = real_brand()
     data["attributes"] = ["artesanal", "lunar"]
 
     html = generator().render_page("manual", data, "Manual", None)
     assert "industrial" in html, "a known attribute uses the antonym map"
     assert "[placeholder — oposto de lunar]" in html
+
+    # Demo mode never leaves a placeholder: the unknown attribute gets copy.
+    demo = brand("forno-e-brasa")
+    demo["attributes"] = ["artesanal", "lunar"]
+    html = generator().render_page("manual", demo, "Manual", None)
+    assert "industrial" in html
+    assert "oposto de lunar" in html
+    assert "[placeholder" not in html.lower()
+
+
+# ---------------------------------------------------------------------------
+# Demo content rendering (Conteúdo | demo is the default)
+# ---------------------------------------------------------------------------
+
+
+def real_brand(fixture: str = "forno-e-brasa") -> dict:
+    """The same fixture switched to real mode: no demo block, placeholders on."""
+    data = json.loads(json.dumps(brand(fixture)))
+    data["content"] = "real"
+    data["demo"] = {}
+    return data
+
+
+def test_demo_pages_have_no_placeholders_and_carry_the_note() -> None:
+    for fmt in EXPECTED_FORMATS:
+        html = render(fmt)
+        assert 'data-content="demo"' in html, fmt
+        assert "[placeholder" not in html.lower(), (
+            f"{fmt} still renders a [placeholder] in demo mode"
+        )
+        assert "data-demo-note" in html, f"{fmt} is missing the demo note"
+        assert "Demonstração · conteúdo fictício" in html, fmt
+
+
+def test_real_pages_keep_placeholders_and_no_note() -> None:
+    mod = generator()
+    for fmt in EXPECTED_FORMATS:
+        html = mod.render_page(fmt, real_brand(), "Forno & Brasa")
+        assert 'data-content="real"' in html, fmt
+        assert "data-demo-note" not in html, f"{fmt} leaks the demo note in real mode"
+        assert "Demonstração · conteúdo fictício" not in html, fmt
+
+    for fmt in ("manual", "onepage", "report", "app", "brand-kit", "deck", "social"):
+        html = mod.render_page(fmt, real_brand(), "Forno & Brasa")
+        assert "[placeholder" in html, (
+            f"{fmt} must keep v0.3 placeholders in real mode"
+        )
+
+
+def test_demo_block_reaches_every_format() -> None:
+    data = brand("forno-e-brasa")
+    demo = data["demo"]
+    metric_value = demo["Métrica 1"].split(" · ")[0]
+    metric4_value = demo["Métrica 4"].split(" · ")[0]
+
+    onepage = render("onepage")
+    assert demo["Depoimento"] in onepage
+    assert demo["Autor"] in onepage
+    assert metric_value in onepage
+    assert metric4_value in onepage
+
+    report = render("report")
+    assert demo["Empresa"] in report
+    assert metric4_value in report
+
+    app = render("app")
+    assert demo["Pessoa 1"].split(" · ")[0] in app
+    assert metric4_value in app
+
+    deck = render("deck")
+    assert demo["Depoimento"] in deck
+    assert demo["Autor"] in deck
+
+    social = render("social")
+    assert demo["Oferta"] in social
+
+    manual = render("manual")
+    assert demo["Case"] in manual
+
+    kit = render("brand-kit")
+    assert demo["Oferta"] in kit
+
+
+def test_demo_image_inline_svg_for_abstract_and_illustration() -> None:
+    mod = generator()
+    data = brand("minimal")
+    demo = data["demo"]
+
+    for mode in ("abstract", "illustration"):
+        markup = mod.demo_image(mode, data, demo)
+        assert "<svg" in markup, mode
+        assert 'role="img"' in markup, mode
+        assert "aria-label=" in markup, mode
+        assert "Ilustração de demonstração" in markup, mode
+        assert "https://placehold.co" not in markup, mode
+        assert "base64" not in markup, mode
+        assert "data:image" not in markup, mode
+
+
+def test_demo_image_photo_uses_themed_placehold() -> None:
+    mod = generator()
+    data = brand("forno-e-brasa")
+    demo = data["demo"]
+    canvas = data["design"]["colors"]["canvas"]["hex"].lstrip("#").upper()
+    primary = data["design"]["colors"]["primary"]["hex"].lstrip("#").upper()
+
+    markup = mod.demo_image("photo", data, demo)
+
+    assert "https://placehold.co/" in markup
+    assert "Imagem de demonstração" in markup
+    assert canvas in markup and primary in markup
+    assert "base64" not in markup
+    assert "data:image" not in markup
+
+
+def test_demo_images_render_by_imagery_mode() -> None:
+    # forno is `photo`: the demo sample is a themed placehold.
+    manual = render("manual")
+    assert "placehold.co" in manual
+    assert "Imagem de demonstração" in manual
+
+    # omnia is `abstract`: inline SVG, no external photo.
+    abstract = render("manual", fixture="omnia")
+    assert "Ilustração de demonstração" in abstract
+    assert "https://placehold.co" not in abstract
+
+    # Real mode keeps the v0.3 placeholder caption.
+    real = generator().render_page("manual", real_brand(), "Manual")
+    assert "https://placehold.co" in real
+    assert "troque pelo asset real" in real
+
+
+def test_demo_note_is_empty_in_real_mode() -> None:
+    mod = generator()
+    assert mod.render_page("blank", real_brand(), "X").count("data-demo-note") == 0
+    assert "data-demo-note" in mod.render_page("blank", brand("brutalist"), "X")
 
 
 # ---------------------------------------------------------------------------

@@ -70,6 +70,7 @@ Caso fictício de demonstração: empresa, pessoas, números, contato e dados le
 | Métrica 1 | 12 · peças por série · a cada estação |
 | Métrica 2 | 3 · provas incluídas · no ajuste |
 | Métrica 3 | 45% · de recompra · em um ano |
+| Métrica 4 | 4,8 · de ajuste aprovado · na primeira prova |
 | Depoimento | Cair bem é mais importante do que parecer novo. |
 | Autor | Lia Prado · consultora de coleção · Atelier Vértice |
 | Contato | contato@ateliervertice.example.com |

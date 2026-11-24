@@ -64,6 +64,7 @@ Caso fictício de demonstração: empresa, pessoas, números, contato e dados le
 | Métrica 1 | 36 h · de fermentação do pão · a cada fornada |
 | Métrica 2 | 180 · pães por dia · de terça a domingo |
 | Métrica 3 | 7 min · do pedido ao balcão · no horário de pico |
+| Métrica 4 | 4,8 · de satisfação no balcão · de 0 a 5 |
 | Depoimento | Pão bom não precisa de discurso; a casca conta. |
 | Autor | Rafa Nunes · sócio e pizzaiolo · Casa Maré |
 | Contato | contato@casamare.example.com |

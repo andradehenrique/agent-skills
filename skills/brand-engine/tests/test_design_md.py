@@ -331,6 +331,8 @@ def test_demo_section_sits_between_overview_and_colors():
     assert "| Conteúdo | demo |" in text
     assert text.index("## Overview") < text.index("## Demo") < text.index("## Colors")
     assert "| Campo | Valor |" in text.split("## Demo", 1)[1].split("## Colors", 1)[0]
+    # Four measured results feed the 4-KPI starters.
+    assert "| Métrica 4 |" in text
 
 
 def test_parses_a_custom_demo_table(tmp_path):

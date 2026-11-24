@@ -378,6 +378,29 @@ def test_theme_chrome_respects_single_mode_brand() -> None:
     assert 'data-theme-lock="light"' in locked
 
 
+def test_footer_carries_the_demo_note_only_in_demo_mode() -> None:
+    mod = generator()
+    for recipe in ("launch", "document", "app"):
+        demo = mod.render_footer(recipe, brand_data())
+        assert "data-demo-note" in demo, recipe
+        assert "Demonstração · conteúdo fictício" in demo, recipe
+
+        real = brand_data()
+        real["content"] = "real"
+        real["demo"] = {}
+        plain = mod.render_footer(recipe, real)
+        assert "data-demo-note" not in plain, recipe
+        assert "Demonstração · conteúdo fictício" not in plain, recipe
+
+
+def test_every_demo_page_carries_the_note() -> None:
+    mod = generator()
+    for fmt in mod.FORMATS:
+        page = mod.render_page(fmt, brand_data(), "Título")
+        assert "data-demo-note" in page, fmt
+        assert 'data-content="demo"' in page, fmt
+
+
 if __name__ == "__main__":
     failures = 0
     for name, fn in list(globals().items()):

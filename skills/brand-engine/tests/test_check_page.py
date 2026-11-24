@@ -111,6 +111,8 @@ def build(
     head_extra: str = "",
     sprite: bool = True,
     breathing: bool = True,
+    mode: str = "",
+    demo_note: bool = False,
 ) -> str:
     """Build a clean v2 page around ``content`` inside <main>."""
 
@@ -118,6 +120,7 @@ def build(
     html_attrs = ' data-theme="dark"' if theme == "dark" else ""
     if locked:
         html_attrs += f' data-theme-lock="{locked}"'
+    body_attrs = f' data-content="{mode}"' if mode else ""
     parts = [
         "<!doctype html>",
         f'<html lang="pt-BR"{html_attrs}>',
@@ -135,7 +138,7 @@ def build(
         "</style>",
         head_extra,
         "</head>",
-        f'<body class="min-h-svh bg-canvas font-sans text-fg antialiased" data-format="{fmt}">',
+        f'<body class="min-h-svh bg-canvas font-sans text-fg antialiased" data-format="{fmt}"{body_attrs}>',
     ]
     if sprite:
         parts.append(SPRITE)
@@ -144,6 +147,11 @@ def build(
         parts.append(THEME_TOGGLE)
     if breathing:
         parts.append(BREATHING)
+    if demo_note:
+        parts.append(
+            '<p data-demo-note class="text-xs text-fg-subtle">'
+            "Demonstração · conteúdo fictício</p>"
+        )
     parts.extend(
         [
             '<main id="conteudo" class="mx-auto max-w-3xl px-4 py-8">',
@@ -662,6 +670,51 @@ def test_app_format_passes() -> None:
 def test_brand_kit_format_passes() -> None:
     html = build(BRAND_KIT_CONTENT, fmt="brand-kit")
     assert findings(html) == [], findings(html)
+
+
+# ---------------------------------------------------------------------------
+# Content mode (demo label + no placeholders; real keeps placeholders)
+# ---------------------------------------------------------------------------
+
+
+def test_demo_page_requires_the_note() -> None:
+    missing = build(mode="demo")
+    assert_rule(missing, "content")
+
+    clean = build(mode="demo", demo_note=True)
+    assert not has(clean, "content"), findings(clean)
+
+
+def test_demo_page_bans_placeholders() -> None:
+    leaked = build(
+        '<p class="mt-2 text-sm text-fg-muted">[placeholder — dado]</p>',
+        mode="demo",
+        demo_note=True,
+    )
+    assert_rule(leaked, "content")
+
+    clean = build(
+        '<p class="mt-2 text-sm text-fg-muted">Caso fictício de demonstração.</p>',
+        mode="demo",
+        demo_note=True,
+    )
+    assert not has(clean, "content"), findings(clean)
+
+
+def test_real_page_allows_placeholders_and_bans_the_note() -> None:
+    real = build(
+        '<p class="mt-2 text-sm text-fg-muted">[placeholder — dado real]</p>',
+        mode="real",
+    )
+    assert not has(real, "content"), findings(real)
+
+    labelled = build(mode="real", demo_note=True)
+    assert_rule(labelled, "content", severity="WARN")
+
+
+def test_page_without_content_mode_is_not_checked() -> None:
+    html = build('<p class="mt-2 text-sm text-fg-muted">[placeholder — dado]</p>')
+    assert not has(html, "content"), findings(html)
 
 
 # ---------------------------------------------------------------------------

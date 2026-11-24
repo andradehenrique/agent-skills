@@ -273,6 +273,36 @@ def test_every_skeleton_has_logo_breathing_comment() -> None:
         )
 
 
+def test_every_skeleton_declares_the_content_mode() -> None:
+    pages = sorted(SKELETONS.glob("*.html"))
+    assert pages, "no skeletons found"
+    for path in pages:
+        text = path.read_text(encoding="utf-8")
+        assert 'data-content="{{CONTENT}}"' in text, (
+            f"{path.name} must mark <body data-content> with the content mode"
+        )
+
+
+def test_skeletons_and_partials_hold_no_literal_placeholders() -> None:
+    """Demo mode has zero placeholders, so the templates carry tokens, not copy."""
+
+    pages = sorted(SKELETONS.glob("*.html")) + sorted(
+        (ASSETS / "partials").glob("*.html")
+    )
+    assert pages, "no skeleton or partial found"
+    for path in pages:
+        text = path.read_text(encoding="utf-8")
+        assert "[placeholder" not in text.lower(), (
+            f"{path.name} still hardcodes a [placeholder]; use a demo token"
+        )
+
+
+def test_every_footer_renders_the_demo_note_slot() -> None:
+    for path in sorted((ASSETS / "partials").glob("footer-*.html")):
+        text = path.read_text(encoding="utf-8")
+        assert "{{DEMO_NOTE}}" in text, f"{path.name} has no {{DEMO_NOTE}} slot"
+
+
 if __name__ == "__main__":
     failures = 0
     for name, fn in list(globals().items()):

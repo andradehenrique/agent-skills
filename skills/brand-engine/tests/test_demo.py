@@ -32,6 +32,7 @@ EXPECTED_FIELDS = (
     "Métrica 1",
     "Métrica 2",
     "Métrica 3",
+    "Métrica 4",
     "Depoimento",
     "Autor",
     "Contato",
@@ -46,7 +47,7 @@ def _brand(name: str) -> dict:
     return json.loads((FIXTURES / f"{name}.brand.json").read_text(encoding="utf-8"))
 
 
-def test_demo_fields_are_exactly_the_fourteen_canonical_keys():
+def test_demo_fields_are_exactly_the_fifteen_canonical_keys():
     assert demo.DEMO_FIELDS == EXPECTED_FIELDS
     assert tuple(demo.default_demo({})) == EXPECTED_FIELDS
 
@@ -80,7 +81,7 @@ def test_contact_and_legal_are_fictional():
 def test_metrics_have_value_base_and_period():
     values = demo.default_demo(_brand("omnia"))
 
-    for field in ("Métrica 1", "Métrica 2", "Métrica 3"):
+    for field in ("Métrica 1", "Métrica 2", "Métrica 3", "Métrica 4"):
         parts = [part.strip() for part in values[field].split("·")]
         assert len(parts) == 3, (field, values[field])
         assert all(parts), (field, values[field])
@@ -217,7 +218,7 @@ def test_every_profile_has_two_or_more_short_variants():
             assert variant.case.strip(), niche.key
             assert "\n" not in variant.case, niche.key
             assert len(variant.case) <= 140, (niche.key, variant.case)
-            assert len(variant.metrics) == 3, niche.key
+            assert len(variant.metrics) == 4, niche.key
 
 
 if __name__ == "__main__":

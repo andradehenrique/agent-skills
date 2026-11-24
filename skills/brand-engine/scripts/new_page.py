@@ -73,6 +73,14 @@ when the brand has both modes, ``*-only`` only when that mode exists. ``None``
 follows ``design.theme.default``. Single-mode brands are locked and render no
 toggle.
 
+``Conteúdo | demo`` (the default) fills every material from the ``## Demo``
+block: brand-specific slots are fictional and labeled by a visible
+"Demonstração · conteúdo fictício" note, and ``<body data-content="demo">``
+marks the page. Demo images are an inline SVG (brand colours) for
+``abstract``/``illustration`` and a themed ``placehold.co`` for ``photo``.
+``Conteúdo | real`` keeps the v0.3 contract: the same slots carry
+``[placeholder — …]``, the demo note is absent and ``data-content="real"``.
+
 CLI::
 
     python3 scripts/new_page.py --brand brand/DESIGN.md --format onepage \
@@ -94,6 +102,7 @@ import unicodedata
 from pathlib import Path
 from urllib.parse import quote_plus
 
+import demo as demo_content
 import design_md
 from build_theme import (
     BrandError,
@@ -194,6 +203,369 @@ ROLE_LABELS = {
     "primary": "ação",
     "accent": "destaque",
     "support": "apoio",
+}
+
+# Copy for the generic slots inside the skeletons (labels, actions, states,
+# dates, table headers). The demo value is plausible fiction covered by the
+# visible demo note; the real value is the v0.3 placeholder, so
+# ``Conteúdo | real`` keeps its former output. Brand-specific slots use the
+# ``## Demo`` block instead (see :func:`_content_mapping`).
+CONTENT_COPY: dict[str, tuple[str, str]] = {
+    # Chrome and shared components
+    "DEMO_FOOTER_PHONE": ("(11) 5555-0102", "[placeholder — telefone]"),
+    "DEMO_FOOTER_ADDRESS": (
+        "Rua do Mercado, 12 · centro",
+        "[placeholder — endereço]",
+    ),
+    "DEMO_CTA_TITLE": ("Vamos começar?", "[placeholder — chamada final]"),
+    "DEMO_CTA_BODY": (
+        "Deixe seu contato e receba a próxima etapa.",
+        "[placeholder — próximo passo, com dono e prazo.]",
+    ),
+    "DEMO_UTILITY_LINE": ("Demonstração · v1.0", "[placeholder — ambiente · versão]"),
+    "DEMO_ACTION": ("Peça hoje", "[placeholder — ação]"),
+    "DEMO_FIELD_LABEL": ("Mesa ou cliente", "[placeholder — rótulo do campo]"),
+    "DEMO_FIELD_HELP": (
+        "Use o número da mesa ou o nome do cliente.",
+        "[placeholder — ajuda curta, sempre visível.]",
+    ),
+    "DEMO_CALLOUT": (
+        "O forno abre às 18h; o salão, às 18h30.",
+        "[placeholder — contexto que muda a decisão de quem lê.]",
+    ),
+    "DEMO_STATE_NOTE": (
+        "Estado só quando algo muda de verdade.",
+        "[placeholder — use estado só quando algo muda.]",
+    ),
+    "DEMO_EMPTY_BODY": (
+        "Crie o primeiro item para ver a lista aqui.",
+        "[placeholder — a saída do estado vazio.]",
+    ),
+    "DEMO_KIT_ITEM_A": ("Pão de fermentação longa", "[placeholder — item A]"),
+    "DEMO_KIT_ITEM_B": ("Café da casa", "[placeholder — item B]"),
+    "DEMO_KIT_STATUS_A": ("Concluído", "[placeholder — status]"),
+    "DEMO_KIT_STATUS_B": ("Em andamento", "[placeholder — status]"),
+    "DEMO_KIT_VALUE_A": ("36 h", "[00]"),
+    "DEMO_KIT_VALUE_B": ("12", "[00]"),
+    "DEMO_FEEDBACK_SUCCESS": (
+        "Pedido confirmado; o preparo começa em seguida.",
+        "[placeholder — confirmação com o próximo passo.]",
+    ),
+    "DEMO_FEEDBACK_WARNING": (
+        "A mesa fica reservada por 15 minutos.",
+        "[placeholder — o risco e como evitá-lo.]",
+    ),
+    "DEMO_FEEDBACK_DANGER": (
+        "Não foi possível salvar; tente de novo.",
+        "[placeholder — o que falhou e o que fazer agora.]",
+    ),
+    "DEMO_FEEDBACK_INFO": (
+        "O forno abre às 18h.",
+        "[placeholder — contexto que evita uma dúvida.]",
+    ),
+    "DEMO_BODY_SAMPLE": (
+        "Pão de fermentação longa, café coado e conversa sem pressa: "
+        "o texto da marca soa assim.",
+        "[placeholder — um parágrafo curto de amostra.]",
+    ),
+    "DEMO_KIT_REPORT_CAPTION": (
+        "Indicadores do caso fictício.",
+        "[placeholder — recorte do relatório.]",
+    ),
+    "DEMO_KIT_CHART_CAPTION": (
+        "Fonte fictícia do bloco Demo; a série destacada é a única com peso visual.",
+        "[placeholder — fonte e período; a série destacada é a única com peso "
+        "visual.]",
+    ),
+    "DEMO_DECK_MINI_PHRASE": (
+        "A fila caiu sem contratar.",
+        "[placeholder — a frase que fica]",
+    ),
+    "DEMO_DECK_MINI_PAGE": ("01 / 06", "[placeholder — 01 / 00]"),
+    "DEMO_DECK_MINI_SECTION": ("O caso", "[placeholder — seção]"),
+    "DEMO_MANUAL_WRONG": (
+        "A melhor pizza da cidade, com ingredientes selecionados e "
+        "atendimento diferenciado.",
+        "[placeholder — a mesma informação em tom oposto: genérica, sem "
+        "ponto de vista e sem prova.]",
+    ),
+    # onepage
+    "DEMO_CTA_PRIMARY": ("Ver a oferta de hoje", "[placeholder — ação principal]"),
+    "DEMO_CTA_SECONDARY": ("Como funciona", "[placeholder — ação secundária]"),
+    "DEMO_PROOF_INTRO": (
+        "Os números do caso fictício, com base e período em cada cartão.",
+        "[placeholder — substitua por números verificados. Nada aqui foi "
+        "inventado.]",
+    ),
+    "DEMO_PROOF_SOURCE": (
+        "Recorte de demonstração: dados inventados para mostrar o desenho. "
+        "Substitua pelos verificados.",
+        "[placeholder — recorte, data da última atualização e fonte dos números.]",
+    ),
+    "DEMO_HOW_INTRO": (
+        "Três decisões do caso fictício, do primeiro contato à entrega.",
+        "[placeholder — uma linha explicando o mecanismo, não o benefício.]",
+    ),
+    "DEMO_REASON_1_TITLE": ("Massa com tempo", "[placeholder — razão 01]"),
+    "DEMO_REASON_1_BODY": (
+        "Fermentação longa e forno a lenha, sem atalho no processo.",
+        "[placeholder — duas linhas de sustentação.]",
+    ),
+    "DEMO_REASON_2_TITLE": ("Salão sem pressa", "[placeholder — razão 02]"),
+    "DEMO_REASON_2_BODY": (
+        "A equipe conhece o bairro e ajusta o ritmo da noite.",
+        "[placeholder — duas linhas de sustentação.]",
+    ),
+    "DEMO_REASON_3_TITLE": ("Prova declarada", "[placeholder — razão 03]"),
+    "DEMO_REASON_3_BODY": (
+        "Cada número do caso traz base e período ao lado.",
+        "[placeholder — duas linhas de sustentação.]",
+    ),
+    "DEMO_FINAL_TITLE": ("Peça a oferta de hoje", "[placeholder — chamada final]"),
+    "DEMO_FINAL_BODY": (
+        "Chame a casa no contato e receba o menu do dia.",
+        "[placeholder — próximo passo, com dono e prazo.]",
+    ),
+    "DEMO_FINAL_ACTION": ("Falar com a casa", "[placeholder — ação]"),
+    # report
+    "DEMO_REPORT_STATUS": (
+        "Período encerrado com a meta batida",
+        "[placeholder — estado do período]",
+    ),
+    "DEMO_REPORT_STATUS_NOTE": (
+        "O recorte fictício cobre 90 dias e compara o salão com o trimestre "
+        "anterior, sem novas contratações.",
+        "[placeholder — o que mudou, contra qual base e o que isso permite "
+        "concluir.]",
+    ),
+    "DEMO_REPORT_DATA_INTRO": (
+        "Dados fictícios do bloco Demo, coletados no salão e no balcão; "
+        "pedidos de entrega ficam fora.",
+        "[placeholder — como os dados foram coletados e o que fica de fora.]",
+    ),
+    "DEMO_REPORT_CAPTION": (
+        "Indicadores do caso fictício por período — recorte de demonstração.",
+        "Indicadores por período — [placeholder — recorte e fonte].",
+    ),
+    "DEMO_REPORT_PERIOD": ("90 dias", "[placeholder — período]"),
+    "DEMO_REPORT_TREND_1": ("+18%", "[+00%]"),
+    "DEMO_REPORT_TREND_2": ("−12%", "[-00%]"),
+    "DEMO_REPORT_TREND_3": ("estável", "[00%]"),
+    "DEMO_REPORT_CHART_INTRO": (
+        "Pedidos por semana no caso fictício; a série destaca o sábado.",
+        "[placeholder — o que a série mostra, unidade e recorte.]",
+    ),
+    "DEMO_REPORT_CHART_ALT": (
+        "Série de demonstração: 36, 44, 41 e 52 pedidos por semana; os "
+        "mesmos dados estão na tabela.",
+        "[placeholder — série do período; os mesmos dados estão na tabela de "
+        "dados.]",
+    ),
+    "DEMO_REPORT_CHART_CAPTION": (
+        "Fonte fictícia do bloco Demo; a tabela acima traz os mesmos valores.",
+        "[placeholder — fonte e período; a tabela de dados correspondente "
+        "traz os mesmos valores quando preenchida.]",
+    ),
+    "DEMO_CHART_LABELS": (
+        '["Sem 1", "Sem 2", "Sem 3", "Sem 4"]',
+        '["[01]", "[02]", "[03]", "[04]"]',
+    ),
+    "DEMO_CHART_SERIES": ('"Pedidos por semana"', '"[placeholder — série]"'),
+    "DEMO_CHART_DATA": ("[36, 44, 41, 52]", "[0, 0, 0, 0]"),
+    "DEMO_FINDING_1": (
+        "O turno extra de produção absorveu o pico de sábado.",
+        "[placeholder — o que os dados mostram, em uma frase.]",
+    ),
+    "DEMO_EVIDENCE_1": (
+        "Evidência: tabela de dados · Pedidos por semana.",
+        "Evidência: [placeholder — tabela ou seção].",
+    ),
+    "DEMO_FINDING_2": (
+        "A recompra subiu no trimestre sem aumentar o salão.",
+        "[placeholder — o que os dados mostram, em uma frase.]",
+    ),
+    "DEMO_EVIDENCE_2": (
+        "Evidência: Métrica 4 do bloco Demo.",
+        "Evidência: [placeholder — tabela ou seção].",
+    ),
+    "DEMO_FINDING_3": (
+        "A espera medida toda noite virou rotina da equipe.",
+        "[placeholder — o que os dados mostram, em uma frase.]",
+    ),
+    "DEMO_EVIDENCE_3": (
+        "Evidência: resumo executivo e tabela de dados.",
+        "Evidência: [placeholder — tabela ou seção].",
+    ),
+    # app
+    "DEMO_APP_AREA": ("Operação", "[placeholder — área]"),
+    "DEMO_APP_TITLE": ("Pedidos do dia", "[placeholder — título da página]"),
+    "DEMO_APP_DESCRIPTION": (
+        "Acompanhe os pedidos do salão e do balcão em um só lugar.",
+        "[placeholder — o que esta tela resolve, para quem e com qual recorte.]",
+    ),
+    "DEMO_APP_LIST_TITLE": ("Registros recentes", "[placeholder — registro]"),
+    "DEMO_APP_SEARCH": ("nome ou código", "[placeholder — nome ou código]"),
+    "DEMO_APP_STATUS_ALL": ("Todos", "[placeholder — todos]"),
+    "DEMO_APP_TABLE_CAPTION": (
+        "Pedidos do dia no caso fictício; o resumo acima usa o mesmo recorte.",
+        "[placeholder — recorte e período da lista; a mesma informação "
+        "aparece no resumo.]",
+    ),
+    "DEMO_APP_COL_ITEM": ("Pedido", "[placeholder — item]"),
+    "DEMO_APP_ROW_1_ITEM": ("Mesa 4 · jantar", "[placeholder — item 01]"),
+    "DEMO_APP_ROW_1_DATE": ("Hoje, 19h20", "[placeholder — data]"),
+    "DEMO_APP_ROW_1_VALUE": ("R$ 184", "[00]"),
+    "DEMO_APP_ROW_2_ITEM": ("Mesa 9 · balcão", "[placeholder — item 02]"),
+    "DEMO_APP_ROW_2_DATE": ("Hoje, 20h05", "[placeholder — data]"),
+    "DEMO_APP_ROW_2_VALUE": ("R$ 96", "[00]"),
+    "DEMO_APP_ROW_3_ITEM": ("Entrega · centro", "[placeholder — item 03]"),
+    "DEMO_APP_ROW_3_DATE": ("Ontem, 21h10", "[placeholder — data]"),
+    "DEMO_APP_ROW_3_VALUE": ("R$ 74", "[00]"),
+    "DEMO_APP_EMPTY_BODY": (
+        "Crie o primeiro pedido para ver a lista aqui.",
+        "[placeholder — o que fazer quando a lista está vazia.]",
+    ),
+    "DEMO_APP_ERROR_TITLE": (
+        "Não foi possível carregar os pedidos.",
+        "[placeholder — o que falhou, em uma frase]",
+    ),
+    "DEMO_APP_ERROR_BODY": (
+        "Tente de novo; os pedidos já salvos continuam na lista.",
+        "[placeholder — o que fazer agora; não apague os dados que ainda são "
+        "válidos.]",
+    ),
+    "DEMO_APP_FORM_TITLE": ("Novo pedido", "[placeholder — formulário]"),
+    "DEMO_APP_FORM_INTRO": (
+        "Cria um pedido no salão e libera o preparo na cozinha.",
+        "[placeholder — o que este formulário cria ou altera e o que acontece "
+        "ao salvar.]",
+    ),
+    "DEMO_APP_FIELD_A": ("Mesa ou cliente", "[placeholder — rótulo do campo]"),
+    "DEMO_APP_FIELD_B": ("Tipo", "[placeholder — rótulo do campo]"),
+    "DEMO_APP_FIELD_C": ("Observação", "[placeholder — rótulo do campo]"),
+    "DEMO_APP_HELP_A": (
+        "Use o número da mesa ou o nome do cliente.",
+        "[placeholder — formato esperado.]",
+    ),
+    "DEMO_APP_HELP_B": (
+        "Salão, balcão ou entrega.",
+        "[placeholder — como escolher entre as opções.]",
+    ),
+    "DEMO_APP_HELP_C": (
+        "Alergias e trocas, em uma linha.",
+        "[placeholder — o que evitar e por quê.]",
+    ),
+    "DEMO_APP_OPTION_A": ("Salão", "[placeholder — opção]"),
+    "DEMO_APP_OPTION_B": ("Entrega", "[placeholder — opção]"),
+    "DEMO_APP_CHART_TITLE": ("Pedidos por dia", "[placeholder — tendência]"),
+    "DEMO_APP_CHART_INTRO": (
+        "Últimos sete dias do caso fictício; a série destaca o sábado.",
+        "[placeholder — unidade, recorte e o que a série destaca.]",
+    ),
+    "DEMO_APP_CHART_ALT": (
+        "Série de demonstração: 36, 44, 41 e 52 pedidos; os mesmos valores "
+        "estão na tabela de registros.",
+        "[placeholder — série do período; os mesmos valores estão na tabela "
+        "de registros.]",
+    ),
+    "DEMO_APP_CHART_CAPTION": (
+        "Fonte fictícia do bloco Demo.",
+        "[placeholder — fonte e período.]",
+    ),
+    "DEMO_APP_ACCOUNT_TITLE": ("Conta", "[placeholder — conta]"),
+    "DEMO_APP_ACCOUNT_BODY": (
+        "Dados da equipe, preferências de aviso e saída da conta.",
+        "[placeholder — dados da conta, preferências e saída.]",
+    ),
+    "DEMO_APP_MODAL_TITLE": ("Novo pedido", "[placeholder — título do modal]"),
+    "DEMO_APP_MODAL_BODY": (
+        "Abre o formulário com os campos vazios e salva ao confirmar.",
+        "[placeholder — o que esta ação faz e o que muda depois.]",
+    ),
+    "DEMO_APP_MODAL_FIELD": ("Mesa ou cliente", "[placeholder — rótulo do campo]"),
+    # deck
+    "DEMO_DECK_CHAPTER": ("O caso", "[placeholder — nome do capítulo]"),
+    "DEMO_DECK_CHAPTER_LINE": (
+        "O que mudou no bairro em três meses.",
+        "[placeholder — uma linha sobre o que vem.]",
+    ),
+    "DEMO_DECK_TITLE": (
+        "A fila de sábado caiu sem contratar.",
+        "[placeholder — título que afirma algo]",
+    ),
+    "DEMO_DECK_POINT_1_TITLE": (
+        "Produção em dois turnos",
+        "[placeholder — ponto curto]",
+    ),
+    "DEMO_DECK_POINT_1_BODY": (
+        "O forno passou a assar em dois turnos no fim de semana.",
+        "[placeholder — duas linhas no máximo.]",
+    ),
+    "DEMO_DECK_POINT_2_TITLE": (
+        "Salão com o mesmo time",
+        "[placeholder — ponto curto]",
+    ),
+    "DEMO_DECK_POINT_2_BODY": (
+        "A equipe aprendeu a sequência e não cresceu.",
+        "[placeholder — duas linhas no máximo.]",
+    ),
+    "DEMO_DECK_POINT_3_TITLE": (
+        "Espera medida",
+        "[placeholder — ponto curto]",
+    ),
+    "DEMO_DECK_POINT_3_BODY": (
+        "O tempo do pedido à mesa passou a ser medido toda noite.",
+        "[placeholder — duas linhas no máximo.]",
+    ),
+    "DEMO_DECK_CLOSING_TITLE": (
+        "Vamos repetir o turno?",
+        "[placeholder — próximo passo]",
+    ),
+    "DEMO_DECK_CLOSING_BODY": (
+        "Abrir dois turnos no fim de semana e medir a espera.",
+        "[placeholder — uma ação concreta, com dono e prazo.]",
+    ),
+    # social
+    "DEMO_SOCIAL_OBJECTIVE": (
+        "Post de demonstração: apresentar a oferta do dia e pedir o pedido "
+        "no direct.",
+        "[placeholder — objetivo do post e CTA.]",
+    ),
+    "DEMO_SOCIAL_PHRASE_FALLBACK": (
+        "Oferta de demonstração, feita para o dia de hoje.",
+        "[placeholder — uma frase que interrompe o feed.]",
+    ),
+    "DEMO_SOCIAL_ACTION": ("Peça hoje", "[placeholder — ação]"),
+    "DEMO_SOCIAL_PROFILE": ("", "[placeholder — @perfil]"),
+    "DEMO_SOCIAL_STORY_OBJECTIVE": (
+        "Três telas: a oferta, o processo e o pedido.",
+        "[placeholder — sequência de 1–3 telas e o que cada uma pede.]",
+    ),
+    "DEMO_SOCIAL_STEP": ("01/03", "[placeholder — 01/03]"),
+    "DEMO_SOCIAL_IDEA": (
+        "A massa descansa 36 horas antes de virar pão.",
+        "[placeholder — uma ideia por tela.]",
+    ),
+    "DEMO_SOCIAL_SWIPE": ("Arraste para cima", "[placeholder — arraste para cima]"),
+    "DEMO_SOCIAL_LINK": (
+        "Peça no link da bio · hoje até 15h",
+        "[placeholder — link ou cupom com validade]",
+    ),
+    "DEMO_SOCIAL_IMAGE_OBJECTIVE": (
+        "Imagem de demonstração: {imagem2}.",
+        "[placeholder — o que a imagem precisa mostrar e onde entra o recorte.]",
+    ),
+    "DEMO_SOCIAL_IMAGE_CAPTION": (
+        "Imagem de demonstração; troque por foto com direito de uso.",
+        "[placeholder — troque por foto ou ilustração com direito de uso; a "
+        "nota de entrega lista os placeholders.]",
+    ),
+    "DEMO_SOCIAL_FOOTNOTE": (
+        "Textos, oferta e validade são fictícios: substitua antes de publicar.",
+        "[placeholder — textos, oferta e validade precisam de fonte real "
+        "antes de publicar.]",
+    ),
+    # brand-kit
 }
 
 THEME_JS = """(function () {
@@ -570,8 +942,276 @@ def _logo_size_samples(variant: str, name: str) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Chrome: headers, footers, theme toggle and the recipe container
+# Content mode: demo block, visible label and real-mode placeholders
 # ---------------------------------------------------------------------------
+
+
+#: ``## Demo`` field -> token suffix (``DEMO_<SUFFIX>``).
+_DEMO_TOKEN_SLUGS: dict[str, str] = {
+    "Empresa": "EMPRESA",
+    "Oferta": "OFERTA",
+    "Pessoa 1": "PESSOA_1",
+    "Pessoa 2": "PESSOA_2",
+    "Depoimento": "DEPOIMENTO",
+    "Autor": "AUTOR",
+    "Contato": "CONTATO",
+    "Legal": "LEGAL",
+    "Imagem 1": "IMAGEM_1",
+    "Imagem 2": "IMAGEM_2",
+    "Case": "CASE",
+}
+
+#: Real-mode counterpart of each demo field: the v0.3 placeholder.
+_REAL_DEMO_FIELDS: dict[str, str] = {
+    "Empresa": "[placeholder — empresa cliente]",
+    "Oferta": "[placeholder — oferta em uma linha]",
+    "Pessoa 1": "[placeholder — nome · papel]",
+    "Pessoa 2": "[placeholder — nome · papel]",
+    "Depoimento": "[placeholder — citação real, com autorização de uso.]",
+    "Autor": "[placeholder — nome · papel · empresa]",
+    "Contato": "[placeholder — e-mail]",
+    "Legal": "[placeholder — dados legais e ano]",
+    "Imagem 1": "[placeholder — assunto da imagem]",
+    "Imagem 2": "[placeholder — assunto da imagem]",
+    "Case": "[placeholder — caso em uma linha]",
+}
+
+_METRIC_FIELDS = ("Métrica 1", "Métrica 2", "Métrica 3", "Métrica 4")
+
+
+def _content_mode(brand: dict) -> str:
+    """``demo`` (default) or ``real``; invalid values already fail at parse."""
+
+    return "real" if str(brand.get("content") or "demo").strip().lower() == "real" else "demo"
+
+
+def _is_demo(brand: dict) -> bool:
+    return _content_mode(brand) == "demo"
+
+
+def _clean_demo_text(brand: dict, value: object, fallback: str) -> str:
+    """Demo copy must never surface a ``[placeholder]`` from the brand prose."""
+
+    text = str(value or "").strip()
+    if _is_demo(brand) and text.lower().startswith("[placeholder"):
+        return fallback
+    return text
+
+
+def _demo_data(brand: dict) -> dict[str, str]:
+    """The complete demo block for ``brand`` (empty in real mode)."""
+
+    if not _is_demo(brand):
+        return {}
+    rows = brand.get("demo") if isinstance(brand.get("demo"), dict) else {}
+    return demo_content.merge_demo(brand, rows)
+
+
+def _copy(brand: dict, key: str) -> str:
+    """Escaped demo/real copy for one :data:`CONTENT_COPY` token."""
+
+    demo_value, real_value = CONTENT_COPY[key]
+    return _esc(demo_value if _is_demo(brand) else real_value)
+
+
+def _metric_parts(value: str) -> tuple[str, str, str]:
+    parts = [part.strip() for part in str(value).split("·")]
+    while len(parts) < 3:
+        parts.append("")
+    return parts[0], parts[1], parts[2]
+
+
+def _handle(company: str) -> str:
+    slug = _slugify(company).replace("-", "") or "marca"
+    return "@" + slug
+
+
+def _demo_note(brand: dict) -> str:
+    """The visible demo label element, or ``""`` in real mode."""
+
+    if not _is_demo(brand):
+        return ""
+    return (
+        '<p data-demo-note class="text-xs text-fg-subtle">'
+        f"{_esc(demo_content.DEMO_NOTE)}</p>"
+    )
+
+
+def _content_mapping(brand: dict) -> dict[str, str]:
+    """Every ``DEMO_*`` token: the demo block and the generic copy slots.
+
+    In demo mode the values are fictional and labeled by ``DEMO_NOTE``; in real
+    mode the same slots carry the v0.3 placeholders (or nothing, for the label).
+    """
+
+    mode = _content_mode(brand)
+    demo = _demo_data(brand)
+    mapping: dict[str, str] = {"CONTENT": mode, "DEMO_NOTE": _demo_note(brand)}
+
+    for key, (demo_value, real_value) in CONTENT_COPY.items():
+        mapping[key] = _esc(demo_value if mode == "demo" else real_value)
+
+    # Chart tokens sit inside a <script>: they are JavaScript literals, not HTML.
+    for key in ("DEMO_CHART_LABELS", "DEMO_CHART_SERIES", "DEMO_CHART_DATA"):
+        demo_value, real_value = CONTENT_COPY[key]
+        mapping[key] = demo_value if mode == "demo" else real_value
+
+    for field, slug in _DEMO_TOKEN_SLUGS.items():
+        value = demo.get(field, "") if mode == "demo" else _REAL_DEMO_FIELDS[field]
+        mapping["DEMO_" + slug] = _esc(value)
+
+    for index, field in enumerate(_METRIC_FIELDS, start=1):
+        if mode == "demo":
+            full = demo.get(field, "")
+            value, base, period = _metric_parts(full)
+        else:
+            full = "[placeholder — indicador · valor · base e período]"
+            value, base, period = (
+                "[00]",
+                "[placeholder — indicador]",
+                "[placeholder — base e período]",
+            )
+        prefix = f"DEMO_METRICA_{index}"
+        mapping[prefix] = _esc(full)
+        mapping[prefix + "_VALOR"] = _esc(value)
+        mapping[prefix + "_BASE"] = _esc(base)
+        mapping[prefix + "_PERIODO"] = _esc(period)
+
+    # Derived copy that stitches the demo block into a format.
+    territory = _clean_demo_text(
+        brand,
+        brand.get("territory"),
+        "Marca de bairro, com método e sem cerimônia.",
+    )
+    company = demo.get("Empresa", "")
+    contact = demo.get("Contato", "")
+    legal = demo.get("Legal", "")
+    person1, person2 = (
+        demo.get("Pessoa 1", ""),
+        demo.get("Pessoa 2", ""),
+    )
+    name1 = person1.split(" · ")[0] if person1 else ""
+    name2 = person2.split(" · ")[0] if person2 else ""
+    metric1 = demo.get("Métrica 1", "")
+    m1_value, m1_base, m1_period = _metric_parts(metric1)
+    offer = demo.get("Oferta", "")
+    case = demo.get("Case", "")
+    image2 = demo.get("Imagem 2", "")
+
+    derived: dict[str, tuple[str, str]] = {
+        "DEMO_BRAND_LINE": (
+            territory,
+            "[placeholder — uma linha sobre a marca.]",
+        ),
+        "DEMO_FOOTER_LINE": (
+            " · ".join(part for part in (contact, "São Paulo", legal) if part),
+            "[placeholder — contato · cidade · dados legais]",
+        ),
+        "DEMO_REPORT_META": (
+            f"Últimos 90 dias · {person1} · {company}"
+            if person1
+            else "Últimos 90 dias",
+            "[placeholder — período · responsável · versão]",
+        ),
+        "DEMO_REPORT_SUMMARY": (
+            f"{case} O recorte cobre 90 dias e está no bloco Demo."
+            if case
+            else "O caso fictício cobre 90 dias e está no bloco Demo.",
+            "[placeholder — três frases: o que mudou, por quê e o que fazer "
+            "agora.]",
+        ),
+        "DEMO_REPORT_ACTION_1": (
+            f"Repetir o recorte no próximo ciclo · {name1} · 30 dias",
+            "[placeholder — ação 01 · dono · prazo]",
+        ),
+        "DEMO_REPORT_ACTION_2": (
+            f"Medir a espera no salão toda semana · {name2} · 60 dias",
+            "[placeholder — ação 02 · dono · prazo]",
+        ),
+        "DEMO_REPORT_ACTION_3": (
+            f"Publicar o fechamento do trimestre · {name1} · 90 dias",
+            "[placeholder — ação 03 · dono · prazo]",
+        ),
+        "DEMO_DECK_CONTEXT": (
+            f"Caso de demonstração · {company}"
+            if company
+            else "Caso de demonstração",
+            "[placeholder — contexto · área · data]",
+        ),
+        "DEMO_DECK_PRESENTER": (
+            person1 or "Equipe de demonstração",
+            "[placeholder — quem apresenta · time]",
+        ),
+        "DEMO_DECK_NUMBER": (
+            m1_value or "00",
+            "[+00%]",
+        ),
+        "DEMO_DECK_NUMBER_MEANING": (
+            m1_base or "[placeholder — o que o número significa]",
+            "[placeholder — o que o número significa]",
+        ),
+        "DEMO_DECK_NUMBER_BASE": (
+            f"{m1_period} · {company}".strip(" ·")
+            if (m1_period or company)
+            else "[placeholder — base de comparação e período.]",
+            "[placeholder — base de comparação e período.]",
+        ),
+        "DEMO_DECK_CLOSING_CONTACT": (
+            contact or "[placeholder — contato · canal]",
+            "[placeholder — contato · canal]",
+        ),
+        "DEMO_APP_ROW_1_PERSON": (
+            name1 or "[placeholder — pessoa]",
+            "[placeholder — pessoa]",
+        ),
+        "DEMO_APP_ROW_2_PERSON": (
+            name2 or "[placeholder — pessoa]",
+            "[placeholder — pessoa]",
+        ),
+        "DEMO_APP_ROW_3_PERSON": (
+            name1 or "[placeholder — pessoa]",
+            "[placeholder — pessoa]",
+        ),
+        "DEMO_APP_PRODUCT": (
+            f"{company} · pedidos" if company else "Pedidos",
+            "[placeholder — produto]",
+        ),
+        "DEMO_SOCIAL_HANDLE": (
+            _handle(company) if company else "@marca",
+            "@[placeholder]",
+        ),
+        "DEMO_SOCIAL_PROFILE": (
+            _handle(company) if company else "@marca",
+            "[placeholder — @perfil]",
+        ),
+        "DEMO_SOCIAL_PHRASE": (
+            offer or CONTENT_COPY["DEMO_SOCIAL_PHRASE_FALLBACK"][0],
+            CONTENT_COPY["DEMO_SOCIAL_PHRASE_FALLBACK"][1],
+        ),
+        "DEMO_SOCIAL_IMAGE_OBJECTIVE": (
+            f"Imagem de demonstração: {image2}."
+            if image2
+            else CONTENT_COPY["DEMO_SOCIAL_IMAGE_OBJECTIVE"][0],
+            CONTENT_COPY["DEMO_SOCIAL_IMAGE_OBJECTIVE"][1],
+        ),
+        "DEMO_KIT_PROMISE": (
+            "Oferta de demonstração para o dia de hoje",
+            "[placeholder — promessa em uma frase]",
+        ),
+        "DEMO_KIT_AUDIENCE": (
+            case or "O que muda para quem vive o dia a dia.",
+            "[placeholder — para quem e o que muda.]",
+        ),
+    }
+    if mode == "demo" and offer:
+        derived["DEMO_KIT_PROMISE"] = (offer, "[placeholder — promessa em uma frase]")
+    for key, (demo_value, real_value) in derived.items():
+        mapping[key] = _esc(demo_value if mode == "demo" else real_value)
+
+    return mapping
+
+
+
 
 DEFAULT_NAV: dict[str, str] = {"conteudo": "Conteúdo"}
 
@@ -794,6 +1434,7 @@ def _fill_chrome(
         "NAV": nav,
         "CTA": cta,
         "THEME_TOGGLE": render_toggle(recipe, brand),
+        **_content_mapping(brand),
     }
     for key, value in mapping.items():
         markup = markup.replace("{{" + key + "}}", value)
@@ -861,6 +1502,7 @@ def _color_entries(brand: dict) -> list[tuple[str, dict]]:
 
 def _color_cards(brand: dict) -> str:
     cards: list[str] = []
+    pantone = "a confirmar na prova" if _is_demo(brand) else "[placeholder — confirmar]"
     for role, color in _color_entries(brand):
         slug = _slugify(color["name"])
         note = color.get("note") or "sem nota"
@@ -877,7 +1519,7 @@ def _color_cards(brand: dict) -> str:
                     f'    <div class="flex justify-between gap-2"><dt class="text-fg-subtle">RGB</dt>'
                     f"<dd>{_rgb(color['hex'].upper())}</dd></div>",
                     '    <div class="flex justify-between gap-2"><dt class="text-fg-subtle">Pantone</dt>'
-                    '<dd class="text-right">[placeholder — confirmar]</dd></div>',
+                    f'<dd class="text-right">{_esc(pantone)}</dd></div>',
                     f'    <div class="flex justify-between gap-2"><dt class="text-fg-subtle">Token</dt>'
                     f"<dd>--b-color-{slug}</dd></div>",
                     "  </dl>",
@@ -956,17 +1598,39 @@ def _spacing_rows(unit: int) -> str:
 
 
 def _voice_summary(brand: dict) -> str:
-    return _esc(brand["voice"]["summary"])
+    summary = str(brand["voice"]["summary"] or "")
+    if _is_demo(brand) and summary.strip().lower().startswith("[placeholder"):
+        summary = "Fala curta, concreta e sem superlativo."
+    return _esc(summary)
 
 
 def _voice_rules(brand: dict) -> str:
     voice = brand["voice"]
-    principles = "\n                ".join(
-        f"<li>{_esc(item)}</li>" for item in voice["principles"]
-    ) or "<li>[placeholder — princípios de voz]</li>"
-    avoid = "\n                ".join(
-        f"<li>{_esc(item)}</li>" for item in voice["avoid"]
-    ) or "<li>[placeholder — o que evitar]</li>"
+    demo = _is_demo(brand)
+
+    def list_items(values: list[str], fallback: str) -> str:
+        items = [
+            item
+            for item in values
+            if not (demo and str(item).strip().lower().startswith("[placeholder"))
+        ]
+        return "\n                ".join(
+            f"<li>{_esc(item)}</li>" for item in items
+        ) or f"<li>{_esc(fallback)}</li>"
+
+    principles_default = (
+        "Falar como quem conhece o ofício e o bairro."
+        if demo
+        else "[placeholder — princípios de voz]"
+    )
+    avoid_default = (
+        "Evitar superlativo e promessa que o caso não prova."
+        if demo
+        else "[placeholder — o que evitar]"
+    )
+    principles = list_items(voice["principles"], principles_default)
+    avoid = list_items(voice["avoid"], avoid_default)
+    person = _clean_demo_text(brand, voice.get("person"), "você")
     emoji = (
         "Emoji só em social, nunca em interface ou relatório."
         if voice["emoji"] == "social-only"
@@ -988,7 +1652,7 @@ def _voice_rules(brand: dict) -> str:
             "</div>",
             '<div class="rounded-lg border border-line bg-surface p-4">',
             '  <h3 class="text-lg font-semibold">Pessoa e emoji</h3>',
-            f'  <p class="mt-3 text-sm text-fg-muted">Trate o leitor por “{_esc(voice["person"])}”.</p>',
+            f'  <p class="mt-3 text-sm text-fg-muted">Trate o leitor por “{_esc(person)}”.</p>',
             f'  <p class="mt-1 text-sm text-fg-muted">{_esc(emoji)}</p>',
             "</div>",
         )
@@ -996,19 +1660,28 @@ def _voice_rules(brand: dict) -> str:
 
 
 def _logo_name(brand: dict) -> str:
-    name = brand["design"]["logo"].get("name") or "[placeholder — nome do logo]"
+    name = brand["design"]["logo"].get("name")
+    if not name or (
+        _is_demo(brand) and str(name).strip().lower().startswith("[placeholder")
+    ):
+        # Demo mode never leaves a placeholder: the brand name is the safe label.
+        name = brand.get("name") if _is_demo(brand) else "[placeholder — nome do logo]"
     return _esc(name)
 
 
 def _somos_list(attributes: list[str]) -> str:
     return "\n            ".join(f"<li>{_esc(item)}</li>" for item in attributes)
 
-
-def _nao_somos_list(attributes: list[str]) -> str:
+def _nao_somos_list(attributes: list[str], brand: dict) -> str:
     items: list[str] = []
     for attribute in attributes:
         opposite = ANTONYMS.get(attribute.casefold())
-        text = opposite if opposite else f"[placeholder — oposto de {attribute}]"
+        if opposite:
+            text = opposite
+        elif _is_demo(brand):
+            text = f"o oposto de {attribute}"
+        else:
+            text = f"[placeholder — oposto de {attribute}]"
         items.append(f"<li>{_esc(text)}</li>")
     return "\n            ".join(items)
 
@@ -1072,14 +1745,15 @@ def _chart_swatches() -> str:
 
 def _feedback_cards(brand: dict) -> str:
     roles = (
-        ("success", "Sucesso", "check-circle", "confirmação com o próximo passo"),
-        ("warning", "Atenção", "alert-triangle", "o risco e como evitá-lo"),
-        ("danger", "Erro", "alert-circle", "o que falhou e o que fazer agora"),
-        ("info", "Informação", "info", "contexto que evita uma dúvida"),
+        ("success", "Sucesso", "check-circle", "DEMO_FEEDBACK_SUCCESS"),
+        ("warning", "Atenção", "alert-triangle", "DEMO_FEEDBACK_WARNING"),
+        ("danger", "Erro", "alert-circle", "DEMO_FEEDBACK_DANGER"),
+        ("info", "Informação", "info", "DEMO_FEEDBACK_INFO"),
     )
     cards: list[str] = []
-    for role, label, semantic, note in roles:
+    for role, label, semantic, copy_key in roles:
         icon = _icon_name(brand, semantic)
+        body = _copy(brand, copy_key)
         cards.append(
             "\n".join(
                 (
@@ -1089,7 +1763,7 @@ def _feedback_cards(brand: dict) -> str:
                     f' class="text-base text-{role}"></iconify-icon>',
                     f"    {label}",
                     "  </p>",
-                    f'  <p class="mt-1 text-sm text-fg-muted">[placeholder — {_esc(note)}.]</p>',
+                    f'  <p class="mt-1 text-sm text-fg-muted">{body}</p>',
                     f'  <code class="mt-2 block text-xs text-fg-subtle">bg-{role}-soft · text-on-{role}-soft</code>',
                     "</div>",
                 )
@@ -1100,6 +1774,10 @@ def _feedback_cards(brand: dict) -> str:
 
 def _component_samples(brand: dict) -> str:
     info_icon = _icon_name(brand, "info")
+    field_label = _copy(brand, "DEMO_FIELD_LABEL")
+    field_help = _copy(brand, "DEMO_FIELD_HELP")
+    callout = _copy(brand, "DEMO_CALLOUT")
+    state_note = _copy(brand, "DEMO_STATE_NOTE")
     return "\n        ".join(
         (
             "\n".join(
@@ -1118,9 +1796,9 @@ def _component_samples(brand: dict) -> str:
                 (
                     '<div class="rounded-lg border border-line bg-surface p-4">',
                     '  <h3 class="text-lg font-semibold">Campos</h3>',
-                    '  <label for="manual-campo" class="mt-3 block text-sm font-medium">[placeholder — rótulo do campo]</label>',
+                    f'  <label for="manual-campo" class="mt-3 block text-sm font-medium">{field_label}</label>',
                     '  <input id="manual-campo" name="campo" type="text" class="mt-1 h-6 w-full rounded-md border border-line-input bg-surface px-2 text-sm text-fg">',
-                    '  <p class="mt-1 text-xs text-fg-subtle">[placeholder — ajuda curta, sempre visível.]</p>',
+                    f'  <p class="mt-1 text-xs text-fg-subtle">{field_help}</p>',
                     "</div>",
                 )
             ),
@@ -1131,7 +1809,7 @@ def _component_samples(brand: dict) -> str:
                     f'    <iconify-icon icon="{_esc(info_icon)}" aria-hidden="true" class="text-base text-info"></iconify-icon>',
                     "    Callout",
                     "  </p>",
-                    '  <p class="mt-1 text-sm text-fg-muted">[placeholder — contexto que muda a decisão de quem lê.]</p>',
+                    f'  <p class="mt-1 text-sm text-fg-muted">{callout}</p>',
                     "</div>",
                 )
             ),
@@ -1144,7 +1822,7 @@ def _component_samples(brand: dict) -> str:
                     '    <span class="rounded-full bg-success-soft px-2 py-1 text-xs font-medium text-on-success-soft">Concluído</span>',
                     '    <span class="rounded-full border border-line px-2 py-1 text-xs text-fg-muted">Neutra</span>',
                     "  </div>",
-                    '  <p class="mt-3 text-sm text-fg-muted">[placeholder — use estado só quando algo muda.]</p>',
+                    f'  <p class="mt-3 text-sm text-fg-muted">{state_note}</p>',
                     "</div>",
                 )
             ),
@@ -1214,13 +1892,15 @@ def _inline_markdown(text: str) -> str:
     return escaped
 
 
-def _prose_html(prose: str) -> str:
+def _prose_html(prose: str, demo: bool = False) -> str:
     """Render a DESIGN.md prose section as HTML paragraphs and lists.
 
     Only the marks the template uses are supported (paragraphs, bullet and
     ordered lists, inline code, bold, italic). Headings collapse to a bold
     paragraph so the manual keeps its single ``h1`` and its heading order.
-    Blocks that are still a ``[placeholder — …]`` stub are dropped.
+    Blocks that are still a ``[placeholder — …]`` stub are dropped; in demo
+    mode any block that still carries a placeholder is dropped too, so a demo
+    material never shows one.
     """
 
     blocks: list[str] = []
@@ -1238,20 +1918,26 @@ def _prose_html(prose: str) -> str:
                 )
         if bullets:
             items = "".join(
-                f"<li>{_inline_markdown(item)}</li>" for item in bullets
+                f"<li>{_inline_markdown(item)}</li>"
+                for item in bullets
+                if not (demo and item.strip().startswith("[placeholder"))
             )
-            blocks.append(
-                '<ul class="list-disc space-y-1 pl-4 text-sm text-fg-muted">'
-                f"{items}</ul>"
-            )
+            if items:
+                blocks.append(
+                    '<ul class="list-disc space-y-1 pl-4 text-sm text-fg-muted">'
+                    f"{items}</ul>"
+                )
         if numbered:
             items = "".join(
-                f"<li>{_inline_markdown(item)}</li>" for item in numbered
+                f"<li>{_inline_markdown(item)}</li>"
+                for item in numbered
+                if not (demo and item.strip().startswith("[placeholder"))
             )
-            blocks.append(
-                '<ol class="list-decimal space-y-1 pl-4 text-sm text-fg-muted">'
-                f"{items}</ol>"
-            )
+            if items:
+                blocks.append(
+                    '<ol class="list-decimal space-y-1 pl-4 text-sm text-fg-muted">'
+                    f"{items}</ol>"
+                )
         paragraph, bullets, numbered = [], [], []
 
     for line in prose.splitlines():
@@ -1280,10 +1966,14 @@ def _prose_html(prose: str) -> str:
                 flush()
             paragraph.append(stripped)
     flush()
+    if demo:
+        blocks = [block for block in blocks if "[placeholder" not in block.lower()]
     return "".join(blocks)
 
 
-def _design_section(sections: dict[str, str] | None, keys: tuple[str, ...]) -> str:
+def _design_section(
+    sections: dict[str, str] | None, keys: tuple[str, ...], demo: bool = False
+) -> str:
     """HTML for the first DESIGN.md prose heading in ``keys`` (or ``""``)."""
 
     if not isinstance(sections, dict):
@@ -1291,18 +1981,18 @@ def _design_section(sections: dict[str, str] | None, keys: tuple[str, ...]) -> s
     wanted = {_fold_heading(key) for key in keys}
     for heading, prose in sections.items():
         if _fold_heading(heading) in wanted:
-            rendered = _prose_html(prose)
+            rendered = _prose_html(prose, demo)
             if rendered:
                 return rendered
     return ""
 
 
 def _manual_section(
-    sections: dict[str, str] | None, name: str, default: str
+    sections: dict[str, str] | None, name: str, default: str, demo: bool = False
 ) -> str:
     """DESIGN.md prose for ``name`` when present, otherwise the default."""
 
-    return _design_section(sections, MANUAL_SECTIONS[name]) or default
+    return _design_section(sections, MANUAL_SECTIONS[name], demo) or default
 
 
 def _grid_columns(brand: dict) -> int:
@@ -1370,7 +2060,9 @@ def _iconography_default(brand: dict) -> str:
 def _imagery_default(brand: dict) -> str:
     imagery = brand["design"]["imagery"]
     mode = imagery["mode"]
-    treatment = (imagery.get("treatment") or "").strip()
+    treatment = _clean_demo_text(
+        brand, imagery.get("treatment"), "luz natural e recorte limpo"
+    )
     texture = "nenhuma imagem de banco" if mode == "none" else f"modo {mode}"
     treatment_text = f" Tratamento: {treatment}." if treatment else ""
     return "\n".join(
@@ -1460,7 +2152,7 @@ def _brandbook_sections(
         "RECIPES_SECTION": _recipes_default(brand),
     }
     return {
-        name: _manual_section(sections, name, defaults[name])
+        name: _manual_section(sections, name, defaults[name], _is_demo(brand))
         for name in MANUAL_SECTIONS
     }
 
@@ -1500,11 +2192,106 @@ def _placehold(width: int, height: int, text: str, bg: str, fg: str) -> str:
     )
 
 
+def _demo_subject(demo: dict[str, str], index: int) -> str:
+    return str(demo.get(f"Imagem {index}") or "Objetos da marca sobre mesa clara")
+
+
+def demo_image(
+    kind: str,
+    brand: dict,
+    demo: dict[str, str] | None = None,
+    width: int = 1200,
+    height: int = 800,
+    subject_index: int = 1,
+) -> str:
+    """Demo image for ``kind`` (the brand's ``design.imagery.mode``).
+
+    ``photo`` renders a themed ``placehold.co`` with the demo image subject;
+    ``abstract``/``illustration`` render a small inline SVG in the brand colours
+    (no base64, no photo). The caption always says it is a demo asset. Real mode
+    never calls this: :func:`_image_sample` keeps the v0.3 placeholder/asset.
+    """
+
+    mode = str(kind or "").strip().lower()
+    demo = demo if isinstance(demo, dict) else {}
+    if not demo:
+        demo = _demo_data(brand)
+    subject = _demo_subject(demo, subject_index)
+
+    if mode == "none":
+        return ""
+
+    design = brand["design"]
+    colors = design["colors"]
+    canvas = colors["canvas"]["hex"]
+    ink = colors["ink"]["hex"]
+    primary = colors["primary"]["hex"]
+
+    if mode == "photo":
+        theme = design["theme"]
+        modes = tuple(theme.get("modes") or DEFAULT_THEME_MODES)
+        both = "light" in modes and "dark" in modes
+        light_url = _placehold(width, height, subject, canvas, primary)
+        if both:
+            dark_url = _placehold(width, height, subject, ink, canvas)
+            initial_dark = (theme.get("default") or "light") == "dark"
+            src = dark_url if initial_dark else light_url
+            attrs = (
+                f' data-placehold-light="{_esc(light_url)}"'
+                f' data-placehold-dark="{_esc(dark_url)}"'
+            )
+        else:
+            src = light_url
+            attrs = ""
+        return "\n".join(
+            (
+                '<figure class="rounded-lg border border-line bg-surface p-3">',
+                f'  <img src="{_esc(src)}"{attrs} '
+                f'alt="{_esc(subject)} — imagem de demonstração" '
+                f'class="block h-auto w-full rounded-md" width="{width}" height="{height}" loading="lazy">',
+                '  <figcaption class="mt-2 text-xs text-fg-subtle">'
+                "Imagem de demonstração</figcaption>",
+                "</figure>",
+            )
+        )
+
+    # abstract / illustration: small inline SVG, brand colours only.
+    w, h = float(width), float(height)
+    label = f"{subject} — ilustração de demonstração"
+    svg = "\n".join(
+        (
+            f'<svg role="img" aria-label="{_esc(label)}" viewBox="0 0 {width} {height}" '
+            'class="block h-auto w-full rounded-md" preserveAspectRatio="xMidYMid slice">',
+            f"  <title>{_esc(label)}</title>",
+            f'  <rect width="{width}" height="{height}" fill="var(--b-canvas)"/>',
+            f'  <circle cx="{w * 0.72:.0f}" cy="{h * 0.30:.0f}" r="{w * 0.17:.0f}" fill="var(--b-primary)"/>',
+            f'  <rect x="{w * 0.10:.0f}" y="{h * 0.60:.0f}" width="{w * 0.36:.0f}" '
+            f'height="{h * 0.16:.0f}" fill="var(--b-accent)"/>',
+            f'  <path d="M {w * 0.08:.0f} {h * 0.38:.0f} Q {w * 0.26:.0f} {h * 0.10:.0f} '
+            f'{w * 0.46:.0f} {h * 0.34:.0f} T {w * 0.88:.0f} {h * 0.30:.0f}" '
+            'fill="none" stroke="var(--b-ink)" stroke-width="8" stroke-linecap="round"/>',
+            f'  <circle cx="{w * 0.84:.0f}" cy="{h * 0.76:.0f}" r="{w * 0.04:.0f}" '
+            'fill="var(--b-primary)" opacity="0.55"/>',
+            "</svg>",
+        )
+    )
+    return "\n".join(
+        (
+            '<figure class="rounded-lg border border-line bg-surface p-3">',
+            svg,
+            '  <figcaption class="mt-2 text-xs text-fg-subtle">'
+            "Ilustração de demonstração</figcaption>",
+            "</figure>",
+        )
+    )
+
+
 def _image_sample(
     brand: dict,
     width: int = 1200,
     height: int = 800,
     label: str = "imagem da marca",
+    subject_index: int = 1,
 ) -> str:
     design = brand["design"]
     colors = design["colors"]
@@ -1517,9 +2304,10 @@ def _image_sample(
     both = "light" in modes and "dark" in modes
 
     if imagery["mode"] == "none":
-        treatment = (
-            f" {_esc(imagery['treatment'])}." if imagery.get("treatment") else ""
+        treatment = _clean_demo_text(
+            brand, imagery.get("treatment"), ""
         )
+        treatment = f" {_esc(treatment)}." if treatment else ""
         return "\n".join(
             (
                 '<div class="rounded-lg border border-dashed border-line-strong bg-surface p-6">',
@@ -1530,6 +2318,17 @@ def _image_sample(
                 '  <code class="mt-2 block text-xs text-fg-subtle">design.imagery.mode · none</code>',
                 "</div>",
             )
+        )
+
+    if _is_demo(brand):
+        demo = _demo_data(brand)
+        return demo_image(
+            imagery["mode"],
+            brand,
+            demo,
+            width=width,
+            height=height,
+            subject_index=subject_index,
         )
 
     alt = f"Imagem de exemplo — {imagery.get('treatment') or imagery['mode']}"
@@ -1696,12 +2495,25 @@ def render_page(
     tailwind_css = built.tailwind_theme_css
 
     name = brand.get("name") or "Brand"
-    attributes = [str(item) for item in brand["attributes"]]
+    attributes = [
+        str(item)
+        for item in brand["attributes"]
+        if not (
+            _is_demo(brand)
+            and str(item).strip().lower().startswith("[placeholder")
+        )
+    ]
+    if _is_demo(brand) and not attributes:
+        attributes = ["conteúdo fictício", "demonstração"]
     display = design["type"]["display"]
     body_type = design["type"]["body"]
     scale = design["type"].get("scale", {})
     variant = design["logo"]["variant"]
-    logo_notes = design["logo"].get("notes") or "Geometria e proporção definidas na fase de logo."
+    logo_notes = _clean_demo_text(
+        brand,
+        design["logo"].get("notes"),
+        "Geometria e proporção definidas na fase de logo.",
+    )
     unit = design["shape"]["unit"]
 
     theme_default, theme_lock, wants_toggle, initial = _theme_parts(theme, brand)
@@ -1717,15 +2529,35 @@ def render_page(
         "TITLE": safe_title,
         "BRAND_NAME": _esc(name),
         "LANGUAGE": _esc(brand["language"]),
-        "PURPOSE": _esc(brand["purpose"]),
-        "PERSONA": _esc(brand["persona"]),
-        "TERRITORY": _esc(brand["territory"]),
-        "ARCHETYPE": _esc(brand["archetype"]),
+        "PURPOSE": _esc(
+            _clean_demo_text(
+                brand,
+                brand["purpose"],
+                "Uma marca em demonstração, com oferta fictícia e prova declarada.",
+            )
+        ),
+        "PERSONA": _esc(
+            _clean_demo_text(
+                brand,
+                brand["persona"],
+                "Pessoas que chegam pelo bairro e decidem no balcão.",
+            )
+        ),
+        "TERRITORY": _esc(
+            _clean_demo_text(
+                brand,
+                brand["territory"],
+                "Um território de demonstração, com textura e luz próprias.",
+            )
+        ),
+        "ARCHETYPE": _esc(
+            _clean_demo_text(brand, brand["archetype"], "O Criador")
+        ),
         "ATTRIBUTE_LEAD": _esc(" · ".join(attributes[:2])),
         "ATTRIBUTE_CHIPS": _chips(attributes),
         "HEADLINE": safe_title,
         "SOMOS_LIST": _somos_list(attributes),
-        "NAO_SOMOS_LIST": _nao_somos_list(attributes),
+        "NAO_SOMOS_LIST": _nao_somos_list(attributes, brand),
         "VOICE_SUMMARY": _voice_summary(brand),
         "VOICE_RULES": _voice_rules(brand),
         "COLOR_CARDS": _color_cards(brand),
@@ -1737,7 +2569,7 @@ def render_page(
         "CHART_SWATCHES": _chart_swatches(),
         "ICON_SAMPLES": _icon_samples(brand),
         "IMAGE_SAMPLE": _image_sample(brand),
-        "SOCIAL_IMAGE": _image_sample(brand, 1080, 1350, "imagem do post"),
+        "SOCIAL_IMAGE": _image_sample(brand, 1080, 1350, "imagem do post", 2),
         "COMPONENT_SAMPLES": _component_samples(brand),
         "COMPOSITION_RULES": _composition_rules(brand),
         "APPLICATION_CARDS": _application_cards(brand),
@@ -1769,6 +2601,7 @@ def render_page(
         "TAILWIND_THEME": _strip_css_comments(tailwind_css).strip(),
         "TAILWIND_VERSION": TAILWIND_VERSION,
         "FONT_LINKS": _font_links(brand),
+        **_content_mapping(brand),
     }
 
     body = _read(f"skeletons/{fmt}.html")
@@ -1776,6 +2609,16 @@ def render_page(
     for key, value in mapping.items():
         body = body.replace("{{" + key + "}}", value)
     body = _resolve_icon_family(body, brand)
+
+    # Every demo material carries the visible label. Footers render it for the
+    # formats that have one; a recipe without a footer still gets the line.
+    if _is_demo(brand) and "data-demo-note" not in body and "</main>" in body:
+        body = body.replace(
+            "</main>",
+            '  <p data-demo-note class="be-container py-4 text-xs text-fg-subtle">'
+            f"{_esc(demo_content.DEMO_NOTE)}</p>\n  </main>",
+            1,
+        )
 
     if "<body" not in body:
         raise RuntimeError(f"skeleton {fmt}.html has no <body>")

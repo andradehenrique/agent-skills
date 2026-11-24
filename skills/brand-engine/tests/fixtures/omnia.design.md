@@ -64,6 +64,7 @@ Caso fictício de demonstração: empresa, pessoas, números, contato e dados le
 | Métrica 1 | 6 · fontes de dados conectadas · no primeiro mês |
 | Métrica 2 | 9 h · economizadas por semana · na consolidação |
 | Métrica 3 | 1 · painel no lugar de cinco · para a diretoria |
+| Métrica 4 | 99,9% · de disponibilidade · no trimestre |
 | Depoimento | Relatório que ninguém abre não é dado, é arquivo. |
 | Autor | Marina Alves · head de operações · Maré Labs |
 | Contato | contato@marelabs.example.com |

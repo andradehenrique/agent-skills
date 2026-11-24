@@ -1,4 +1,4 @@
-<body class="min-h-svh bg-canvas font-sans text-fg antialiased" data-format="brand-kit">
+<body class="min-h-svh bg-canvas font-sans text-fg antialiased" data-format="brand-kit" data-content="{{CONTENT}}">
   <a href="#conteudo" class="be-skip">Pular para o conteúdo</a>
 
   <!-- chrome: header/footer come from assets/partials; the recipe picks the variant. -->
@@ -100,28 +100,28 @@
             <iconify-icon icon="fluent:checkmark-circle-24-regular" aria-hidden="true" class="text-base text-success"></iconify-icon>
             Sucesso
           </p>
-          <p class="mt-1 text-sm text-fg-muted">[placeholder — confirmação com o próximo passo.]</p>
+          <p class="mt-1 text-sm text-fg-muted">{{DEMO_FEEDBACK_SUCCESS}}</p>
         </div>
         <div class="rounded-lg bg-warning-soft p-3">
           <p class="flex items-center gap-2 text-sm font-semibold text-on-warning-soft">
             <iconify-icon icon="fluent:warning-24-regular" aria-hidden="true" class="text-base text-warning"></iconify-icon>
             Atenção
           </p>
-          <p class="mt-1 text-sm text-fg-muted">[placeholder — o risco e como evitá-lo.]</p>
+          <p class="mt-1 text-sm text-fg-muted">{{DEMO_FEEDBACK_WARNING}}</p>
         </div>
         <div class="rounded-lg bg-danger-soft p-3">
           <p class="flex items-center gap-2 text-sm font-semibold text-on-danger-soft">
             <iconify-icon icon="fluent:error-circle-24-regular" aria-hidden="true" class="text-base text-danger"></iconify-icon>
             Erro
           </p>
-          <p class="mt-1 text-sm text-fg-muted">[placeholder — o que falhou e o que fazer agora.]</p>
+          <p class="mt-1 text-sm text-fg-muted">{{DEMO_FEEDBACK_DANGER}}</p>
         </div>
         <div class="rounded-lg bg-info-soft p-3">
           <p class="flex items-center gap-2 text-sm font-semibold text-on-info-soft">
             <iconify-icon icon="fluent:info-24-regular" aria-hidden="true" class="text-base text-info"></iconify-icon>
             Informação
           </p>
-          <p class="mt-1 text-sm text-fg-muted">[placeholder — contexto que evita uma dúvida.]</p>
+          <p class="mt-1 text-sm text-fg-muted">{{DEMO_FEEDBACK_INFO}}</p>
         </div>
       </div>
     </section>
@@ -142,7 +142,7 @@
       </div>
       <figure class="mt-6 rounded-lg border border-line bg-surface p-4">
         <canvas id="kit-chart" height="220" role="img" aria-label="Série de exemplo: 38, 45, 42, 58, 66 ao longo de cinco meses."></canvas>
-        <figcaption class="mt-3 text-xs text-fg-subtle">[placeholder — fonte e período; a série destacada é a única com peso visual.]</figcaption>
+        <figcaption class="mt-3 text-xs text-fg-subtle">{{DEMO_KIT_CHART_CAPTION}}</figcaption>
       </figure>
       {{CHART_SCRIPT}}
       <script>
@@ -176,7 +176,7 @@
         <div class="rounded-lg border border-line bg-surface p-4">
           <p class="text-xs font-semibold uppercase tracking-widest text-fg-subtle">Corpo</p>
           <p class="mt-2 text-2xl">{{FONT_BODY}}</p>
-          <p class="mt-2 text-fg-muted">Leitura contínua, entrelinha acoplada ao tamanho. [placeholder — um parágrafo curto de amostra.]</p>
+          <p class="mt-2 text-fg-muted">Leitura contínua, entrelinha acoplada ao tamanho. {{DEMO_BODY_SAMPLE}}</p>
           <p class="mt-2 text-xs text-fg-muted">Escala: tamanho = {{SCALE_BASE}} × {{SCALE_RATIO}}<sup>n</sup>; entrelinha = 1,6 − 0,07n, com piso de 1,05.</p>
         </div>
       </div>
@@ -265,9 +265,9 @@
         </div>
         <div class="rounded-lg border border-line bg-surface p-4">
           <h3 class="text-lg font-semibold">Campos</h3>
-          <label for="kit-campo" class="mt-3 block text-sm font-medium">[placeholder — rótulo do campo]</label>
+          <label for="kit-campo" class="mt-3 block text-sm font-medium">{{DEMO_FIELD_LABEL}}</label>
           <input id="kit-campo" name="campo" type="text" class="mt-1 h-6 w-full rounded-md border border-line-input bg-surface px-2 text-sm text-fg">
-          <p class="mt-1 text-xs text-fg-subtle">[placeholder — ajuda curta, sempre visível.]</p>
+          <p class="mt-1 text-xs text-fg-subtle">{{DEMO_FIELD_HELP}}</p>
         </div>
       </div>
 
@@ -277,7 +277,7 @@
             <iconify-icon icon="fluent:info-24-regular" aria-hidden="true" class="text-base text-info"></iconify-icon>
             Callout
           </p>
-          <p class="mt-1 text-sm text-fg-muted">[placeholder — contexto que muda a decisão de quem lê.]</p>
+          <p class="mt-1 text-sm text-fg-muted">{{DEMO_CALLOUT}}</p>
         </div>
         <div class="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-surface p-3">
           <span class="rounded-full bg-primary-soft px-2 py-1 text-xs font-medium text-on-primary-soft">Etiqueta</span>
@@ -298,14 +298,14 @@
           </thead>
           <tbody>
             <tr>
-              <td class="font-medium">[placeholder — item A]</td>
-              <td>[placeholder — status]</td>
-              <td class="text-right tabular-nums">[00]</td>
+              <td class="font-medium">{{DEMO_KIT_ITEM_A}}</td>
+              <td>{{DEMO_KIT_STATUS_A}}</td>
+              <td class="text-right tabular-nums">{{DEMO_KIT_VALUE_A}}</td>
             </tr>
             <tr>
-              <td class="font-medium">[placeholder — item B]</td>
-              <td>[placeholder — status]</td>
-              <td class="text-right tabular-nums">[00]</td>
+              <td class="font-medium">{{DEMO_KIT_ITEM_B}}</td>
+              <td>{{DEMO_KIT_STATUS_B}}</td>
+              <td class="text-right tabular-nums">{{DEMO_KIT_VALUE_B}}</td>
             </tr>
           </tbody>
         </table>
@@ -315,7 +315,7 @@
         <div class="rounded-lg border border-dashed border-line-strong bg-surface p-6 text-center">
           <iconify-icon icon="fluent:document-24-regular" aria-hidden="true" class="text-2xl text-fg-subtle"></iconify-icon>
           <p class="mt-2 text-sm font-semibold">Nada por aqui ainda</p>
-          <p class="mt-1 text-sm text-fg-muted">[placeholder — a saída do estado vazio.]</p>
+          <p class="mt-1 text-sm text-fg-muted">{{DEMO_EMPTY_BODY}}</p>
         </div>
         <div role="status" aria-live="polite" class="rounded-lg border border-line bg-surface p-4">
           <span class="sr-only">Carregando…</span>
@@ -337,9 +337,9 @@
           <p class="mt-1 text-sm text-fg-muted">Promessa, prova e uma ação.</p>
           <div class="mt-3 rounded-md bg-band p-4 text-on-band">
             <p class="text-xs font-semibold uppercase tracking-widest text-band-accent">{{ATTRIBUTE_LEAD}}</p>
-            <p class="mt-2 text-2xl font-semibold tracking-tight">[placeholder — promessa em uma frase]</p>
-            <p class="mt-2 text-sm text-on-band-muted">[placeholder — para quem e o que muda.]</p>
-            <span class="mt-3 inline-flex h-6 items-center rounded-md bg-highlight px-3 text-sm font-semibold text-on-highlight">[placeholder — ação]</span>
+            <p class="mt-2 text-2xl font-semibold tracking-tight">{{DEMO_KIT_PROMISE}}</p>
+            <p class="mt-2 text-sm text-on-band-muted">{{DEMO_KIT_AUDIENCE}}</p>
+            <span class="mt-3 inline-flex h-6 items-center rounded-md bg-highlight px-3 text-sm font-semibold text-on-highlight">{{DEMO_ACTION}}</span>
           </div>
         </article>
 
@@ -348,17 +348,17 @@
           <p class="mt-1 text-sm text-fg-muted">KPIs com base declarada e tabela de apoio.</p>
           <dl class="mt-3 grid grid-cols-2 gap-3">
             <div class="border-t-2 border-primary pt-2">
-              <dt class="text-xs text-fg-muted">[placeholder — indicador]</dt>
-              <dd class="mt-1 text-2xl font-semibold tabular-nums">[00%]</dd>
+              <dt class="text-xs text-fg-muted">{{DEMO_METRICA_1_BASE}}</dt>
+              <dd class="mt-1 text-2xl font-semibold tabular-nums">{{DEMO_METRICA_1_VALOR}}</dd>
             </div>
             <div class="border-t-2 border-line-strong pt-2">
-              <dt class="text-xs text-fg-muted">[placeholder — indicador]</dt>
-              <dd class="mt-1 text-2xl font-semibold tabular-nums">[00]</dd>
+              <dt class="text-xs text-fg-muted">{{DEMO_METRICA_2_BASE}}</dt>
+              <dd class="mt-1 text-2xl font-semibold tabular-nums">{{DEMO_METRICA_2_VALOR}}</dd>
             </div>
           </dl>
           <div class="be-scroll-x mt-3 rounded-md border border-line">
             <table class="be-table min-w-[360px]">
-              <caption>[placeholder — recorte do relatório.]</caption>
+              <caption>{{DEMO_KIT_REPORT_CAPTION}}</caption>
               <thead>
                 <tr>
                   <th scope="col">Indicador</th>
@@ -367,12 +367,12 @@
               </thead>
               <tbody>
                 <tr>
-                  <td>[placeholder — indicador A]</td>
-                  <td class="text-right tabular-nums">[00]</td>
+                  <td>{{DEMO_METRICA_1_BASE}}</td>
+                  <td class="text-right tabular-nums">{{DEMO_METRICA_1_VALOR}}</td>
                 </tr>
                 <tr>
-                  <td>[placeholder — indicador B]</td>
-                  <td class="text-right tabular-nums">[00]</td>
+                  <td>{{DEMO_METRICA_2_BASE}}</td>
+                  <td class="text-right tabular-nums">{{DEMO_METRICA_2_VALOR}}</td>
                 </tr>
               </tbody>
             </table>
@@ -383,9 +383,9 @@
           <h3 class="text-lg font-semibold">Apresentação</h3>
           <p class="mt-1 text-sm text-fg-muted">Uma ideia por slide, tipo grande.</p>
           <div class="mt-3 flex aspect-video flex-col justify-between rounded-md bg-band p-4 text-on-band">
-            <span class="text-xs font-semibold uppercase tracking-widest text-band-accent">[placeholder — seção]</span>
-            <p class="text-3xl font-semibold leading-tight tracking-tight md:text-4xl">[placeholder — a frase que fica]</p>
-            <span class="text-xs text-on-band-muted">[placeholder — 01 / 00]</span>
+            <span class="text-xs font-semibold uppercase tracking-widest text-band-accent">{{DEMO_DECK_MINI_SECTION}}</span>
+            <p class="text-3xl font-semibold leading-tight tracking-tight md:text-4xl">{{DEMO_DECK_MINI_PHRASE}}</p>
+            <span class="text-xs text-on-band-muted">{{DEMO_DECK_MINI_PAGE}}</span>
           </div>
         </article>
 
@@ -394,7 +394,7 @@
           <p class="mt-1 text-sm text-fg-muted">Ritmo compacto, mesma hierarquia.</p>
           <div class="mt-3 overflow-hidden rounded-md border border-line bg-canvas">
             <div class="flex items-center justify-between gap-2 border-b border-line bg-surface px-2 py-1">
-              <span class="text-xs font-semibold">[placeholder — produto]</span>
+              <span class="text-xs font-semibold">{{DEMO_APP_PRODUCT}}</span>
               <span class="h-2 w-8 rounded-full bg-surface-muted"></span>
             </div>
             <div class="grid grid-cols-[6rem_minmax(0,1fr)]">
@@ -420,13 +420,13 @@
           <div class="mt-3 flex aspect-square w-full max-w-xs flex-col justify-between rounded-md bg-band p-4 text-on-band">
             <div class="flex items-center justify-between gap-2">
               {{LOGO_MARK_ONLY}}
-              <span class="text-xs text-on-band-muted">@[placeholder]</span>
+              <span class="text-xs text-on-band-muted">{{DEMO_SOCIAL_HANDLE}}</span>
             </div>
             <div>
               <p class="text-xs font-semibold uppercase tracking-widest text-band-accent">{{ATTRIBUTE_LEAD}}</p>
-              <p class="mt-2 text-2xl font-semibold leading-tight tracking-tight">[placeholder — uma frase que interrompe o feed]</p>
+              <p class="mt-2 text-2xl font-semibold leading-tight tracking-tight">{{DEMO_SOCIAL_PHRASE}}</p>
             </div>
-            <span class="inline-flex h-6 w-fit items-center rounded-full bg-highlight px-3 text-sm font-semibold text-on-highlight">[placeholder — ação]</span>
+            <span class="inline-flex h-6 w-fit items-center rounded-full bg-highlight px-3 text-sm font-semibold text-on-highlight">{{DEMO_ACTION}}</span>
           </div>
         </article>
 

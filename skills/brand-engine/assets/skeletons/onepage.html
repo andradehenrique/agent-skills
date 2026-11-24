@@ -1,4 +1,4 @@
-<body class="min-h-svh bg-canvas font-sans text-fg antialiased" data-format="onepage">
+<body class="min-h-svh bg-canvas font-sans text-fg antialiased" data-format="onepage" data-content="{{CONTENT}}">
   <a href="#conteudo" class="be-skip">Pular para o conteúdo</a>
 
   <!-- chrome: header/footer come from assets/partials; the recipe picks the variant. -->
@@ -14,37 +14,37 @@
       <p class="mt-3 max-w-2xl text-lg text-fg-muted md:text-xl">{{PURPOSE}}</p>
       <div class="mt-6 flex flex-wrap items-center gap-3">
         <a href="#contato" class="be-btn be-btn--primary gap-1 no-underline">
-          [placeholder — ação principal]
+          {{DEMO_CTA_PRIMARY}}
           <iconify-icon icon="fluent:arrow-right-24-regular" aria-hidden="true" class="be-icon--20"></iconify-icon>
         </a>
-        <a href="#como-funciona" class="be-btn be-btn--secondary no-underline">[placeholder — ação secundária]</a>
+        <a href="#como-funciona" class="be-btn be-btn--secondary no-underline">{{DEMO_CTA_SECONDARY}}</a>
       </div>
     </section>
 
-    <!-- onepage:proof · números reais ou [placeholder]; nunca invente métricas. -->
+    <!-- onepage:proof · números do bloco Demo (fictícios, rotulados); nunca invente prova real. -->
     <section data-page="proof" aria-labelledby="prova" class="border-t border-line be-section">
       <h2 id="prova" class="text-2xl font-semibold tracking-tight md:text-3xl">Prova em números</h2>
-      <p class="mt-2 max-w-2xl text-fg-muted">[placeholder — substitua por números verificados. Nada aqui foi inventado.]</p>
+      <p class="mt-2 max-w-2xl text-fg-muted">{{DEMO_PROOF_INTRO}}</p>
       <div class="mt-4 flex items-start gap-2 rounded-lg bg-info-soft p-3 text-sm text-fg">
         <iconify-icon icon="fluent:info-24-regular" aria-hidden="true" class="mt-1 be-icon--20 text-info"></iconify-icon>
-        <p>[placeholder — recorte, data da última atualização e fonte dos números.]</p>
+        <p>{{DEMO_PROOF_SOURCE}}</p>
       </div>
       <dl class="mt-6 grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-4">
         <div class="border-t-2 border-primary pt-2">
-          <dt class="text-sm text-fg-muted">[placeholder — rótulo]</dt>
-          <dd class="mt-1 text-3xl font-semibold tabular-nums">[00]</dd>
+          <dt class="text-sm text-fg-muted">{{DEMO_METRICA_1_BASE}}</dt>
+          <dd class="mt-1 text-3xl font-semibold tabular-nums">{{DEMO_METRICA_1_VALOR}}</dd>
         </div>
         <div class="border-t-2 border-primary pt-2">
-          <dt class="text-sm text-fg-muted">[placeholder — rótulo]</dt>
-          <dd class="mt-1 text-3xl font-semibold tabular-nums">[00%]</dd>
+          <dt class="text-sm text-fg-muted">{{DEMO_METRICA_2_BASE}}</dt>
+          <dd class="mt-1 text-3xl font-semibold tabular-nums">{{DEMO_METRICA_2_VALOR}}</dd>
         </div>
         <div class="border-t-2 border-line-strong pt-2">
-          <dt class="text-sm text-fg-muted">[placeholder — rótulo]</dt>
-          <dd class="mt-1 text-3xl font-semibold tabular-nums">[00]</dd>
+          <dt class="text-sm text-fg-muted">{{DEMO_METRICA_3_BASE}}</dt>
+          <dd class="mt-1 text-3xl font-semibold tabular-nums">{{DEMO_METRICA_3_VALOR}}</dd>
         </div>
         <div class="border-t-2 border-line-strong pt-2">
-          <dt class="text-sm text-fg-muted">[placeholder — rótulo]</dt>
-          <dd class="mt-1 text-3xl font-semibold tabular-nums">[00]</dd>
+          <dt class="text-sm text-fg-muted">{{DEMO_METRICA_4_BASE}}</dt>
+          <dd class="mt-1 text-3xl font-semibold tabular-nums">{{DEMO_METRICA_4_VALOR}}</dd>
         </div>
       </dl>
     </section>
@@ -52,19 +52,19 @@
     <!-- onepage:proof · três razões. Edite o texto, mantenha a estrutura. -->
     <section id="como-funciona" aria-labelledby="como" class="border-t border-line be-section">
       <h2 id="como" class="text-2xl font-semibold tracking-tight md:text-3xl">Como funciona</h2>
-      <p class="mt-2 max-w-2xl text-fg-muted">[placeholder — uma linha explicando o mecanismo, não o benefício.]</p>
+      <p class="mt-2 max-w-2xl text-fg-muted">{{DEMO_HOW_INTRO}}</p>
       <div class="mt-6 grid gap-4 md:grid-cols-3">
         <article class="rounded-lg border border-line bg-surface p-4">
-          <h3 class="text-lg font-semibold">[placeholder — razão 01]</h3>
-          <p class="mt-2 text-sm text-fg-muted">[placeholder — duas linhas de sustentação.]</p>
+          <h3 class="text-lg font-semibold">{{DEMO_REASON_1_TITLE}}</h3>
+          <p class="mt-2 text-sm text-fg-muted">{{DEMO_REASON_1_BODY}}</p>
         </article>
         <article class="rounded-lg border border-line bg-surface p-4">
-          <h3 class="text-lg font-semibold">[placeholder — razão 02]</h3>
-          <p class="mt-2 text-sm text-fg-muted">[placeholder — duas linhas de sustentação.]</p>
+          <h3 class="text-lg font-semibold">{{DEMO_REASON_2_TITLE}}</h3>
+          <p class="mt-2 text-sm text-fg-muted">{{DEMO_REASON_2_BODY}}</p>
         </article>
         <article class="rounded-lg border border-line bg-surface p-4">
-          <h3 class="text-lg font-semibold">[placeholder — razão 03]</h3>
-          <p class="mt-2 text-sm text-fg-muted">[placeholder — duas linhas de sustentação.]</p>
+          <h3 class="text-lg font-semibold">{{DEMO_REASON_3_TITLE}}</h3>
+          <p class="mt-2 text-sm text-fg-muted">{{DEMO_REASON_3_BODY}}</p>
         </article>
       </div>
     </section>
@@ -73,16 +73,16 @@
     <section aria-labelledby="voz" class="border-t border-line be-section">
       <h2 id="voz" class="text-2xl font-semibold tracking-tight md:text-3xl">Quem já vive isso</h2>
       <figure class="mt-6 rounded-xl border border-line bg-surface p-4 md:p-6">
-        <blockquote class="text-xl leading-snug md:text-2xl">“[placeholder — citação real, com autorização de uso.]”</blockquote>
-        <figcaption class="mt-3 text-sm text-fg-muted">[placeholder — nome · papel · empresa]</figcaption>
+        <blockquote class="text-xl leading-snug md:text-2xl">“{{DEMO_DEPOIMENTO}}”</blockquote>
+        <figcaption class="mt-3 text-sm text-fg-muted">{{DEMO_AUTOR}}</figcaption>
       </figure>
     </section>
 
     <!-- onepage:cta · uma ação, um dono, um prazo. -->
     <section id="contato" data-page="cta" class="my-8 rounded-xl bg-band p-6 text-on-band md:my-12 md:p-10">
-      <h2 class="text-2xl font-semibold tracking-tight text-on-band md:text-3xl">[placeholder — chamada final]</h2>
-      <p class="mt-2 max-w-2xl text-on-band-muted">[placeholder — próximo passo, com dono e prazo.]</p>
-      <a href="#contato" class="be-btn be-btn--primary mt-6 no-underline">[placeholder — ação]</a>
+      <h2 class="text-2xl font-semibold tracking-tight text-on-band md:text-3xl">{{DEMO_FINAL_TITLE}}</h2>
+      <p class="mt-2 max-w-2xl text-on-band-muted">{{DEMO_FINAL_BODY}}</p>
+      <a href="#contato" class="be-btn be-btn--primary mt-6 no-underline">{{DEMO_FINAL_ACTION}}</a>
     </section>
 
   </main>
