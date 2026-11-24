@@ -740,6 +740,24 @@ def test_theme_has_layout_and_control_tokens() -> None:
     assert "--b-icon-20: 20px;" in built.theme_css
 
 
+def test_render_theme_layout_tokens_follow_the_page_recipe() -> None:
+    mod, data, built = render(name="forno-e-brasa")
+    assert built.compiled["recipe"] == "launch", "the compiled DESIGN.md keeps the brand recipe"
+    assert built.compiled["layout"]["container"] == "1120px"
+
+    expectations = {
+        "document": "--b-container: 896px;",
+        "app": "--b-chrome-h: 64px;",
+        "poster": "--b-section-y: 48px;",
+    }
+    for recipe, token in expectations.items():
+        rendered = mod.render_theme(data, recipe)
+        assert token in rendered.theme_css, recipe
+        assert rendered.compiled["recipe"] == "launch", (
+            "a page recipe must not rewrite the compiled DESIGN.md"
+        )
+
+
 def test_design_md_brand_feeds_build_model() -> None:
     doc = dm.load_design(FIXTURES / "minimal.design.md")
     built = builder().render_theme(doc.brand)

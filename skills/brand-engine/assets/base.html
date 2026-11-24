@@ -143,9 +143,10 @@
    not outrank the recipe container. The skeletons keep ``max-w-*`` on prose
    blocks only, never on the page shell. */
 .be-container { width: 100%; max-width: var(--b-container); margin-inline: auto; padding-inline: var(--b-gutter); }
-.be-container--reading { max-width: min(var(--b-measure), var(--b-container)); }
+.be-container--reading { max-width: var(--b-container); }
 .be-container--wide { max-width: var(--b-container-wide); }
 .be-container--full { max-width: none; padding-inline: var(--b-gutter); }
+.be-prose { max-width: var(--b-measure); }
 .be-bleed { width: 100%; max-width: none; }
 .be-section { padding-block: var(--b-section-y); }
 .be-stack > * + * { margin-block-start: var(--b-space-4); }

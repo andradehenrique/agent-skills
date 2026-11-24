@@ -1,9 +1,10 @@
 <body class="min-h-svh bg-canvas font-sans text-fg antialiased" data-format="app">
   <a href="#conteudo" class="be-skip">Pular para o conteúdo</a>
 
-  <!-- app:topbar · navegação persistente; o disclosure móvel vem do header shell. -->
+  <!-- app:topbar · navegação persistente; o disclosure móvel vem do header shell.
+       O wrapper é `contents` para não criar uma caixa que prenda o header sticky. -->
   <!-- logo: breathing area / área de respiro = S (var(--b-space-1)) em todos os lados. -->
-  <div data-region="topbar">{{HEADER}}</div>
+  <div data-region="topbar" class="contents">{{HEADER}}</div>
 
   <div class="lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
 
@@ -37,7 +38,7 @@
             </a>
           </li>
         </ul>
-        <p class="mt-6 px-2 text-xs font-semibold uppercase tracking-widest text-fg-subtle">Conta</p>
+        <p id="conta" class="mt-6 px-2 text-xs font-semibold uppercase tracking-widest text-fg-subtle">Conta</p>
         <ul class="mt-2 space-y-1 text-sm">
           <li>
             <a href="#conteudo" class="flex items-center gap-2 rounded-md px-2 py-1 text-fg-muted no-underline hover:bg-surface-muted hover:text-fg">

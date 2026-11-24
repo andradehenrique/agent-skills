@@ -254,6 +254,50 @@ def test_chrome_boundaries_per_format() -> None:
     assert 'data-chrome="' not in social, "social keeps its format chrome"
 
 
+def test_app_topbar_does_not_clamp_the_sticky_header() -> None:
+    page = generator().render_page("app", brand_data(), "Título")
+    assert '<div data-region="topbar" class="contents">' in page, (
+        "the topbar wrapper must not create a box that clamps the sticky header"
+    )
+    assert not re.search(r'<div data-region="topbar">\s*<header', page), (
+        "a plain block wrapper would stop `sticky top-0` from sticking"
+    )
+    header = re.search(r'<header data-chrome="shell".*?</header>', page, re.S)
+    assert header, "the app page needs the shell header"
+    assert "sticky top-0" in header.group(0)
+
+
+def test_app_header_keeps_navigation_across_the_sidebar_breakpoint() -> None:
+    page = generator().render_page("app", brand_data(), "Título")
+    header = re.search(r'<header data-chrome="shell".*?</header>', page, re.S)
+    assert header, "the app page needs the shell header"
+    shell = header.group(0)
+
+    for label in ("Visão geral", "Registros", "Relatórios", "Conta"):
+        assert label in shell, f"app header nav is missing {label!r}"
+    assert 'aria-current="page"' in shell, "the current app section needs aria-current"
+
+    assert "lg:block" in shell, "the desktop app nav must switch with the sidebar (lg)"
+    assert "lg:hidden" in shell, "the disclosure must switch with the sidebar (lg)"
+    assert "md:block" not in shell and "md:hidden" not in shell, (
+        "md breakpoints leave 768–1023px without navigation"
+    )
+
+    # The app nav anchors must resolve in the page (check_page enforces this too).
+    for slug in ("conteudo", "lista", "tendencia", "conta"):
+        assert f'href="#{slug}"' in shell, slug
+        assert f'id="{slug}"' in page, slug
+
+
+def test_blank_keeps_a_reading_measure() -> None:
+    page = generator().render_page("blank", brand_data(), "Título")
+    assert ".be-prose { max-width: var(--b-measure); }" in page
+    prose = re.search(r'<div class="be-prose">(.*?)</div>', page, re.S)
+    assert prose, "blank must wrap the title and purpose in .be-prose"
+    assert "<h1" in prose.group(1)
+    assert "text-lg text-fg-muted" in prose.group(1)
+
+
 def test_theme_chrome_respects_single_mode_brand() -> None:
     mod = generator()
     light_only = dm.load_design(FIXTURES / "brutalist.design.md").brand

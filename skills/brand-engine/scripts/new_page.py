@@ -570,6 +570,15 @@ def _logo_size_samples(variant: str, name: str) -> str:
 
 DEFAULT_NAV: dict[str, str] = {"conteudo": "Conteúdo"}
 
+# App shell navigation: the same destinations the sidebar exposes, so the
+# topbar never leaves 768–1023px (or the 375px disclosure) without nav.
+APP_NAV: dict[str, str] = {
+    "conteudo": "Visão geral",
+    "lista": "Registros",
+    "tendencia": "Relatórios",
+    "conta": "Conta",
+}
+
 # Brand radius profile -> toggle shape. Sharp is square, soft keeps the small
 # radius, round becomes a pill.
 _TOGGLE_SHAPE: dict[str, str] = {
@@ -670,18 +679,38 @@ def render_toggle(recipe: str, brand: dict, placement: str = "header") -> str:
 
 def _nav_and_cta(
     sections: dict[str, str] | None,
+    recipe: str | None = None,
 ) -> tuple[str, str]:
-    """Nav items and the header CTA, both anchored to real page sections."""
+    """Nav items and the header CTA, both anchored to real page sections.
+
+    Formats without explicit sections keep their default nav. The app recipe
+    gets the shell navigation (same destinations as the sidebar) and marks the
+    current page, so the topbar is usable below the sidebar breakpoint.
+    """
 
     if sections is not None and not isinstance(sections, dict):
-        raise ValueError("sections must map a section id to its label")
-    entries = dict(sections) if sections else dict(DEFAULT_NAV)
-    items = "\n            ".join(
-        f'<li><a href="#{_esc(slug)}" '
-        'class="block rounded-md px-2 py-1 text-fg-muted no-underline '
-        f'hover:bg-surface-muted hover:text-fg">{_esc(label)}</a></li>'
-        for slug, label in entries.items()
-    )
+        raise ValueError("sections must map a section id to a label")
+    if sections:
+        entries = dict(sections)
+    elif recipe == "app":
+        entries = dict(APP_NAV)
+    else:
+        entries = dict(DEFAULT_NAV)
+    items: list[str] = []
+    for index, (slug, label) in enumerate(entries.items()):
+        current = recipe == "app" and index == 0
+        classes = "block rounded-md px-2 py-1 no-underline "
+        if current:
+            classes += "bg-primary-soft text-on-primary-soft"
+            current_attr = ' aria-current="page"'
+        else:
+            classes += "text-fg-muted hover:bg-surface-muted hover:text-fg"
+            current_attr = ""
+        items.append(
+            f'<li><a href="#{_esc(slug)}" class="{classes}"{current_attr}>'
+            f"{_esc(label)}</a></li>"
+        )
+    nav = "\n            ".join(items)
     cta = ""
     if sections and "contato" in sections:
         label = sections.get("contato") or "Contato"
@@ -690,7 +719,7 @@ def _nav_and_cta(
             "border border-line-input px-3 text-sm font-semibold text-fg no-underline "
             f'hover:bg-surface-muted">{_esc(label)}</a>'
         )
-    return items, cta
+    return nav, cta
 
 
 def _fill_chrome(
@@ -702,7 +731,7 @@ def _fill_chrome(
     design = brand.get("design") or {}
     name = str(brand.get("name") or "Brand")
     logo_variant = str((design.get("logo") or {}).get("variant") or "C")
-    nav, cta = _nav_and_cta(sections)
+    nav, cta = _nav_and_cta(sections, recipe)
     mapping = {
         "LOGO_HEADER": _lockup(logo_variant, name),
         "BRAND_NAME": _esc(name),
@@ -1313,11 +1342,12 @@ def render_page(
         raise ValueError(f"unknown format {fmt!r} (choose from {', '.join(FORMATS)})")
 
     brand = normalize_brand(brand)
-    built = render_theme(brand)
+    design = brand["design"]
+    recipe = recipe_for(fmt, design)
+    built = render_theme(brand, recipe)
     theme_css = built.theme_css
     tailwind_css = built.tailwind_theme_css
 
-    design = brand["design"]
     name = brand.get("name") or "Brand"
     attributes = [str(item) for item in brand["attributes"]]
     display = design["type"]["display"]
@@ -1329,7 +1359,6 @@ def render_page(
 
     theme_default, theme_lock, wants_toggle, initial = _theme_parts(theme, brand)
     safe_title = _esc(title)
-    recipe = recipe_for(fmt, design)
     placement = "floating" if fmt in ("blank", "deck", "social") else "header"
     toggle = render_toggle(recipe, brand, placement) if wants_toggle else ""
     header = render_header(recipe, brand, sections)

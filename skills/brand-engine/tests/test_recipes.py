@@ -263,6 +263,33 @@ def test_render_page_uses_the_design_recipe() -> None:
     assert "be-container--contained" not in start_tag(page, "main")
 
 
+def test_layout_tokens_follow_the_format_recipe() -> None:
+    mod = generator()
+    brand = brand_data()
+
+    report = mod.render_page("report", brand, "Título")
+    assert "--b-container: 896px;" in report, "report uses the document recipe"
+
+    app = mod.render_page("app", brand, "Título")
+    assert "--b-chrome-h: 64px;" in app, "app uses the app recipe"
+
+    deck = mod.render_page("deck", brand, "Título")
+    assert "--b-section-y: 48px;" in deck, "deck uses the poster recipe"
+
+    onepage = mod.render_page("onepage", brand, "Título")
+    assert "--b-container: 1120px;" in onepage, "onepage uses the launch recipe"
+
+
+def test_document_reading_shell_matches_the_container() -> None:
+    page = generator().render_page("report", brand_data(), "Título")
+    assert "--b-container: 896px;" in page
+    assert ".be-container--reading { max-width: var(--b-container); }" in page
+    assert ".be-prose { max-width: var(--b-measure); }" in page
+    assert "min(var(--b-measure), var(--b-container))" not in page, (
+        "the reading shell must not shrink to the prose measure"
+    )
+
+
 if __name__ == "__main__":
     failures = 0
     for name, fn in list(globals().items()):
