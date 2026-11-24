@@ -104,6 +104,7 @@ from build_theme import (
 from recipes import (
     FOOTER,
     HEADER,
+    RECIPES,
     TOGGLE,
     container_class,
     recipe_for,
@@ -1468,16 +1469,44 @@ def _replace_generated_style(html: str, needle: str, replacement: str) -> str:
     return updated
 
 
+_PAGE_RECIPE_RE = re.compile(r"<body\b[^>]*\bdata-recipe\s*=\s*([\"'])(.*?)\1", re.I | re.S)
+
+
+def _page_recipe(html: str) -> str | None:
+    """The recipe an already-rendered page was composed with, if marked.
+
+    ``render_page`` writes it to ``<body data-recipe="...">``; the restyle path
+    reads it back so a post-delivery theme swap keeps the format geometry
+    instead of collapsing every page onto the brand-wide recipe.
+    """
+
+    match = _PAGE_RECIPE_RE.search(html)
+    if match is None:
+        return None
+    recipe = match.group(2).strip()
+    if not recipe:
+        return None
+    if recipe not in RECIPES:
+        raise ValueError(
+            f"unknown recipe {recipe!r} in <body data-recipe> "
+            f"(choose from {', '.join(RECIPES)})"
+        )
+    return recipe
+
+
 def restyle_html(html: str, brand: dict) -> str:
     """Replace only the generated theme/tailwind-theme blocks, keeping the body.
 
     This is the post-delivery adjustment path: the composed copy, sections and
     page shell stay untouched; palette, type, spacing, radius, shadow, modes and
-    gradient tokens come from the current ``brand.json``.
+    gradient tokens come from the current ``brand.json``. The page's recipe (read
+    from ``<body data-recipe="...">``) still determines its layout geometry, so a
+    report or manual keeps ``--b-container: 896px`` after the split; pages
+    without the attribute fall back to the brand-wide recipe.
     """
 
     brand = normalize_brand(brand)
-    built = render_theme(brand)
+    built = render_theme(brand, _page_recipe(html))
     theme_css = _strip_css_comments(built.theme_css).strip()
     tailwind_css = _strip_css_comments(built.tailwind_theme_css).strip()
 

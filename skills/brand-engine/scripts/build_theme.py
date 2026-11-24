@@ -1670,8 +1670,13 @@ def _compiled_front_matter(model: _Model, brand: dict[str, Any]) -> dict[str, An
         palette["dark"] = _semantic_tokens(model, "dark")
     fm["colors"] = palette
 
-    recipe = model.composition.get("recipe", DEFAULT_RECIPE)
-    fm["recipe"] = recipe
+    # No ``recipe`` key here on purpose. Writing the resolved brand-wide recipe
+    # into the front matter re-pins the default: ``recipes.recipe_for`` would
+    # then read it back as an explicit ``composition.recipe`` and every format
+    # would lose its own starter (report/manual = document, app = app, deck =
+    # poster). The brand-wide override belongs in the metadata table
+    # (``| Receita | ... |``), which ``apply_compiled`` leaves untouched, so it
+    # still survives the build and keeps precedence in ``recipe_for``.
 
     layout = _layout_tokens(model)
     fm["layout"] = {

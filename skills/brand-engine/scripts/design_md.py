@@ -101,6 +101,7 @@ CANONICAL_META_KEYS: tuple[str, ...] = (
     "Tom",
     "Medida",
     "Grid",
+    "Receita",
     "Receitas",
     "Aceite",
 )
@@ -1186,6 +1187,7 @@ def _design_metadata(brand: dict[str, Any]) -> str:
         ("Tom", composition.get("direction", "structured")),
         ("Medida", composition.get("measure", "65ch")),
         ("Grid", composition.get("grid", "12")),
+        ("Receita", composition.get("recipe") or ""),
         ("Receitas", receitas),
         ("Aceite", "true" if brand.get("aceite") else "false"),
     ]

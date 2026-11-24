@@ -378,6 +378,51 @@ def test_restyle_updates_theme_blocks_and_preserves_body() -> None:
         assert "text-transform: var(--b-case-display)" in restyled
 
 
+def test_restyle_keeps_the_page_recipe() -> None:
+    """Restyle is brand-wide content-wise but must keep the page's format geometry."""
+
+    mod = generator()
+    with tempfile.TemporaryDirectory() as tmp:
+        target = Path(tmp) / "report.html"
+        generate("report", target)
+        assert "--b-container: 896px;" in target.read_text(encoding="utf-8")
+
+        data = brand("forno-e-brasa")
+        data["design"]["colors"]["primary"]["hex"] = "#123456"
+        brand_file = Path(tmp) / "DESIGN.md"
+        brand_file.write_text(dm.new_design(data), encoding="utf-8")
+
+        mod.restyle(target, brand_file)
+
+        restyled = target.read_text(encoding="utf-8")
+        assert "#123456" in restyled
+        assert 'data-recipe="document"' in restyled
+        assert "--b-container: 896px;" in restyled
+        assert "--b-chrome-h: 68px;" in restyled
+        assert "--b-container: 1120px;" not in restyled
+
+
+def test_restyle_falls_back_to_the_brand_recipe_without_the_marker() -> None:
+    mod = generator()
+    with tempfile.TemporaryDirectory() as tmp:
+        target = Path(tmp) / "report.html"
+        generate("report", target)
+        unmarked = re.sub(r'\s*data-recipe="[^"]*"', "", target.read_text(encoding="utf-8"))
+        assert 'data-recipe="' not in unmarked
+        target.write_text(unmarked, encoding="utf-8")
+
+        data = brand("forno-e-brasa")
+        data["design"]["colors"]["primary"]["hex"] = "#123456"
+        brand_file = Path(tmp) / "DESIGN.md"
+        brand_file.write_text(dm.new_design(data), encoding="utf-8")
+
+        mod.restyle(target, brand_file)
+
+        restyled = target.read_text(encoding="utf-8")
+        assert "#123456" in restyled
+        assert "--b-container: 1120px;" in restyled
+
+
 def test_restyle_cli_refuses_incompatible_flags() -> None:
     mod = generator()
     with tempfile.TemporaryDirectory() as tmp:

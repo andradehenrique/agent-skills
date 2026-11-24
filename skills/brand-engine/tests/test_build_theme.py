@@ -742,7 +742,9 @@ def test_theme_has_layout_and_control_tokens() -> None:
 
 def test_render_theme_layout_tokens_follow_the_page_recipe() -> None:
     mod, data, built = render(name="forno-e-brasa")
-    assert built.compiled["recipe"] == "launch", "the compiled DESIGN.md keeps the brand recipe"
+    assert "recipe" not in built.compiled, (
+        "the compiled front matter must not pin the resolved brand-wide recipe"
+    )
     assert built.compiled["layout"]["container"] == "1120px"
 
     expectations = {
@@ -753,7 +755,7 @@ def test_render_theme_layout_tokens_follow_the_page_recipe() -> None:
     for recipe, token in expectations.items():
         rendered = mod.render_theme(data, recipe)
         assert token in rendered.theme_css, recipe
-        assert rendered.compiled["recipe"] == "launch", (
+        assert "recipe" not in rendered.compiled, (
             "a page recipe must not rewrite the compiled DESIGN.md"
         )
 
@@ -788,6 +790,64 @@ def test_compiled_design_md_round_trips(tmp_path) -> None:
     text = design.read_text(encoding="utf-8")
     assert "| Campo | Valor |" in text
     assert "## Overview" in text
+
+
+def test_built_design_md_keeps_per_format_geometry(tmp_path) -> None:
+    """The documented build flow must not re-pin the brand-wide recipe.
+
+    ``build_theme`` compiles the front matter; if it wrote the resolved recipe
+    back, reloading the DESIGN.md would turn ``launch`` into an explicit
+    ``composition.recipe`` and every format would render with launch geometry.
+    """
+
+    import new_page as npg
+
+    mod = builder()
+    design = _write_design(tmp_path / "brand")
+    mod.build_theme(design, force=True)
+
+    text = design.read_text(encoding="utf-8")
+    _, rest = text.split("---", 1)
+    front_matter = rest.split("---", 1)[0]
+    assert "\nrecipe:" not in front_matter, "the compiled front matter re-pinned the recipe"
+
+    reloaded = mod.load_brand(design)
+    assert "recipe" not in reloaded["design"]["composition"]
+
+    report = npg.render_page("report", reloaded, "Relatório")
+    assert "--b-container: 896px;" in report
+    assert "--b-chrome-h: 68px;" in report
+    assert "--b-container: 1120px;" not in report
+
+    app = npg.render_page("app", reloaded, "App")
+    assert "--b-container: 1280px;" in app
+    assert "--b-chrome-h: 64px;" in app
+
+    deck = npg.render_page("deck", reloaded, "Deck")
+    assert "--b-section-y: 48px;" in deck
+
+
+def test_explicit_receita_override_survives_the_build(tmp_path) -> None:
+    """A brand-wide override is allowed; only the implicit default pin is gone."""
+
+    import new_page as npg
+
+    mod = builder()
+    data = brand_data()
+    data["design"]["composition"]["recipe"] = "editorial"
+
+    design = tmp_path / "brand" / "DESIGN.md"
+    design.parent.mkdir(parents=True)
+    design.write_text(dm.new_design(data), encoding="utf-8")
+    assert "| Receita | editorial |" in design.read_text(encoding="utf-8")
+
+    mod.build_theme(design, force=True)
+    reloaded = mod.load_brand(design)
+    assert reloaded["design"]["composition"]["recipe"] == "editorial"
+
+    page = npg.render_page("onepage", reloaded, "Título")
+    assert 'data-recipe="editorial"' in page
+    assert "--b-container: 720px;" in page
 
 
 def test_theme_is_deterministic() -> None:
