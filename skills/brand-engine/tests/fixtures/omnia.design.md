@@ -58,19 +58,19 @@ Caso fictício de demonstração: empresa, pessoas, números, contato e dados le
 | Campo | Valor |
 | --- | --- |
 | Empresa | Maré Labs |
-| Oferta | Plataforma de agentes para triagem e resposta de operação |
+| Oferta | Painel único que junta vendas, atendimento e estoque em uma leitura |
 | Pessoa 1 | Marina Alves · head de operações |
 | Pessoa 2 | Téo Ramos · product designer |
-| Métrica 1 | 38% · menos tempo na triagem de pedidos · em 90 dias |
-| Métrica 2 | 4,2× · mais solicitações resolvidas por pessoa · por trimestre |
-| Métrica 3 | 11 min · para a primeira resposta ao cliente · na média semanal |
-| Depoimento | A gente parou de discutir planilha e passou a olhar o mesmo número. |
+| Métrica 1 | 6 · fontes de dados conectadas · no primeiro mês |
+| Métrica 2 | 9 h · economizadas por semana · na consolidação |
+| Métrica 3 | 1 · painel no lugar de cinco · para a diretoria |
+| Depoimento | Relatório que ninguém abre não é dado, é arquivo. |
 | Autor | Marina Alves · head de operações · Maré Labs |
 | Contato | contato@marelabs.example.com |
 | Legal | Maré Labs Ltda · CNPJ 00.000.000/0001-00 |
 | Imagem 1 | Mãos sobre um caderno ao lado do notebook, luz de janela |
 | Imagem 2 | Duas pessoas diante de um quadro de tarefas, sem pose |
-| Case | Maré Labs levou o atendimento de três planilhas para um fluxo único em seis semanas. |
+| Case | Maré Labs aposentou cinco planilhas e passou a decidir com um painel só. |
 
 ## Colors
 

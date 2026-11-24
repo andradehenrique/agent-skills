@@ -77,7 +77,7 @@ from pathlib import Path
 from typing import Any, Iterable, NamedTuple
 
 import design_md
-from demo import default_demo
+from demo import merge_demo
 from recipes import RECIPES
 
 # ---------------------------------------------------------------------------
@@ -1124,8 +1124,10 @@ def normalize_brand(brand: dict[str, Any]) -> dict[str, Any]:
     consumes this defaults-filled object instead.
 
     ``content``/``demo`` are copied through as well: demo is the default and a
-    demo block missing rows is filled from :func:`demo.default_demo`; real mode
-    always carries an empty ``demo`` dict.
+    demo block missing rows is filled by :func:`demo.merge_demo` (which also
+    re-derives contact/legal for an overridden company); real mode always
+    carries an empty ``demo`` dict. An invalid non-empty ``content`` value
+    raises :class:`design_md.DesignError`.
     """
 
     model = _build_model(brand)
@@ -1133,19 +1135,10 @@ def normalize_brand(brand: dict[str, Any]) -> dict[str, Any]:
 
     # Demo content rides through the normalized brand: rendering in Task 2 reads
     # ``content``/``demo`` from here. Real mode carries an empty demo block.
-    content = str(brand.get("content") or "demo").strip().lower()
-    if content not in ("demo", "real"):
-        content = "demo"
+    content = design_md.content_value(brand.get("content"))
     raw_demo = brand.get("demo")
-    demo = (
-        {key: str(value) for key, value in raw_demo.items() if str(value).strip()}
-        if isinstance(raw_demo, dict)
-        else {}
-    )
     if content == "demo":
-        merged_demo = default_demo(brand)
-        merged_demo.update(demo)
-        demo = merged_demo
+        demo = merge_demo(brand, raw_demo if isinstance(raw_demo, dict) else {})
     else:
         demo = {}
 

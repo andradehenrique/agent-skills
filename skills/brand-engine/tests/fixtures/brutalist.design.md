@@ -59,19 +59,19 @@ Caso fictício de demonstração: empresa, pessoas, números, contato e dados le
 | Campo | Valor |
 | --- | --- |
 | Empresa | Coletivo Alvorada |
-| Oferta | Programa de exposições e oficinas abertas no centro da cidade |
+| Oferta | Identidade visual e sinalização para espaços culturais de bairro |
 | Pessoa 1 | Davi Lins · educador do programa |
 | Pessoa 2 | Caio Bastos · arquiteto responsável |
-| Métrica 1 | 14 · oficinas gratuitas · por semestre |
-| Métrica 2 | 2,3 mil · visitantes por exposição · na temporada de outono |
-| Métrica 3 | 68% · de público que voltou · em 6 meses |
-| Depoimento | A cidade já tem o material; falta só abrir a porta e deixar entrar. |
+| Métrica 1 | 9 · projetos por ano · no estúdio |
+| Métrica 2 | 3 · bairros atendidos · na última temporada |
+| Métrica 3 | 76% · de peças reaproveitadas · entre projetos |
+| Depoimento | Sinalização boa é a que some e deixa o lugar aparecer. |
 | Autor | Davi Lins · educador do programa · Coletivo Alvorada |
 | Contato | contato@coletivoalvorada.example.com |
 | Legal | Coletivo Alvorada Ltda · CNPJ 00.000.000/0001-00 |
 | Imagem 1 | Fachada de concreto com sombra dura ao meio-dia |
 | Imagem 2 | Rua movimentada vista de cima, pessoas em trânsito |
-| Case | Coletivo Alvorada ocupou um galpão vazio e abriu a programação em três meses. |
+| Case | Coletivo Alvorada assinou a sinalização de três equipamentos culturais em um ano. |
 
 ## Colors
 

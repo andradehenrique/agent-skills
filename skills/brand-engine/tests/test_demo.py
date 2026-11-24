@@ -22,9 +22,33 @@ import demo  # noqa: E402
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
+#: Independent literal of the canonical Demo keys, so the tuple above cannot
+#: drift without a failing test (never derive expectations from the code).
+EXPECTED_FIELDS = (
+    "Empresa",
+    "Oferta",
+    "Pessoa 1",
+    "Pessoa 2",
+    "Métrica 1",
+    "Métrica 2",
+    "Métrica 3",
+    "Depoimento",
+    "Autor",
+    "Contato",
+    "Legal",
+    "Imagem 1",
+    "Imagem 2",
+    "Case",
+)
+
 
 def _brand(name: str) -> dict:
     return json.loads((FIXTURES / f"{name}.brand.json").read_text(encoding="utf-8"))
+
+
+def test_demo_fields_are_exactly_the_fourteen_canonical_keys():
+    assert demo.DEMO_FIELDS == EXPECTED_FIELDS
+    assert tuple(demo.default_demo({})) == EXPECTED_FIELDS
 
 
 def test_exact_fields_are_present_and_non_empty():
@@ -76,8 +100,14 @@ def test_niche_specific_and_deterministic():
     food = demo.default_demo(_brand("forno-e-brasa"))
     tech = demo.default_demo(_brand("omnia"))
 
-    assert "pizza" in food["Oferta"].lower()
-    assert "agente" in tech["Oferta"].lower() or "plataforma" in tech["Oferta"].lower()
+    assert any(
+        word in food["Oferta"].lower()
+        for word in ("pizza", "pão", "cozinha", "almoço", "forno")
+    ), food["Oferta"]
+    assert any(
+        word in tech["Oferta"].lower()
+        for word in ("agente", "plataforma", "painel", "integra", "dados")
+    ), tech["Oferta"]
     assert food["Empresa"] != tech["Empresa"]
     assert food != tech
 
@@ -111,6 +141,83 @@ def test_contact_and_legal_helpers_follow_the_company():
 
 def test_demo_note_labels_the_content():
     assert demo.DEMO_NOTE == "Demonstração · conteúdo fictício"
+
+
+def test_merge_demo_rederives_contact_and_legal_for_an_overridden_company():
+    brand = _brand("forno-e-brasa")
+    defaults = demo.default_demo(brand)
+
+    values = demo.merge_demo(
+        brand, {"Empresa": "Casa Fornalha", "Oferta": "Mesa de bairro"}
+    )
+
+    assert set(values) == set(demo.DEMO_FIELDS)
+    assert values["Empresa"] == "Casa Fornalha"
+    assert values["Oferta"] == "Mesa de bairro"
+    assert values["Contato"].startswith("contato@casafornalha.")
+    assert values["Legal"].startswith("Casa Fornalha Ltda")
+    assert values["Contato"] != defaults["Contato"]
+    assert values["Legal"] != defaults["Legal"]
+
+
+def test_merge_demo_keeps_explicit_contact_and_legal_rows():
+    values = demo.merge_demo(
+        {},
+        {
+            "Empresa": "Casa Fornalha",
+            "Contato": "oi@casafornalha.example.com",
+            "Legal": "Casa Fornalha ME",
+        },
+    )
+
+    assert values["Contato"] == "oi@casafornalha.example.com"
+    assert values["Legal"] == "Casa Fornalha ME"
+
+
+def test_merge_demo_ignores_blank_rows_and_unknown_keys():
+    brand = _brand("omnia")
+
+    values = demo.merge_demo(
+        brand, {"Empresa": "", "Oferta": "  ", "Desconhecido": "ignorado"}
+    )
+
+    assert values == demo.default_demo(brand)
+
+
+def test_people_guard_keeps_two_distinct_people_when_seed_collides():
+    niche = demo._GENERIC
+
+    first, second = demo._people(niche, 6)  # 6 % 3 == 0 and (0+1+6//3) % 3 == 0
+
+    assert first != second
+    assert (first, second) == (niche.people[0], niche.people[1])
+
+
+def test_professional_services_profile_covers_law_and_consulting():
+    assert demo._niche("advocacia empresarial e direito societário").key == "professional"
+    assert demo._niche("consultoria de gestão para empresas familiares").key == "professional"
+
+    law = demo.default_demo(
+        {"name": "Sampaio", "purpose": "Advocacia empresarial e direito societário"}
+    )
+    assert law["Empresa"].startswith("Sociedade ")
+    assert "plataforma" not in law["Oferta"].lower()
+    assert "produto digital" not in law["Oferta"].lower()
+
+
+def test_every_profile_has_two_or_more_short_variants():
+    for niche in (*demo._NICHES, demo._GENERIC):
+        variants = demo._NICHE_VARIANTS.get(niche.key, ())
+        assert len(variants) >= 2, niche.key
+        assert len({variant.offer for variant in variants}) == len(variants), niche.key
+        for variant in variants:
+            assert variant.offer.strip(), niche.key
+            assert "\n" not in variant.offer, niche.key
+            assert len(variant.offer) <= 140, (niche.key, variant.offer)
+            assert variant.case.strip(), niche.key
+            assert "\n" not in variant.case, niche.key
+            assert len(variant.case) <= 140, (niche.key, variant.case)
+            assert len(variant.metrics) == 3, niche.key
 
 
 if __name__ == "__main__":

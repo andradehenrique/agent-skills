@@ -53,7 +53,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from demo import DEMO_FIELDS, default_demo, demo_contact, demo_legal
+from demo import DEMO_FIELDS, merge_demo
 
 # ---------------------------------------------------------------------------
 # Public contract
@@ -332,11 +332,16 @@ def _slug(name: str) -> str:
     return slug or "color"
 
 
-def _table_rows(prose: str) -> list[list[str]]:
-    """Cell rows of the first markdown table in a section's prose.
+def _is_alignment_row(cells: list[str]) -> bool:
+    """True for a markdown ``| --- | :---: |`` alignment row."""
 
-    The header row and the ``| --- |`` alignment row are skipped; parsing stops
-    at the first non-table line after the table started.
+    return bool(cells) and all(re.fullmatch(r":?-{2,}:?", cell) for cell in cells)
+
+
+def _first_table(prose: str) -> list[list[str]]:
+    """Every cell row of the first markdown table, header included.
+
+    Parsing stops at the first non-table line after the table started.
     """
 
     rows: list[list[str]] = []
@@ -348,10 +353,17 @@ def _table_rows(prose: str) -> list[list[str]]:
                 break
             continue
         started = True
-        if cells and all(re.fullmatch(r":?-{2,}:?", cell) for cell in cells):
-            continue
         rows.append([_clean_cell(cell) for cell in cells])
-    return rows[1:] if rows else []  # drop the header row
+    return rows
+
+
+def _table_rows(prose: str) -> list[list[str]]:
+    """Cell rows of the first markdown table, header and alignment dropped."""
+
+    rows = _first_table(prose)
+    if not rows:
+        return []
+    return [row for row in rows[1:] if not _is_alignment_row(row)]
 
 
 def _section_table(section: str) -> dict[str, str]:
@@ -435,18 +447,69 @@ def parse_demo(sections: dict[str, str]) -> dict[str, str]:
     """Read ``## Demo``'s ``| Campo | Valor |`` table.
 
     Keys are canonical :data:`demo.DEMO_FIELDS` entries (labels match
-    accent-insensitively); rows outside that set are ignored. Only the rows the
-    table actually carries are returned, so the caller merges them over
-    :func:`demo.default_demo` and a partial hand-written table stays usable.
+    accent-insensitively). Only the rows the table actually carries are
+    returned, so the caller merges them over :func:`demo.default_demo` and a
+    partial hand-written table stays usable.
+
+    Raises :class:`DesignError` when the section has a table whose second header
+    does not fold to ``valor``, when a row names an unknown field, or when the
+    table has no recognizable field row: a malformed table must never silently
+    replace demo values with prose or a description column.
     """
 
+    prose = _find_section(sections, "demo")
+    if not prose:
+        return {}
+
+    table = _first_table(prose)
+    if not table:
+        return {}
+
+    header = table[0]
+    if len(header) < 2 or _fold(header[1]) != "valor":
+        found = " | ".join(header) if header else "(empty header)"
+        raise DesignError(
+            "`## Demo` must use a `| Campo | Valor |` table: the second header "
+            f"must be `Valor`, but this table starts with `| {found} |`. "
+            "Use `| Campo | Valor |` and put each fictional value in the "
+            "second column."
+        )
+
     result: dict[str, str] = {}
-    for row in _table_rows(_find_section(sections, "demo")):
-        if len(row) < 2:
+    unknown: list[str] = []
+    for row in table[1:]:
+        if _is_alignment_row(row):
             continue
-        key = _DEMO_CANON.get(_fold(row[0]))
-        if key and row[1]:
-            result[key] = row[1]
+        if len(row) < 2:
+            if row and row[0]:
+                raise DesignError(
+                    "`## Demo` row "
+                    f"`| {row[0]} |` has no value column; every row needs two "
+                    "cells, as in `| Empresa | Casa Fornalha |`."
+                )
+            continue
+        label, value = row[0], row[1]
+        if not label:
+            continue
+        key = _DEMO_CANON.get(_fold(label))
+        if key is None:
+            unknown.append(label)
+        elif value:
+            result[key] = value
+
+    if unknown:
+        labels = ", ".join(f"`{label}`" for label in unknown)
+        raise DesignError(
+            f"`## Demo` has unknown field(s): {labels}. Allowed fields: "
+            + ", ".join(DEMO_FIELDS)
+            + ". Fix the labels or remove the row."
+        )
+    if not result:
+        raise DesignError(
+            "`## Demo` has a `| Campo | Valor |` header but no recognized "
+            "field rows. Add at least one row such as "
+            "`| Empresa | Casa Fornalha |`."
+        )
     return result
 
 
@@ -664,33 +727,42 @@ def _color_obj(
     }
 
 
+def content_value(raw: Any) -> str:
+    """Return ``"demo"``/``"real"`` for a raw ``Conteúdo`` value.
+
+    An absent/blank value defaults to ``"demo"``. Any other value raises
+    :class:`DesignError`: silently treating a typo as demo would fabricate
+    fictional content the author did not ask for.
+    """
+
+    mode = str(raw or "").strip().lower()
+    if not mode:
+        return "demo"
+    if mode in ("demo", "real"):
+        return mode
+    raise DesignError(
+        f"Invalid `Conteúdo` value {raw!r}: use `demo` (fictional demo content) "
+        "or `real` (only supplied facts, `[placeholder]` elsewhere)."
+    )
+
+
 def _content_mode(brand: dict[str, Any]) -> str:
     """Return ``"demo"`` (the default) or ``"real"`` from the content mode."""
 
-    mode = str(brand.get("content") or "demo").strip().lower()
-    return "real" if mode == "real" else "demo"
+    return content_value(brand.get("content"))
 
 
 def _demo_block(
     brand: dict[str, Any], rows: dict[str, str] | None = None
 ) -> dict[str, str]:
-    """``default_demo`` merged with the ``## Demo`` rows that override it.
+    """Complete ``## Demo`` block: derived defaults plus overrides.
 
-    A custom ``Empresa`` without its own contact/legal rows updates the derived
-    ``example.com`` address and the reserved CNPJ, so the block never mixes a
-    company with another company's contact data.
+    Delegates to :func:`demo.merge_demo`, which re-derives ``Contato``/``Legal``
+    when ``Empresa`` is overridden, so the block never mixes a company with
+    another company's contact data.
     """
 
-    values = default_demo(brand)
-    rows = rows or {}
-    values.update({key: value for key, value in rows.items() if value})
-    if rows.get("Empresa"):
-        company = rows["Empresa"]
-        if not rows.get("Contato"):
-            values["Contato"] = demo_contact(company)
-        if not rows.get("Legal"):
-            values["Legal"] = demo_legal(company)
-    return values
+    return merge_demo(brand, rows)
 
 
 def _build_brand(
@@ -977,7 +1049,7 @@ def _build_brand(
         "version": 2,
         "name": fm.get("name") or "Brand",
         "language": bare("Idioma") or "pt-BR",
-        "content": "real" if bare("Conteúdo").lower() == "real" else "demo",
+        "content": content_value(bare("Conteúdo")),
         "purpose": bare("Propósito"),
         "persona": bare("Persona"),
         "territory": bare("Território"),
@@ -1491,14 +1563,24 @@ def new_design(brand: dict[str, Any]) -> str:
     """
 
     template = TEMPLATE_FILE.read_text(encoding="utf-8")
+    demo_section = _design_demo_section(brand)
+    voice_table = _design_voice_table(brand)
     text = template.replace("{{FRONT_MATTER}}", _dump_yaml(_design_front_matter(brand)))
     text = text.replace("{{META_TABLE}}", _design_metadata(brand))
-    text = text.replace("{{DEMO_SECTION}}", _design_demo_section(brand))
+
+    # Slot-local: a slot that resolves empty (real-mode Demo, brand without a
+    # voice block) loses its surrounding blank lines. No global newline
+    # collapsing, so intentional spacing elsewhere is preserved.
+    def fill_slot(slot: str, value: str) -> str:
+        if value:
+            return text.replace(f"\n\n{slot}\n\n", f"\n\n{value}\n\n")
+        return text.replace(f"\n\n{slot}\n\n", "\n\n")
+
+    text = fill_slot("{{DEMO_SECTION}}", demo_section)
     text = text.replace("{{COLORS_TABLE}}", _design_colors_table(brand))
     text = text.replace("{{TYPE_TABLE}}", _design_type_table(brand))
-    text = text.replace("{{VOICE_TABLE}}", _design_voice_table(brand))
-    # Real mode removes the demo section, leaving an empty template slot.
-    return re.sub(r"\n{3,}", "\n\n", text)
+    text = fill_slot("{{VOICE_TABLE}}", voice_table)
+    return text
 
 
 def apply_compiled(doc: DesignDoc, compiled: dict[str, Any]) -> str:

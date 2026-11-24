@@ -349,6 +349,9 @@ def test_parses_a_custom_demo_table(tmp_path):
     assert loaded.brand["content"] == "demo"
     assert loaded.brand["demo"]["Empresa"] == "Casa Fornalha"
     assert loaded.brand["demo"]["Oferta"] == "Pizza de fermentação longa"
+    # An overridden company re-derives contact and legal data: no mixing.
+    assert loaded.brand["demo"]["Contato"].startswith("contato@casafornalha.")
+    assert loaded.brand["demo"]["Legal"].startswith("Casa Fornalha Ltda")
     # Rows the table leaves out keep their derived defaults.
     assert loaded.brand["demo"]["Pessoa 1"]
     assert set(loaded.brand["demo"]) == set(dm.DEMO_FIELDS)
@@ -364,7 +367,12 @@ def test_demo_table_roundtrip(tmp_path):
     loaded = _roundtrip(brand, tmp_path)
 
     assert loaded["content"] == "demo"
-    assert loaded["demo"] == custom
+    assert loaded["demo"]["Empresa"] == "Casa Fornalha"
+    assert loaded["demo"]["Métrica 1"] == "48 h · de fermentação · por lote"
+    # The generated table keeps a coherent contact/legal pair for the company.
+    assert loaded["demo"]["Contato"].startswith("contato@casafornalha.")
+    assert loaded["demo"]["Legal"].startswith("Casa Fornalha Ltda")
+    assert set(loaded["demo"]) == set(dm.DEMO_FIELDS)
 
 
 def test_real_mode_has_no_demo_section(tmp_path):
@@ -376,6 +384,10 @@ def test_real_mode_has_no_demo_section(tmp_path):
     assert "| Conteúdo | real |" in text
     assert "## Demo" not in text
     assert "| Empresa |" not in text
+    # Real mode keeps the v0.3 placeholder contract.
+    assert "[placeholder" in text
+    # The slot-local removal leaves no run of blank lines behind.
+    assert "\n\n\n" not in text
 
     path = tmp_path / "DESIGN.md"
     path.write_text(text, encoding="utf-8")
@@ -397,6 +409,137 @@ def test_normalize_brand_preserves_content_and_demo():
     normalized = bt.normalize_brand(brand)
     assert normalized["content"] == "real"
     assert normalized["demo"] == {}
+
+
+def _write_demo_variant(tmp_path, transform):
+    """Rewrite only the ``## Demo`` section of a freshly generated document."""
+
+    text = dm.new_design(dm.load_design(FIXTURE).brand)
+    start = text.index("## Demo")
+    end = text.index("## Colors")
+    section = transform(text[start:end])
+    path = tmp_path / "DESIGN.md"
+    path.write_text(text[:start] + section + text[end:], encoding="utf-8")
+    return path
+
+
+def _assert_design_error(path, *fragments):
+    try:
+        dm.load_design(path)
+    except dm.DesignError as exc:
+        message = str(exc)
+        for fragment in fragments:
+            assert fragment in message, message
+    else:
+        raise AssertionError(f"expected DesignError for {path}")
+
+
+def test_demo_table_rejects_a_wrong_second_header(tmp_path):
+    path = _write_demo_variant(
+        tmp_path, lambda section: section.replace("| Campo | Valor |", "| Campo | Uso |", 1)
+    )
+
+    _assert_design_error(path, "Campo | Valor", "Valor", "Uso")
+
+
+def test_demo_table_rejects_a_headerless_table(tmp_path):
+    path = _write_demo_variant(
+        tmp_path,
+        lambda section: section.replace("| Campo | Valor |\n| --- | --- |\n", "", 1),
+    )
+
+    _assert_design_error(path, "second header", "Valor")
+
+
+def test_demo_table_rejects_unknown_labels(tmp_path):
+    path = _write_demo_variant(
+        tmp_path,
+        lambda section: re.sub(r"(?m)^\| Oferta \|", "| Oferta extra |", section),
+    )
+
+    _assert_design_error(path, "Oferta extra", "unknown", "Empresa")
+
+
+def test_demo_table_rejects_a_header_with_no_field_rows(tmp_path):
+    def drop_rows(section):
+        lines = [
+            line
+            for line in section.splitlines()
+            if not line.startswith("|")
+            or line in ("| Campo | Valor |", "| --- | --- |")
+        ]
+        return "\n".join(lines) + "\n"
+
+    path = _write_demo_variant(tmp_path, drop_rows)
+
+    _assert_design_error(path, "no recognized field rows")
+
+
+def test_content_value_defaults_blank_and_accepts_only_demo_or_real():
+    assert dm.content_value(None) == "demo"
+    assert dm.content_value("  ") == "demo"
+    assert dm.content_value("REAL") == "real"
+    assert dm.content_value("demo") == "demo"
+
+
+def test_invalid_content_value_raises_on_load(tmp_path):
+    text = dm.new_design(dm.load_design(FIXTURE).brand).replace(
+        "| Conteúdo | demo |", "| Conteúdo | híbrido |", 1
+    )
+    path = tmp_path / "DESIGN.md"
+    path.write_text(text, encoding="utf-8")
+
+    _assert_design_error(path, "híbrido", "demo", "real")
+
+
+def test_invalid_content_value_raises_in_new_design():
+    brand = dm.load_design(FIXTURE).brand
+    brand["content"] = "híbrido"
+
+    try:
+        dm.new_design(brand)
+    except dm.DesignError as exc:
+        assert "híbrido" in str(exc)
+    else:
+        raise AssertionError("an invalid Conteúdo value must raise DesignError")
+
+
+def test_normalize_brand_rederives_demo_for_an_overridden_company():
+    import build_theme as bt  # noqa: PLC0415 - scripts path is set above
+
+    brand = dm.load_design(FIXTURE).brand
+    brand["demo"] = {"Empresa": "Casa Fornalha"}
+
+    demo = bt.normalize_brand(brand)["demo"]
+
+    assert set(demo) == set(dm.DEMO_FIELDS)
+    assert demo["Empresa"] == "Casa Fornalha"
+    assert demo["Contato"].startswith("contato@casafornalha.")
+    assert demo["Legal"].startswith("Casa Fornalha Ltda")
+
+
+def test_normalize_brand_discards_a_non_empty_demo_in_real_mode():
+    import build_theme as bt  # noqa: PLC0415 - scripts path is set above
+
+    brand = dm.load_design(FIXTURE).brand
+    brand["content"] = "real"
+    brand["demo"] = {"Empresa": "Casa Fornalha"}
+
+    assert bt.normalize_brand(brand)["demo"] == {}
+
+
+def test_normalize_brand_rejects_an_invalid_content_value():
+    import build_theme as bt  # noqa: PLC0415 - scripts path is set above
+
+    brand = dm.load_design(FIXTURE).brand
+    brand["content"] = "híbrido"
+
+    try:
+        bt.normalize_brand(brand)
+    except dm.DesignError as exc:
+        assert "híbrido" in str(exc)
+    else:
+        raise AssertionError("an invalid Conteúdo value must raise DesignError")
 
 
 def test_no_json_reads_in_general_helpers():

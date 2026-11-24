@@ -58,19 +58,19 @@ Caso fictício de demonstração: empresa, pessoas, números, contato e dados le
 | Campo | Valor |
 | --- | --- |
 | Empresa | Casa Maré |
-| Oferta | Pizza de fermentação longa assada na lenha, para o jantar de bairro |
+| Oferta | Café da manhã com pão de fermentação natural e torra da casa |
 | Pessoa 1 | Rafa Nunes · sócio e pizzaiolo |
 | Pessoa 2 | João Peixoto · chef de produção |
-| Métrica 1 | 48 h · de fermentação da massa · em cada lote |
-| Métrica 2 | 120 · pizzas por noite · no fim de semana |
-| Métrica 3 | 18 min · do pedido à mesa · na média da casa |
-| Depoimento | O cliente sente quando a massa descansou o tempo certo; a casa também. |
+| Métrica 1 | 36 h · de fermentação do pão · a cada fornada |
+| Métrica 2 | 180 · pães por dia · de terça a domingo |
+| Métrica 3 | 7 min · do pedido ao balcão · no horário de pico |
+| Depoimento | Pão bom não precisa de discurso; a casca conta. |
 | Autor | Rafa Nunes · sócio e pizzaiolo · Casa Maré |
 | Contato | contato@casamare.example.com |
 | Legal | Casa Maré Ltda · CNPJ 00.000.000/0001-00 |
 | Imagem 1 | Mesa de madeira com pizza recém-saída do forno |
 | Imagem 2 | Massa aberta com farinha nas mãos, close |
-| Case | Casa Maré dobrou os pedidos de sábado sem aumentar a equipe de salão. |
+| Case | Casa Maré passou a assar em dois turnos e zerou a fila da manhã. |
 
 ## Colors
 

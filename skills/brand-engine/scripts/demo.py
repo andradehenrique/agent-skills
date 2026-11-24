@@ -53,6 +53,16 @@ DEMO_CNPJ = "00.000.000/0001-00"
 
 
 @dataclass(frozen=True)
+class _Variant:
+    """Alternative content for one niche, chosen deterministically by seed."""
+
+    offer: str
+    metrics: tuple[tuple[str, str, str], ...]
+    quote: str
+    case: str
+
+
+@dataclass(frozen=True)
 class _Niche:
     """Content profile for one detectable niche (all strings are fiction)."""
 
@@ -258,6 +268,46 @@ _NICHES: tuple[_Niche, ...] = (
         case="{company} levou o atendimento de três planilhas para um fluxo único em seis semanas.",
     ),
     _Niche(
+        key="professional",
+        keywords=(
+            "advocacia",
+            "advogado",
+            "advogada",
+            "direito",
+            "jurídico",
+            "juridico",
+            "consultoria",
+            "consultor",
+            "consultora",
+            "contabilidade",
+            "contador",
+            "contadora",
+            "auditoria",
+            "societário",
+            "societario",
+            "escritório",
+            "escritorio",
+        ),
+        name_format="Sociedade {stem}",
+        offer="Assessoria jurídica e societária para empresas em crescimento",
+        people=(
+            ("Dra. Beatriz Sampaio", "sócia de societário"),
+            ("Eduardo Lins", "consultor sênior"),
+            ("Marina Cordeiro", "gerente de contratos"),
+        ),
+        metrics=(
+            ("38%", "menos tempo em revisão de contratos", "em 90 dias"),
+            ("72", "contratos padronizados", "no primeiro ano"),
+            ("4,8", "de satisfação dos clientes", "de 0 a 5"),
+        ),
+        quote="Contrato bom é o que ninguém precisa reler com pressa.",
+        images=(
+            "Sala de reunião com mesa longa e janela ampla",
+            "Pastas e canetas sobre mesa de madeira, luz lateral",
+        ),
+        case="{company} padronizou os contratos e reduziu a revisão de cada proposta.",
+    ),
+    _Niche(
         key="culture",
         keywords=(
             "arquitetura",
@@ -320,6 +370,188 @@ _GENERIC = _Niche(
     ),
     case="{company} trocou três ferramentas por um fluxo único de trabalho.",
 )
+
+#: Seed-picked alternatives so two brands in the same niche do not read the
+#: same. The base :data:`_NICHES` entry is variant zero; these are extras.
+_NICHE_VARIANTS: dict[str, tuple[_Variant, ...]] = {
+    "food": (
+        _Variant(
+            offer="Café da manhã com pão de fermentação natural e torra da casa",
+            metrics=(
+                ("36 h", "de fermentação do pão", "a cada fornada"),
+                ("180", "pães por dia", "de terça a domingo"),
+                ("7 min", "do pedido ao balcão", "no horário de pico"),
+            ),
+            quote="Pão bom não precisa de discurso; a casca conta.",
+            case="{company} passou a assar em dois turnos e zerou a fila da manhã.",
+        ),
+        _Variant(
+            offer="Almoço executivo de cozinha brasileira, servido em 40 minutos",
+            metrics=(
+                ("40 min", "para o almoço completo", "no salão"),
+                ("90", "pratos por dia", "em dias úteis"),
+                ("62%", "de clientes que voltam", "no mesmo mês"),
+            ),
+            quote="Quem almoça rápido também merece comida com nome e origem.",
+            case="{company} reduziu a espera do almoço sem encurtar o menu.",
+        ),
+    ),
+    "fashion": (
+        _Variant(
+            offer="Joias autorais em ouro reaproveitado, feitas sob encomenda",
+            metrics=(
+                ("5", "peças por semana", "no ateliê"),
+                ("30 dias", "do desenho à entrega", "em média"),
+                ("88%", "de peças com ouro reaproveitado", "na coleção"),
+            ),
+            quote="Uma joia boa envelhece junto com quem usa.",
+            case="{company} encurtou a produção sob encomenda para 30 dias sem perder o acabamento.",
+        ),
+        _Variant(
+            offer="Roupas de alfaiataria em pequenas séries, com ajuste na própria loja",
+            metrics=(
+                ("12", "peças por série", "a cada estação"),
+                ("3", "provas incluídas", "no ajuste"),
+                ("45%", "de recompra", "em um ano"),
+            ),
+            quote="Cair bem é mais importante do que parecer novo.",
+            case="{company} vendeu a primeira série de alfaiataria sem estoque parado.",
+        ),
+    ),
+    "health": (
+        _Variant(
+            offer="Acompanhamento nutricional com plano de quatro semanas e retorno incluso",
+            metrics=(
+                ("4", "semanas por plano", "com dois retornos"),
+                ("2,1 kg", "de mudança média", "em 12 semanas"),
+                ("81%", "de adesão ao plano", "no primeiro ciclo"),
+            ),
+            quote="Plano que não cabe na rotina não é plano, é promessa.",
+            case="{company} aumentou a adesão ao plano com retornos a cada duas semanas.",
+        ),
+        _Variant(
+            offer="Psicoterapia breve em ciclos de oito encontros, presencial ou remoto",
+            metrics=(
+                ("8", "encontros por ciclo", "de 50 minutos"),
+                ("14", "pessoas atendidas por semana", "por profissional"),
+                ("4,7", "de satisfação no ciclo", "de 0 a 5"),
+            ),
+            quote="Ter um lugar fixo na semana já organiza metade do resto.",
+            case="{company} abriu a agenda noturna e reduziu faltas com lembretes semanais.",
+        ),
+    ),
+    "education": (
+        _Variant(
+            offer="Aulas de idiomas em turmas de seis, com conversação desde a primeira semana",
+            metrics=(
+                ("6", "alunos por turma", "no máximo"),
+                ("2", "encontros por semana", "de 60 minutos"),
+                ("78%", "de presença média", "no semestre"),
+            ),
+            quote="Idioma se aprende falando errado cedo, não decorando a regra.",
+            case="{company} reduziu as turmas para seis alunos e dobrou a fala por aula.",
+        ),
+        _Variant(
+            offer="Formação curta em gestão de projetos para equipes em transição",
+            metrics=(
+                ("5", "encontros por formação", "de três horas"),
+                ("3", "projetos reais por turma", "como prática"),
+                ("84%", "de conclusão", "na última edição"),
+            ),
+            quote="Curso que não muda a segunda-feira não mudou nada.",
+            case="{company} levou 84% da turma a concluir a formação com projeto aplicado.",
+        ),
+    ),
+    "tech": (
+        _Variant(
+            offer="Painel único que junta vendas, atendimento e estoque em uma leitura",
+            metrics=(
+                ("6", "fontes de dados conectadas", "no primeiro mês"),
+                ("9 h", "economizadas por semana", "na consolidação"),
+                ("1", "painel no lugar de cinco", "para a diretoria"),
+            ),
+            quote="Relatório que ninguém abre não é dado, é arquivo.",
+            case="{company} aposentou cinco planilhas e passou a decidir com um painel só.",
+        ),
+        _Variant(
+            offer="Integrações sob medida entre o site, o ERP e o atendimento",
+            metrics=(
+                ("3", "sistemas integrados", "em seis semanas"),
+                ("71%", "menos lançamento manual", "no mês"),
+                ("2 min", "para o pedido chegar ao estoque", "na média"),
+            ),
+            quote="O trabalho repetido some quando o dado anda sozinho.",
+            case="{company} cortou o lançamento manual de pedidos em 71% com integrações.",
+        ),
+    ),
+    "professional": (
+        _Variant(
+            offer="Consultoria de gestão para empresas familiares em processo de sucessão",
+            metrics=(
+                ("90 dias", "para o diagnóstico", "no primeiro ciclo"),
+                ("14", "reuniões com sócios", "no processo"),
+                ("3", "acordos escritos", "ao final"),
+            ),
+            quote="Sucessão começa quando a família aceita escrever o que já combinou.",
+            case="{company} levou três acordos de sucessão ao papel em um trimestre.",
+        ),
+        _Variant(
+            offer="Contabilidade consultiva com fechamento mensal comentado",
+            metrics=(
+                ("5 dias", "para o fechamento mensal", "após o corte"),
+                ("100%", "das notas conciliadas", "no mês"),
+                ("18%", "de créditos recuperados", "no ano"),
+            ),
+            quote="Número fechado sem explicação não ajuda a decidir.",
+            case="{company} passou a fechar o mês em cinco dias com comentário do contador.",
+        ),
+    ),
+    "culture": (
+        _Variant(
+            offer="Identidade visual e sinalização para espaços culturais de bairro",
+            metrics=(
+                ("9", "projetos por ano", "no estúdio"),
+                ("3", "bairros atendidos", "na última temporada"),
+                ("76%", "de peças reaproveitadas", "entre projetos"),
+            ),
+            quote="Sinalização boa é a que some e deixa o lugar aparecer.",
+            case="{company} assinou a sinalização de três equipamentos culturais em um ano.",
+        ),
+        _Variant(
+            offer="Projetos de reforma urbana em lotes pequenos e terrenos vazios",
+            metrics=(
+                ("7", "lotes devolvidos ao uso", "em dois anos"),
+                ("4", "meses por projeto", "da aprovação à obra"),
+                ("2,4 mil", "m² requalificados", "no centro"),
+            ),
+            quote="Cidade boa é a que aproveita o que já está construído.",
+            case="{company} devolveu sete lotes vazios ao uso em dois anos.",
+        ),
+    ),
+    "generic": (
+        _Variant(
+            offer="Identidade visual e materiais impressos para negócios de bairro",
+            metrics=(
+                ("6", "semanas por identidade", "do briefing à entrega"),
+                ("3", "peças por kit", "cartão, papel e fachada"),
+                ("92%", "de projetos aprovados", "na primeira apresentação"),
+            ),
+            quote="Marca pequena também merece decisão de desenho, não só de gosto.",
+            case="{company} trocou o material avulso por um kit único em seis semanas.",
+        ),
+        _Variant(
+            offer="Organização de processos e rotina para equipes pequenas",
+            metrics=(
+                ("5", "processos mapeados", "no primeiro mês"),
+                ("23%", "menos tarefas duplicadas", "na rotina"),
+                ("4,6", "de satisfação da equipe", "de 0 a 5"),
+            ),
+            quote="Processo claro poupa a reunião que ninguém queria ter.",
+            case="{company} mapeou cinco processos e eliminou tarefas duplicadas.",
+        ),
+    ),
+}
+
 
 #: Company stems: plain Portuguese nouns, no real client or trademark.
 _STEMS: tuple[str, ...] = (
@@ -395,7 +627,7 @@ def _people(niche: _Niche, seed: int) -> tuple[tuple[str, str], tuple[str, str]]
     count = len(niche.people)
     first = seed % count
     second = (first + 1 + seed // count) % count
-    if second == first:  # pragma: no cover - count is always >= 3 here
+    if second == first:
         second = (first + 1) % count
     return niche.people[first], niche.people[second]
 
@@ -417,6 +649,44 @@ def demo_legal(company: str) -> str:
     return f"{company} Ltda · CNPJ {DEMO_CNPJ}"
 
 
+def merge_demo(
+    brand: dict[str, Any] | None, rows: dict[str, Any] | None = None
+) -> dict[str, str]:
+    """Complete demo block: derived defaults overridden by ``rows``.
+
+    Every :data:`DEMO_FIELDS` key is always present. ``rows`` may be partial;
+    blank values do not override the derived default, and unknown keys are
+    ignored (the ``DESIGN.md`` parser rejects unknown table labels first).
+
+    When ``rows`` overrides ``Empresa``, ``Contato``/``Legal`` are re-derived
+    unless the rows carry a value different from the derived default. That
+    covers both an absent contact row and a generated table edited only at
+    ``Empresa``, so a demo never pairs one fictional company with another
+    company's contact or legal data.
+    """
+
+    brand = brand if isinstance(brand, dict) else {}
+    supplied = rows if isinstance(rows, dict) else {}
+    defaults = default_demo(brand)
+    values = dict(defaults)
+
+    for key in DEMO_FIELDS:
+        value = supplied.get(key)
+        if value is not None and str(value).strip():
+            values[key] = str(value).strip()
+
+    company = values["Empresa"].strip()
+    if str(supplied.get("Empresa") or "").strip():
+        # Re-derive absent contact/legal rows, and also rows still carrying the
+        # defaults derived for the previous company (a generated table edited
+        # only at `Empresa`). An explicitly different value is kept.
+        for key, derive in (("Contato", demo_contact), ("Legal", demo_legal)):
+            supplied_value = str(supplied.get(key) or "").strip()
+            if not supplied_value or supplied_value == defaults[key]:
+                values[key] = derive(company)
+    return values
+
+
 def default_demo(brand: dict[str, Any] | None) -> dict[str, str]:
     """Return a complete, plausible fictional demo case for ``brand``.
 
@@ -431,23 +701,30 @@ def default_demo(brand: dict[str, Any] | None) -> dict[str, str]:
     niche = _niche(text)
     seed = _seed(_fold(text) or str(brand.get("name") or "demo"))
 
+    variants = _NICHE_VARIANTS.get(niche.key, ())
+    variant = _pick(variants, seed // 3) if variants else None
+    offer = variant.offer if variant else niche.offer
+    metrics = variant.metrics if variant else niche.metrics
+    quote = variant.quote if variant else niche.quote
+    case = variant.case if variant else niche.case
+
     brand_name = str(brand.get("name") or "")
     company = _company(niche, seed, brand_name)
     person1, person2 = _people(niche, seed)
 
     return {
         "Empresa": company,
-        "Oferta": niche.offer,
+        "Oferta": offer,
         "Pessoa 1": f"{person1[0]} · {person1[1]}",
         "Pessoa 2": f"{person2[0]} · {person2[1]}",
-        "Métrica 1": " · ".join(niche.metrics[0]),
-        "Métrica 2": " · ".join(niche.metrics[1]),
-        "Métrica 3": " · ".join(niche.metrics[2]),
-        "Depoimento": niche.quote,
+        "Métrica 1": " · ".join(metrics[0]),
+        "Métrica 2": " · ".join(metrics[1]),
+        "Métrica 3": " · ".join(metrics[2]),
+        "Depoimento": quote,
         "Autor": f"{person1[0]} · {person1[1]} · {company}",
         "Contato": demo_contact(company),
         "Legal": demo_legal(company),
         "Imagem 1": niche.images[0],
         "Imagem 2": niche.images[1],
-        "Case": niche.case.format(company=company),
+        "Case": case.format(company=company),
     }
