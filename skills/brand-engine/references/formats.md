@@ -225,7 +225,9 @@ Example: Slide 1 **“O método importa mais que a ferramenta.”** Slide 4
 Three real-size mockups: 1080×1080 feed, 1080×1920 story and 1080×1350 image.
 They are **mockups, not PNG/JPG export**; the user composes or captures them in
 the destination app. Keep the logo legible, the headline short and the CTA in the
-lower third (feed) or above the story UI safe zone.
+lower third (feed) or above the story UI safe zone. The page uses the bounded
+`be-container--board` (max 1280px), not the poster's full-bleed frame, so the
+1080px mockups sit inside a reference sheet.
 
 Variations: single statement, carousel cover, quote card, date/event card. Copy
 formula: one idea per frame; at most one CTA; no paragraph. A square post has one

@@ -2465,10 +2465,10 @@ def _set_initial_theme(page: str, mode: str | None) -> str:
     return re.sub(r"<html\b([^>]*)>", replace, page, count=1)
 
 
-def _mark_recipe(body: str, recipe: str) -> str:
+def _mark_recipe(body: str, recipe: str, fmt: str) -> str:
     """Tag ``<body>`` with the recipe and give ``<main>`` its container class."""
 
-    container = container_class(recipe)
+    container = container_class(recipe, fmt)
 
     def add_recipe(match: re.Match[str]) -> str:
         tag, attrs = match.group(1), match.group(2)
@@ -2634,7 +2634,7 @@ def render_page(
     }
 
     body = _read(f"skeletons/{fmt}.html")
-    body = _mark_recipe(body, recipe)
+    body = _mark_recipe(body, recipe, fmt)
     for key, value in mapping.items():
         body = body.replace("{{" + key + "}}", value)
     body = _resolve_icon_family(body, brand)

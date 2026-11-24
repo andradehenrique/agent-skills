@@ -140,7 +140,9 @@ wider than 72ch.
 
 **Job:** interrupt with one idea: deck slides, social frames, a poster.
 **Container:** `full` — the frame itself (1280×720, 1080×1080/1920/1350); no
-page container.
+page container. The `social` board is the exception: its `<main>` uses
+`be-container--board` (max 1280px) so the 1080px mockups are framed rather than
+edge-to-edge; `deck` and `blank` keep the full-bleed frame.
 **Chrome:** none — no header and no footer; the theme toggle floats when the
 brand has both modes.
 **Density:** `variable` — type size is the composition; space is deliberate.

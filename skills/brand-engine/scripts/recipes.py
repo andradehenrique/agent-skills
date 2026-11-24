@@ -10,7 +10,7 @@ The tables below are binding (see ``references/tokens.md`` and the manual).
 Consumers:
 
 - ``new_page.render_page`` marks ``<body data-recipe="...">`` and gives
-  ``<main>`` the ``container_class(recipe)`` class;
+  ``<main>`` the ``container_class(recipe, fmt)`` class;
 - the page chrome renders headers, footers and toggles from
   ``HEADER``/``FOOTER``/``TOGGLE``;
 - the manual documents the same values.
@@ -23,9 +23,9 @@ names fail loudly instead of silently falling back.
 Public API::
 
     RECIPES, DEFAULT_RECIPE
-    HEADER, FOOTER, TOGGLE, CONTAINER, DENSITY
+    HEADER, FOOTER, TOGGLE, CONTAINER, CONTAINER_BY_FORMAT, DENSITY
     recipe_for(fmt, design) -> str
-    container_class(recipe) -> str
+    container_class(recipe, fmt=None) -> str
 """
 
 from __future__ import annotations
@@ -96,6 +96,13 @@ CONTAINER: dict[str, str] = {
     "poster": "full",
 }
 
+# The social board is a reference sheet, not a full-bleed poster: its 1080px
+# frames need a bounded page while the deck and blank formats keep their own
+# full-bleed frames.
+CONTAINER_BY_FORMAT: dict[str, str] = {
+    "social": "board",
+}
+
 DENSITY: dict[str, str] = {
     "launch": "regular",
     "showcase": "airy",
@@ -117,6 +124,7 @@ _CONTAINER_CLASS: dict[str, str] = {
     "wide": "be-container--wide",
     "full": "be-container--full",
     "shell": "be-container--shell",
+    "board": "be-container--board",
 }
 
 
@@ -155,9 +163,13 @@ def recipe_for(fmt: str, design: dict[str, Any]) -> str:
     return DEFAULT_RECIPE[fmt]
 
 
-def container_class(recipe: str) -> str:
-    """Return the ``<main>`` container class for ``recipe``."""
+def container_class(recipe: str, fmt: str | None = None) -> str:
+    """Return the ``<main>`` container class for ``recipe``.
+
+    ``fmt`` lets a format with a fixed reference frame (the social board) keep
+    its own bounded container without changing the recipe every other page uses.
+    """
 
     recipe = _check_recipe(recipe, "container_class")
-    container = CONTAINER[recipe]
+    container = CONTAINER_BY_FORMAT.get(fmt or "") or CONTAINER[recipe]
     return _CONTAINER_CLASS[container]

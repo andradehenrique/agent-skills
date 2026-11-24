@@ -220,6 +220,10 @@ Corrected behavior:
   proof uses the manual's band chrome, minimal footer and reading container
   (896px) instead of the full-bleed showcase. The mini-case grid items are
   `min-w-0` so their tables scroll inside the card at 375px.
+- **Social board.** The social format keeps the poster recipe but its `<main>`
+  now uses `be-container--board` (max 1280px) instead of the full-bleed frame;
+  the header is aligned to the same width. The 1080px mockups stay inside a
+  reference sheet while `deck` and `blank` keep the full-bleed container.
 - **Manual feedback labels.** The token line on each soft feedback card uses
   `text-on-{role}-soft` instead of `text-fg-subtle`; the 10–12px code labels no
   longer sit at 3.6–4.2:1 on the pastel background.
@@ -237,6 +241,7 @@ Evidence:
 | Real placeholders | Omnia 25/36, rebs 21/36 (onepage/report) |
 | Toggle markup | `be-toggle--icon`; no `Tema`, no `be-toggle__label` |
 | Brand-kit `<main>` class | `be-container--reading`, same as manual |
+| Social `<main>` class | `be-container--board` (max 1280px), header aligned |
 | Browser spot-check | 40 loads (all 8 demo formats + real onepage/report, both brands, 1440/375): 0 horizontal overflow; demo note 32/32; real note 0/8; no demo placeholders; real placeholders present |
 | Contrast audit | 80 loads (20 pages × light/dark × 1440/375, disclosures open): **0 AA failures** (4.5:1 normal, 3:1 large) |
 

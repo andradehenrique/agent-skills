@@ -237,6 +237,10 @@ def test_container_class_mapping() -> None:
     # own frame and keeps the full-width class.
     assert mod.container_class("app") == "be-container--shell"
     assert mod.container_class("poster") == "be-container--full"
+    # The social reference board is bounded; the deck and blank keep poster's
+    # full-bleed frame.
+    assert mod.container_class("poster", "social") == "be-container--board"
+    assert mod.container_class("poster", "deck") == "be-container--full"
 
 
 # ---------------------------------------------------------------------------
@@ -256,7 +260,7 @@ def test_every_format_marks_its_recipe() -> None:
         expected = mod.DEFAULT_RECIPE[fmt]
         assert f'data-recipe="{expected}"' in start_tag(page, "body"), fmt
         assert f'data-format="{fmt}"' in start_tag(page, "body"), fmt
-        assert mod.container_class(expected) in start_tag(page, "main"), fmt
+        assert mod.container_class(expected, fmt) in start_tag(page, "main"), fmt
 
 
 def test_render_page_uses_the_design_recipe() -> None:
