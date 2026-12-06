@@ -98,10 +98,11 @@ pages:
 ```
 
 - `role` is required on every page and chooses the shell, chrome, container and
-  scripts. `format` chooses the base grammar. An optional page `recipe` records
-  intent in the BRIEF and manual; generation resolves the format's recipe from
-  the `DESIGN.md` `Receitas` map, so change that map to change a delivered
-  page's frame.
+  scripts. `format` chooses the base grammar. An optional page `recipe` is
+  applied to the shell and overrides the format default for that page, so a
+  page keeps its own frame even when the format default changes. To change the
+  brand-wide default for a delivered format, change the `Receitas` map in
+  `DESIGN.md`.
 - `file` is unique, relative and normalized; `title` is the `<title>`, and
   `nav` is the short link label in shared chrome.
 - `blocks` is the ordered section list. Empty or absent means the shell with a

@@ -1283,6 +1283,48 @@ pages:
     nav: Início
 """
 
+LANDING_WITH_RECIPE_YAML = """
+type: formats
+pages:
+  - role: landing
+    format: onepage
+    file: index.html
+    title: Prumo
+    nav: Início
+    recipe: showcase
+    blocks: [hero-split, proof]
+    content:
+      hero-split:
+        eyebrow: Operação de campo
+        body: A operação inteira em uma tela.
+        primary: Abrir o app
+        secondary: Ver o método
+      proof:
+        title: O dia inteiro em números
+        body: Números do caso com base e período.
+"""
+
+LANDING_WITH_BAD_RECIPE_YAML = """
+type: formats
+pages:
+  - role: landing
+    format: onepage
+    file: index.html
+    title: Prumo
+    nav: Início
+    recipe: does-not-exist
+    blocks: [hero-split, proof]
+    content:
+      hero-split:
+        eyebrow: Operação de campo
+        body: A operação inteira em uma tela.
+        primary: Abrir o app
+        secondary: Ver o método
+      proof:
+        title: O dia inteiro em números
+        body: Números do caso com base e período.
+"""
+
 MULTI_YAML = """
 type: formats
 pages:
@@ -1424,6 +1466,34 @@ def test_blueprint_empty_blocks_marks_scaffold(tmp_path):
     brief = composition.load_brief(write_brief(tmp_path, LANDING_WITHOUT_BLOCKS))
     html = npg.render_blueprint(composition.page_for(brief, "index.html"), brief, brand("forno-e-brasa"))
     assert "data-scaffold" in html
+
+
+def test_page_recipe_overrides_format_default(tmp_path):
+    brief = composition.load_brief(write_brief(tmp_path, LANDING_WITH_RECIPE_YAML))
+    page = composition.page_for(brief, "index.html")
+    assert page.recipe == "showcase"
+    html = npg.render_blueprint(page, brief, brand("forno-e-brasa"))
+    assert 'data-recipe="showcase"' in html
+    assert "be-container--full" in html
+
+
+def test_page_recipe_unknown_is_rejected(tmp_path):
+    brief = composition.load_brief(write_brief(tmp_path, LANDING_WITH_BAD_RECIPE_YAML))
+    page = composition.page_for(brief, "index.html")
+    try:
+        npg.render_blueprint(page, brief, brand("forno-e-brasa"))
+    except ValueError as exc:
+        assert "does-not-exist" in str(exc)
+    else:
+        raise AssertionError("unknown page recipe must raise ValueError")
+
+
+def test_no_page_recipe_keeps_format_default(tmp_path):
+    brief = composition.load_brief(write_brief(tmp_path, LANDING_YAML))
+    page = composition.page_for(brief, "index.html")
+    assert page.recipe is None
+    html = npg.render_blueprint(page, brief, brand("forno-e-brasa"))
+    assert 'data-recipe="launch"' in html
 
 
 def test_cli_brief_requires_page_when_multiple(tmp_path):

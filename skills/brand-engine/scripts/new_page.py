@@ -2948,12 +2948,25 @@ def _page_mapping(
     images: dict[str, dict[str, str]] | None = None,
     brief: composition.Brief | None = None,
     current_page: str | None = None,
+    recipe: str | None = None,
 ) -> tuple[dict[str, str], str, dict, str | None, str]:
-    """Build the shared page mapping without changing starter values."""
+    """Build the shared page mapping without changing starter values.
+
+    ``recipe`` is the optional per-page override (the BRIEF page ``recipe``):
+    when given it must name one of ``recipes.RECIPES`` and wins over
+    ``recipe_for(fmt, design)``; unknown names raise ``ValueError`` instead of
+    falling back silently.
+    """
 
     brand = normalize_brand(brand)
     design = brand["design"]
-    recipe = recipe_for(fmt, design)
+    if recipe is None:
+        recipe = recipe_for(fmt, design)
+    elif recipe not in RECIPES:
+        raise ValueError(
+            f"unknown recipe {recipe!r} in page recipe "
+            f"(choose from {', '.join(RECIPES)})"
+        )
     built = render_theme(brand, recipe)
     theme_css = built.theme_css
     tailwind_css = built.tailwind_theme_css
@@ -3209,8 +3222,15 @@ def render_shell(
     images=None,
     main: str = "",
     sections: dict[str, str] | None = None,
+    recipe: str | None = None,
 ) -> str:
-    """Render an empty delivery shell that later tasks fill with blocks."""
+    """Render an empty delivery shell that later tasks fill with blocks.
+
+    ``recipe`` is the optional per-page override (the BRIEF page ``recipe``);
+    when given it must name one of ``recipes.RECIPES`` and wins over
+    ``recipe_for(fmt, design)``. ``None`` keeps the format default, so older
+    calls render exactly as before.
+    """
 
     if fmt not in FORMATS:
         raise ValueError(f"unknown format {fmt!r} (choose from {', '.join(FORMATS)})")
@@ -3226,6 +3246,7 @@ def render_shell(
         images,
         brief=brief,
         current_page=current_page,
+        recipe=recipe,
     )
 
     # Applications get the sidebar and topbar built from the brief's app pages.
@@ -3265,12 +3286,17 @@ def render_blueprint(
     An empty ``page.blocks`` leaves ``<!-- compose: ... -->`` inside
     ``<main>`` and adds ``<div data-scaffold="blocks"></div>`` so the
     checker fails even when the app/social shell already supplies an ``h1``.
+
+    The page ``recipe`` (``PagePlan.recipe``) overrides the format default for
+    this page: it controls ``data-recipe``, the container class, the
+    header/footer/toggle chrome and the density. An unknown page recipe raises
+    ``ValueError``; ``None`` keeps the format default.
     """
 
     mapping, _, _, _, _ = _page_mapping(
         page.format, brand, page.title, theme, sections,
         logo_svg, logo_mark_svg, images,
-        brief=brief, current_page=page.file,
+        brief=brief, current_page=page.file, recipe=page.recipe,
     )
 
     if not page.blocks:
@@ -3304,6 +3330,7 @@ def render_blueprint(
         images=images,
         main=main,
         sections=sections,
+        recipe=page.recipe,
     )
 
 

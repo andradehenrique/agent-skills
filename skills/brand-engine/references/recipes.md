@@ -22,8 +22,9 @@ skeleton. The route proposes a recipe per delivered format with one line of
 "why"; the user reacts to it instead of answering a questionnaire. A recipe
 never chooses the page anatomy: the BRIEF's page map and blocks do.
 
-Selection precedence in `recipe_for(fmt, design)`:
+Selection precedence (page `recipe` first, then `recipe_for(fmt, design)`):
 
+0. the BRIEF page `recipe` — the per-page override, applied to the shell;
 1. `design.composition.recipes[fmt]` — the explicit per-format override;
 2. `design.composition.recipe` — the brand-wide default;
 3. `DEFAULT_RECIPE[fmt]` — the starter for that format.
@@ -42,9 +43,11 @@ An unknown recipe name fails loudly. Never guess or silently fall back.
 A recipe change is a frame change, not a recomposition: it swaps chrome,
 container and density while the blocks and copy stay. Point the `Receitas` row
 at the new name and regenerate explicitly with `--force`; `--restyle` keeps the
-current `data-recipe` on purpose. A page-level `recipe` in the BRIEF is recorded
-in the manual, but `recipe_for` reads `design.composition` (the `Receitas` map),
-so the generated frame comes from there. Changing the page map, the block order
+current `data-recipe` on purpose. A page-level `recipe` in the BRIEF overrides
+the format default for that page and the generator applies it to the shell
+(`data-recipe`, container, header/footer/toggle, density), so changing the
+`Receitas` map changes the brand-wide default for the format but not a page
+with its own `recipe`. Changing the page map, the block order
 or the flows is recomposition and updates the BRIEF, the manual and the affected
 pages.
 
