@@ -1309,6 +1309,25 @@ pages:
         title: Ordens de hoje
 """
 
+MANUAL_BRIEF_YAML = """
+type: application
+pages:
+  - role: landing
+    format: onepage
+    file: index.html
+    title: Prumo
+    nav: Início
+    blocks: [hero-split]
+    interactions: [open-app]
+  - role: app
+    format: app
+    file: app/index.html
+    title: Despacho <script>
+    nav: Despacho
+    blocks: [app-board]
+    interactions: [assign-crew, change-status]
+"""
+
 APPLICATION_YAML = """
 type: application
 pages:
@@ -1607,6 +1626,35 @@ def test_app_nav_links_are_relative_to_the_current_page(tmp_path):
     assert ">Despacho</a>" in nav
 
 
+def test_manual_includes_brief_summary(tmp_path):
+    brief = composition.load_brief(write_brief(tmp_path, APPLICATION_YAML))
+    html = npg.render_page("manual", brand("forno-e-brasa"), "Manual", brief=brief)
+    assert "Composição e aplicação" in html
+    assert "Despacho" in html
+    assert "[placeholder" not in html
+
+
+def test_manual_composition_summary_lists_interactions_and_escapes(tmp_path):
+    brief = composition.load_brief(write_brief(tmp_path, MANUAL_BRIEF_YAML))
+    html = npg.render_page("manual", brand("forno-e-brasa"), "Manual", brief=brief)
+    assert "assign-crew" in html and "change-status" in html
+    assert "open-app" in html
+    assert "Despacho &lt;script&gt;" in html
+    assert "Despacho <script>" not in html
+
+
+def test_manual_composition_section_without_brief_names_route_and_formats():
+    html = npg.render_page("manual", brand("forno-e-brasa"), "Manual")
+    section = re.search(
+        r'<h2 id="composicao"[^>]*>Composição e aplicação</h2>(.*?)</section>',
+        html,
+        re.S,
+    )
+    assert section is not None, "manual needs the composition section"
+    assert "rota" in section.group(1)
+    assert "formatos" in section.group(1)
+
+
 def test_app_shell_without_brief_keeps_default_nav():
     html = npg.render_shell("app", brand("forno-e-brasa"), "Prumo")
     aside = re.search(r"<aside\b.*?</aside>", html, re.S)
@@ -1634,8 +1682,8 @@ def test_cli_default_is_shell_without_starter(tmp_path):
     assert 'data-composition="shell"' in out.read_text(encoding="utf-8")
 
 
-def test_cli_brief_with_manual_exits_2(tmp_path):
-    brief = write_brief(tmp_path, LANDING_YAML)
+def test_cli_brief_with_manual_renders_summary(tmp_path):
+    brief = write_brief(tmp_path, APPLICATION_YAML)
     design = FIXTURES / "forno-e-brasa.design.md"
     out = tmp_path / "manual.html"
     stderr = io.StringIO()
@@ -1643,8 +1691,11 @@ def test_cli_brief_with_manual_exits_2(tmp_path):
         code = npg.main(["--brand", str(design), "--format", "manual",
                          "--brief", str(brief), "--title", "Manual",
                          "--out", str(out)])
-    assert code == 2
-    assert "--brief" in stderr.getvalue()
+    assert code == 0, stderr.getvalue()
+    html = out.read_text(encoding="utf-8")
+    assert "Composição e aplicação" in html
+    assert "Despacho" in html
+    assert "[placeholder" not in html
 
 
 def test_new_composition_refuses_overwrite_without_force(tmp_path):

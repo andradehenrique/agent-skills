@@ -48,9 +48,11 @@ External CDNs are conditional:
 
 Public API::
 
-    new_page(fmt, brand_path, title, out, theme=None, force=False) -> Path
+    new_page(fmt, brand_path, title, out, theme=None, force=False,
+             brief=None) -> Path
     render_page(fmt, brand, title, theme=None, sections=None,
-                logo_svg=None, logo_mark_svg=None, images=None) -> str
+                logo_svg=None, logo_mark_svg=None, images=None,
+                brief=None) -> str
     render_header(recipe, brand, sections=None, logo_svg=None) -> str
     render_footer(recipe, brand, sections=None, logo_svg=None) -> str
     render_toggle(recipe, brand, placement="header") -> str
@@ -2168,6 +2170,82 @@ def _composition_rules(brand: dict) -> str:
     )
 
 
+def _composition_section(brief: composition.Brief | None = None) -> str:
+    """The manual's composition summary: the route rule or the brief's map.
+
+    Without a brief the manual states the rule (route and formats). With a
+    brief it lists the experience type, every page's role/file/title/nav, its
+    signature (format and optional recipe) and its declared interactions. Every
+    brief value is escaped; a page without interactions simply omits the list.
+    """
+
+    if brief is None:
+        return (
+            '<p class="mt-2 max-w-3xl text-fg-muted">A composição é definida pela '
+            "rota e pelos formatos: o BRIEF.md fixa a experiência, o mapa de "
+            "páginas e as interações; este manual confirma a regra e a assinatura "
+            "de cada página entregue.</p>"
+        )
+
+    count = len(brief.pages)
+    plural = "" if count == 1 else "s"
+    parts = [
+        '<p class="mt-2 max-w-3xl text-fg-muted">Experiência '
+        f'<strong class="font-semibold text-fg">{_esc(brief.type)}</strong> '
+        f"com {count} página{plural}. Papel, arquivo, título e navegação vêm do "
+        "BRIEF.md; a assinatura combina formato e receita, e as interações "
+        "listam o que cada página precisa responder.</p>",
+        '<dl class="mt-6 grid gap-4 md:grid-cols-2">',
+    ]
+    for page in brief.pages:
+        signature = f"formato {page.format}"
+        if page.recipe:
+            signature += f" · receita {page.recipe}"
+        else:
+            signature += " · receita padrão do formato"
+        rows = (
+            ("Papel", page.role),
+            ("Formato", page.format),
+            ("Título", page.title),
+            ("Navegação", page.nav),
+        )
+        lines = [
+            '<div class="rounded-lg border border-line bg-surface p-4">',
+            '  <dt class="text-xs font-semibold uppercase tracking-widest text-fg-subtle">'
+            f"{_esc(page.file)}</dt>",
+            '  <dd class="mt-2">',
+            '    <dl class="grid gap-2 text-sm">',
+        ]
+        for label, value in rows:
+            lines.extend(
+                (
+                    '      <div class="flex justify-between gap-4">',
+                    f'        <dt class="text-fg-subtle">{label}</dt>',
+                    f'        <dd class="text-right">{_esc(value)}</dd>',
+                    "      </div>",
+                )
+            )
+        lines.extend(
+            (
+                "    </dl>",
+                f'    <p class="mt-3 text-sm text-fg-muted">Assinatura: {_esc(signature)}</p>',
+            )
+        )
+        if page.interactions:
+            lines.extend(
+                (
+                    '    <p class="mt-3 text-xs font-semibold uppercase tracking-widest text-fg-subtle">Interações</p>',
+                    '    <ul class="mt-1 list-disc space-y-1 pl-4 text-sm text-fg-muted">',
+                )
+            )
+            lines.extend(f"      <li>{_esc(item)}</li>" for item in page.interactions)
+            lines.append("    </ul>")
+        lines.extend(("  </dd>", "</div>"))
+        parts.append("\n".join(lines))
+    parts.append("</dl>")
+    return "\n".join(parts)
+
+
 # ---------------------------------------------------------------------------
 # Brandbook prose: grid, iconography, imagery, logo and recipes
 # ---------------------------------------------------------------------------
@@ -2974,6 +3052,7 @@ def _page_mapping(
         ),
         "KIT_COMPONENT_SAMPLES": _component_samples(brand, full=True, scope="kit"),
         "COMPOSITION_RULES": _composition_rules(brand),
+        "COMPOSITION_SECTION": _composition_section(brief),
         "GRADIENT_SECTION": _gradient_section(brand),
         **_brandbook_sections(fmt, brand, sections),
         "ICONIFY_SCRIPT": _iconify_script() if fmt in FORMAT_ICONS else "",
@@ -3082,6 +3161,7 @@ def render_page(
     logo_svg: str | None = None,
     logo_mark_svg: str | None = None,
     images: dict[str, dict[str, str]] | None = None,
+    brief: composition.Brief | None = None,
 ) -> str:
     """Render one format from a v2 brand object (raw or normalized).
 
@@ -3091,13 +3171,18 @@ def render_page(
     ``{{ICONOGRAPHY_SECTION}}``, ``{{IMAGERY_SECTION}}``, ``{{RECIPES_SECTION}}``),
     falling back to brand-derived defaults when a section is absent or still a
     ``[placeholder — …]`` stub. The default nav links to ``#conteudo``.
+
+    ``brief`` is the optional composition plan. The manual renders its
+    experience type, page map, signatures and interactions; other formats
+    ignore it, so older calls keep their output.
     """
 
     if fmt not in FORMATS:
         raise ValueError(f"unknown format {fmt!r} (choose from {', '.join(FORMATS)})")
 
     mapping, recipe, brand, initial, sprite_mark = _page_mapping(
-        fmt, brand, title, theme, sections, logo_svg, logo_mark_svg, images
+        fmt, brand, title, theme, sections, logo_svg, logo_mark_svg, images,
+        brief=brief,
     )
 
     body = _read(f"skeletons/{fmt}.html")
@@ -3418,18 +3503,21 @@ def new_page(
     out: str | Path,
     theme: str | None = None,
     force: bool = False,
+    brief: str | Path | None = None,
 ) -> Path:
     """Render and write one format; return the path of the written file.
 
     ``brand_path`` is a ``DESIGN.md``; its parsed brand dict and prose sections
     feed ``render_page``, so the manual can use the brand's own words. ``out``
-    is an ``.html`` path or a directory (``<fmt>.html`` is written).
+    is an ``.html`` path or a directory (``<fmt>.html`` is written). ``brief``
+    optionally points at a ``BRIEF.md`` to summarize in the manual.
     """
 
     if fmt not in FORMATS:
         raise ValueError(f"unknown format {fmt!r} (choose from {', '.join(FORMATS)})")
     if theme is not None and theme not in THEMES:
         raise ValueError(f"unknown theme {theme!r} (choose from {', '.join(THEMES)})")
+    brief_plan = composition.load_brief(brief) if brief is not None else None
     doc = design_md.load_design(brand_path)
     logo_svg, logo_mark_svg = _brand_logo_assets(brand_path)
     images = _brand_image_assets(brand_path)
@@ -3442,6 +3530,7 @@ def new_page(
         logo_svg=logo_svg,
         logo_mark_svg=logo_mark_svg,
         images=images,
+        brief=brief_plan,
     )
 
     destination = _destination(out, fmt)
@@ -3534,21 +3623,57 @@ def main(argv: list[str] | None = None) -> int:
             )
             return 2
 
-        if args.brief and args.format in ("manual", "brand-kit"):
-            if args.format == "manual":
-                print(
-                    "new_page: --brief with --format manual needs the manual "
-                    "summary (Task 8); drop --brief for the full manual "
-                    "or use a delivery format",
-                    file=sys.stderr,
-                )
-            else:
-                print(
-                    "new_page: --brief with --format brand-kit is not supported; "
-                    "drop --brief for the full brand-kit or use a delivery format",
-                    file=sys.stderr,
-                )
+        if args.brief and args.format == "brand-kit":
+            print(
+                "new_page: --brief with --format brand-kit is not supported; "
+                "drop --brief for the full brand-kit or use a delivery format",
+                file=sys.stderr,
+            )
             return 2
+
+        if args.brief and args.format == "manual":
+            # The manual is the approval artifact, not a brief page: it
+            # summarizes the whole brief instead of being assembled from it.
+            if args.page:
+                print(
+                    "new_page: --page selects a page from the brief; the manual "
+                    "summarizes the whole brief, so drop --page",
+                    file=sys.stderr,
+                )
+                return 2
+            if not args.title:
+                print(
+                    "new_page: --title is required for a manual (the brief has no "
+                    "manual page to supply it)",
+                    file=sys.stderr,
+                )
+                return 2
+            destination = _destination(args.out, "manual")
+            try:
+                new_page(
+                    "manual",
+                    brand_path,
+                    args.title,
+                    destination,
+                    theme=args.theme,
+                    force=args.force,
+                    brief=args.brief,
+                )
+            except (BrandError, FileExistsError, OSError, ValueError) as exc:
+                print(f"new_page: {exc}", file=sys.stderr)
+                return 2
+            try:
+                doc = design_md.load_design(brand_path)
+            except design_md.DesignError:
+                doc = None
+            if doc is not None and design_md.content_row_missing(doc):
+                print(
+                    f"new_page: {design_md.MISSING_CONTENT_WARNING}",
+                    file=sys.stderr,
+                )
+            theme_label = args.theme or "padrão da marca"
+            print(f"ok: {destination} (manual, tema {theme_label})")
+            return 0
 
         if args.brief:
             try:
