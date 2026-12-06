@@ -14,8 +14,9 @@ Usage:
   python3 scripts/axe_copy.py pagina.html            # writes pagina.axe.html
   python3 scripts/axe_copy.py pagina.html --out /tmp/x.html
 
-Open the copy directly in a browser (file:// is fine; no local server is
-needed), read #axe-out, and delete the copy when done.
+Open the copy in a browser — it may be served locally, and opening it over
+``file://`` doubles as a portability check — read #axe-out, and delete the
+copy when done.
 """
 from __future__ import annotations
 

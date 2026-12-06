@@ -1623,11 +1623,12 @@ def _nav_and_cta(
     recipe: str | None = None,
     app_nav: list[tuple[str, str, bool]] | None = None,
 ) -> tuple[str, str]:
-    """Nav items and the header CTA, both anchored to real page sections.
+    """Nav items and the header CTA; section nav is anchored to real sections.
 
     Formats without explicit sections keep their default nav. An app page of
     an application brief passes ``app_nav``, so the topbar and mobile
-    disclosure list the same relative page links as the sidebar.
+    disclosure list the same relative page links as the sidebar (file links,
+    not section anchors).
     """
 
     if sections is not None and not isinstance(sections, dict):

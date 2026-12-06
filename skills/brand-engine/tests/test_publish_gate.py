@@ -1,6 +1,6 @@
 """Publication gate for the brand-engine v0.5 skill.
 
-The gate is the release contract: the evals exist and describe the six v0.4
+The gate is the release contract: the evals exist and describe the six eval
 scenarios (brand/DESIGN.md as state, demo/real content modes, a recipe per
 format, the lint gate), the README row mirrors what ``SKILL.md`` promises
 (including when not to use it), the repository authoring checklist holds, and a
@@ -85,7 +85,7 @@ def load_evals() -> dict:
 
 
 def evals_has_six_scenarios(topics: tuple[str, ...] | list[str] = TOPICS) -> dict:
-    """Assert the six v0.4 eval scenarios and their contract."""
+    """Assert the six eval scenarios and their contract."""
 
     data = load_evals()
     assert data.get("skill_name") == "brand-engine", "evals.json skill_name must be brand-engine"

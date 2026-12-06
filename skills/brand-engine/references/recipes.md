@@ -35,7 +35,7 @@ An unknown recipe name fails loudly. Never guess or silently fall back.
 
 | Layer | Decides | Does not decide |
 |---|---|---|
-| `BRIEF.md` | Experience type, page map, roles, blocks, interactions, signature, acceptance. | Tokens, chrome or container width. |
+| `BRIEF.md` | Experience type, page map, roles, blocks, interactions, signature, acceptance. | Tokens, chrome or container width (except a page `recipe`, which frames the shell). |
 | Blocks | The sections inside `<main>` and their internal hierarchy. | Header, footer, toggle or page count. |
 | Recipe | Header/footer/toggle variant, container width and density. | Page anatomy, block list or number of pages. |
 | `--starter` | The full demo copy and default sections of the old renderer. | The composition of a delivery page. |
