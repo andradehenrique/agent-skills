@@ -1273,6 +1273,16 @@ pages:
     blocks: [hero-split, proof]
 """
 
+LANDING_WITHOUT_BLOCKS = """
+type: formats
+pages:
+  - role: landing
+    format: onepage
+    file: index.html
+    title: Prumo
+    nav: Início
+"""
+
 MULTI_YAML = """
 type: formats
 pages:
@@ -1369,6 +1379,12 @@ def test_render_blueprint_assembles_blocks(tmp_path):
 
 def test_blueprint_missing_content_marks_scaffold(tmp_path):
     brief = composition.load_brief(write_brief(tmp_path, LANDING_WITHOUT_CONTENT))
+    html = npg.render_blueprint(composition.page_for(brief, "index.html"), brief, brand("forno-e-brasa"))
+    assert "data-scaffold" in html
+
+
+def test_blueprint_empty_blocks_marks_scaffold(tmp_path):
+    brief = composition.load_brief(write_brief(tmp_path, LANDING_WITHOUT_BLOCKS))
     html = npg.render_blueprint(composition.page_for(brief, "index.html"), brief, brand("forno-e-brasa"))
     assert "data-scaffold" in html
 

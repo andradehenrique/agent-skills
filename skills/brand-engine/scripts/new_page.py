@@ -3100,7 +3100,8 @@ def render_blueprint(
     per-block slots come only from ``page.content.get(block, {})`` and are
     never invented. Unknown block names raise :class:`blocks.BlockError`.
     An empty ``page.blocks`` leaves ``<!-- compose: ... -->`` inside
-    ``<main>`` so the page fails ``check_page`` for want of an ``h1``.
+    ``<main>`` and adds ``<div data-scaffold="blocks"></div>`` so the
+    checker fails even when the app/social shell already supplies an ``h1``.
     """
 
     mapping, _, _, _, _ = _page_mapping(
@@ -3109,7 +3110,7 @@ def render_blueprint(
     )
 
     if not page.blocks:
-        main = "<!-- compose: ... -->"
+        main = '<!-- compose: ... -->\n<div data-scaffold="blocks"></div>'
     else:
         parts: list[str] = []
         for name in page.blocks:
