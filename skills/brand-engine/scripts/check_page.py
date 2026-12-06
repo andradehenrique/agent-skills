@@ -477,6 +477,10 @@ DARK_BLOCK_RE = re.compile(
 
 ARTIFACT_META_NAME = "be-artifact"
 
+# Brand artifacts are generated from DESIGN.md and are not part of the BRIEF
+# page map; --brief skips the membership/role check for these formats.
+BRAND_ARTIFACT_FORMATS = frozenset({"manual", "brand-kit"})
+
 LOGO_CLASSES = frozenset({"be-mark", "be-wordmark", "be-monogram", "be-brand"})
 MISUSE_TERMS = (
     ("recolor", r"recolor|recolorir|cor fora|gradiente no logo"),
@@ -2221,13 +2225,19 @@ def _check_brief(
     brief_obj: object,
     root: str | Path | None = None,
 ) -> list[str]:
-    """Validate one page against the loaded BRIEF.
+    """Validate one delivery page against the loaded BRIEF.
 
-    Every passed page must be listed; application pages must carry
+    The BRIEF maps delivery pages only. Manual and brand-kit pages are brand
+    artifacts checked from ``DESIGN.md``; they are exempt from the membership
+    and role check here and keep every normal static check. Every passed
+    delivery page must be listed; application pages must carry
     ``data-experience="application"``; formats landing/deck pages must not.
-    A page absent from the BRIEF is an ERROR. All BRIEF pages need not be
-    passed in one call.
+    A delivery page absent from the BRIEF is an ERROR. All BRIEF pages need not
+    be passed in one call.
     """
+
+    if doc.page_format in BRAND_ARTIFACT_FORMATS:
+        return []
 
     pages = getattr(brief_obj, "pages", ()) or ()
     brief_type = str(getattr(brief_obj, "type", "") or "")
@@ -2505,11 +2515,13 @@ def check_page(
     ``data-content`` must agree with the brand ``Conteúdo``. ``strict`` upgrades
     the absent ``data-content`` warning and the inert-application warning to
     errors. ``brief`` is an optional BRIEF.md path validated with
-    ``composition.load_brief``: every passed page must be listed, ``app`` pages
-    of an ``application`` BRIEF must carry ``data-experience="application"``
-    and ``formats`` landing/deck pages must not. ``root`` resolves internal
-    ``.html`` links (default: each page's directory). All BRIEF pages need not
-    be passed in one call.
+    ``composition.load_brief``: every passed delivery page must be listed,
+    ``app`` pages of an ``application`` BRIEF must carry
+    ``data-experience="application"`` and ``formats`` landing/deck pages must
+    not. Manual and brand-kit pages are brand artifacts checked from
+    ``DESIGN.md``, not BRIEF entries, so they are exempt from that check.
+    ``root`` resolves internal ``.html`` links (default: each page's
+    directory). All BRIEF pages need not be passed in one call.
     """
 
     single = not isinstance(paths, (list, tuple))

@@ -113,6 +113,8 @@ pages:
   generator does not invent it.
 - `surface` has exactly one page with role `surface`. `application` has at least
   one page with role `app`, and every application page is still self-contained.
+- The BRIEF maps delivery pages only. `manual` and `brand-kit` are brand
+  artifacts checked from `DESIGN.md` and do not need a BRIEF entry.
 - The BRIEF never duplicates tokens: `DESIGN.md` remains the brand state. Start
   from [brief-template.md](../assets/brief-template.md).
 
@@ -179,9 +181,9 @@ to it. It is not a mandatory gate, but an application requires a complete
    or `blank`); the app shell builds topbar/sidebar links from the `app` pages.
 3. Compose the blocks with the brand tokens/components; the script assembles
    the head, theme, logo and validation but does not invent copy.
-4. Run `check_page.py --brief BRIEF.md --root <dir>` on every page, resolve
-   internal links, and exercise the flows over a local server; then confirm each
-   page also opens via `file://`.
+4. Run `check_page.py --brief BRIEF.md --root <dir>` on every delivery page,
+   resolve internal links, and exercise the flows over a local server; then
+   confirm each page also opens via `file://`.
 
 Application quality bar: at least 3 views/pages and 2 real flows; the checker
 warns below two views/internal `.html` links combined. Actions change content (assign,

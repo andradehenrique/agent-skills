@@ -1102,6 +1102,78 @@ pages:
         ), second
 
 
+def test_brief_ignores_manual_and_brand_kit_pages() -> None:
+    """Brand artifacts are checked from DESIGN.md, not mapped by the BRIEF."""
+
+    with tempfile.TemporaryDirectory() as tmp:
+        brief = write_brief(
+            tmp,
+            """
+type: formats
+pages:
+  - role: landing
+    format: onepage
+    file: index.html
+    title: Prumo
+    nav: Início
+""",
+        )
+        root = Path(tmp)
+        index = root / "index.html"
+        index.write_text(
+            page('data-experience="formats" data-format="onepage"', "<p>Prumo</p>"),
+            encoding="utf-8",
+        )
+        manual = root / "manual.html"
+        # A stray off-scale class proves the artifact still gets static checks.
+        manual.write_text(
+            page('data-format="manual"', '<div class="p-5">Manual</div>'),
+            encoding="utf-8",
+        )
+        kit = root / "brand-kit.html"
+        kit.write_text(
+            page('data-format="brand-kit"', "<p>Kit</p>"), encoding="utf-8"
+        )
+
+        results = checker().check_page([index, manual, kit], brief=brief, root=root)
+
+        brief_findings = [item for item in results if "[brief]" in item]
+        assert not brief_findings, brief_findings
+        assert not any("not listed in the BRIEF" in item for item in results), results
+        assert any(
+            "ERROR [spacing]" in item and "manual.html" in item for item in results
+        ), results
+
+
+def test_brief_still_rejects_unlisted_delivery_page() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        brief = write_brief(
+            tmp,
+            """
+type: formats
+pages:
+  - role: landing
+    format: onepage
+    file: index.html
+    title: Prumo
+    nav: Início
+""",
+        )
+        other = Path(tmp) / "outra.html"
+        other.write_text(
+            page('data-experience="formats" data-format="onepage"', "<p>Oi</p>"),
+            encoding="utf-8",
+        )
+        results = checker().check_page(other, brief=brief, root=tmp)
+        matched = [
+            item
+            for item in results
+            if item.startswith("ERROR") and "[brief]" in item
+        ]
+        assert matched, results
+        assert "not listed in the BRIEF" in matched[0], matched
+
+
 if __name__ == "__main__":
     failures = 0
     for name, fn in list(globals().items()):
