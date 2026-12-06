@@ -605,13 +605,149 @@ def test_manual_falls_back_to_brandbook_defaults() -> None:
     assert "photo" in page and "luz quente" in page, (
         "the imagery default must use design.imagery"
     )
-    assert re.search(r"variante aprovada:.*?<strong[^>]*>C</strong>", page), (
+    assert "Logo aprovado · variante C" in page, (
         "the logo section must state the approved variant from the skeleton"
     )
     assert "..</p>" not in page, "the logo section must not emit a double period"
     assert "document" in page and "launch" in page, (
         "the recipes default must show the format → recipe table"
     )
+
+
+def test_new_page_inlines_the_brand_logo_svg() -> None:
+    mod = generator()
+    logo = (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">\n'
+        '  <title id="logo-title">Marca de teste</title>\n'
+        '  <path d="M8 8h16v16H8z" fill="currentColor"/>\n'
+        "</svg>\n"
+    )
+    real_path = "M8 8h16v16H8z"
+    placeholder_path = "M4 28V14a12 12"
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        brand_dir = root / "brand"
+        brand_dir.mkdir()
+        design = brand_dir / "DESIGN.md"
+        design.write_text(
+            (FIXTURES / "forno-e-brasa.design.md").read_text(encoding="utf-8"),
+            encoding="utf-8",
+        )
+        (brand_dir / "logo.svg").write_text(logo, encoding="utf-8")
+
+        page = mod.new_page("manual", design, "Logo real", root / "manual.html").read_text(
+            encoding="utf-8"
+        )
+
+    assert placeholder_path not in page, (
+        "the page must not fall back to the placeholder arch when logo.svg exists"
+    )
+    sprite = re.search(
+        r'<div hidden aria-hidden="true" data-logo-sprite>.*?</div>', page, re.S
+    )
+    assert sprite, "the page must keep the inline logo sprite"
+    assert placeholder_path not in sprite.group(0), (
+        "the sprite must carry the real logo path, not the placeholder arch"
+    )
+
+    outside_sprite = page.replace(sprite.group(0), "", 1)
+    header, body = outside_sprite.split("<main", 1)
+    assert real_path in header, "the header must inline the approved logo.svg path"
+    assert real_path in body, "the manual body must show the approved logo.svg path"
+
+
+def test_dark_only_cover_uses_a_surface_not_the_light_band() -> None:
+    mod = generator()
+    dark = brand("luxury")
+    dark["design"]["theme"] = {
+        "modes": ["dark"],
+        "default": "dark",
+        "gradient": None,
+    }
+    manual = mod.render_page("manual", dark, "Manual")
+    cover = re.search(r'<section data-page="cover"[^>]*>', manual)
+    assert cover, "manual needs a cover section"
+    assert "bg-surface" in cover.group(0), (
+        "a dark-only manual cover must sit on the dark surface, not the light band"
+    )
+    assert "bg-band" not in cover.group(0)
+
+    kit = mod.render_page("brand-kit", dark, "Kit")
+    kit_cover = re.search(r'<section aria-labelledby="kit-title"[^>]*>', kit)
+    assert kit_cover, "brand-kit needs a cover section"
+    assert "bg-surface" in kit_cover.group(0), (
+        "a dark-only brand-kit cover must sit on the dark surface"
+    )
+
+    light = brand("forno-e-brasa")
+    light_cover = re.search(
+        r'<section data-page="cover"[^>]*>',
+        mod.render_page("manual", light, "Manual"),
+    )
+    assert light_cover and "bg-band" in light_cover.group(0), (
+        "a light or dual-mode manual cover keeps the brand band"
+    )
+
+
+def test_remote_image_manifest_feeds_the_manual_image_specimen() -> None:
+    mod = generator()
+    image_url = "https://images.example.com/session-01.jpg"
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        brand_dir = root / "brand"
+        (brand_dir / "assets").mkdir(parents=True)
+        brand_dir.joinpath("DESIGN.md").write_text(
+            (FIXTURES / "forno-e-brasa.design.md").read_text(encoding="utf-8"),
+            encoding="utf-8",
+        )
+        (brand_dir / "assets" / "images.json").write_text(
+            json.dumps(
+                {
+                    "image-1": {
+                        "src": image_url,
+                        "alt": "Mãos segurando os pés de um recém-nascido.",
+                        "caption": "Sessão em casa.",
+                        "credit": "Foto de banco, demonstração.",
+                    }
+                }
+            ),
+            encoding="utf-8",
+        )
+
+        page = mod.new_page(
+            "manual", brand_dir / "DESIGN.md", "Manual", root / "manual.html"
+        ).read_text(encoding="utf-8")
+
+    assert image_url in page
+    assert "Mãos segurando os pés de um recém-nascido." in page
+    assert "Sessão em casa." in page
+    assert "Foto de banco, demonstração." in page
+    assert "https://placehold.co/" not in page, (
+        "the supplied image manifest must replace the placeholder image URL"
+    )
+
+
+def test_logo_height_tokens_are_in_the_generated_theme() -> None:
+    page = render("manual", fixture="forno-e-brasa")
+    assert "--b-logo-header: 32px;" in page
+    assert "--b-logo-mark: 28px;" in page
+    assert "height: var(--b-logo-header, 32px)" in page
+    assert "height: var(--b-logo-mark, 28px)" in page
+
+
+def test_generated_manual_and_brand_kit_have_no_warnings() -> None:
+    mod = generator()
+    check = checker()
+    brand_path = FIXTURES / "forno-e-brasa.design.md"
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        for fmt in ("manual", "brand-kit"):
+            path = mod.new_page(fmt, brand_path, "Forno & Brasa", root / f"{fmt}.html")
+            findings = check.check_page(path, brand_path)
+            warnings = [item for item in findings if item.startswith("WARN")]
+            assert not warnings, f"{fmt} has checker warnings: {warnings}"
 
 
 def test_new_page_loads_design_md_sections() -> None:

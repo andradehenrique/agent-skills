@@ -150,11 +150,14 @@ def test_skill_documents_dependencies() -> None:
 
     assert "internet" in lowered, "SKILL.md must state that the page needs internet"
     assert "offline" in lowered, "SKILL.md must state the offline caveat"
-    assert re.search(r"(?i)(no|not|never|sem)\s+unsplash", text), (
-        "SKILL.md must rule out Unsplash"
+    assert re.search(r"(?i)(no|not|never|sem)\s+random\s+stock", text), (
+        "SKILL.md must rule out random stock"
     )
     assert re.search(r"(?i)(no|not|never|sem)\s+undraw", text), (
         "SKILL.md must rule out unDraw"
+    )
+    assert "assets/images.json" in text, (
+        "SKILL.md must document the licensed image manifest"
     )
 
 
@@ -233,6 +236,7 @@ def test_skill_output_contract() -> None:
         "tailwind-theme.css",
         "logo.svg",
         "components/controls.html",
+        "README.md",
     ):
         assert artifact in text, f"SKILL.md must document the {artifact} artifact"
     for fmt in FORMATS:

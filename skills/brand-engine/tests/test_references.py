@@ -21,7 +21,7 @@ FORMAT_RECIPE = {
     "onepage": "launch",
     "report": "document",
     "manual": "document",
-    "brand-kit": "document",
+    "brand-kit": "showcase",
     "app": "app",
     "deck": "poster",
     "social": "poster",
@@ -624,9 +624,10 @@ def test_imagery_covers_modes_treatment_and_avoid_list() -> None:
     for term in ("treatment", "subject", "avoid", "ratio", "placeholder"):
         assert term in lowered, f"imagery.md must cover {term}"
     assert "placehold.co" in text, "imagery.md must document the placeholder path"
-    assert "unsplash" in lowered and "undraw" in lowered, (
-        "imagery.md must rule out Unsplash and unDraw"
+    assert "random stock" in lowered and "undraw" in lowered, (
+        "imagery.md must rule out random stock and unDraw"
     )
+    assert "images.json" in text, "imagery.md must document the licensed image manifest"
     assert "alt" in text, "imagery.md must document the alt text rule"
 
 
@@ -869,8 +870,8 @@ def test_design_principles_has_composition_directions() -> None:
     assert "one accent" in lowered or "um destaque" in lowered, (
         "design-principles.md must limit the accent to one per screen"
     )
-    assert "unsplash" in lowered and "undraw" in lowered, (
-        "design-principles.md must rule out Unsplash and unDraw"
+    assert "random stock" in lowered and "undraw" in lowered, (
+        "design-principles.md must rule out random stock and unDraw"
     )
 
     for rule in ("min-height", "optical", "60–68ch", "min-width: 0", "nowrap"):
@@ -957,11 +958,14 @@ def test_integrations_documents_dependencies() -> None:
 
     assert "internet" in lowered, "integrations.md must state the internet requirement"
     assert "offline" in lowered, "integrations.md must state the offline caveat"
-    assert "Unsplash" in text and "unDraw" in text, (
-        "integrations.md must rule out Unsplash and unDraw by name"
+    assert "random stock" in lowered and "unDraw" in text, (
+        "integrations.md must rule out random stock and unDraw by name"
+    )
+    assert "images.json" in text, (
+        "integrations.md must document the licensed image manifest"
     )
     assert "not used" in lowered or "never" in lowered, (
-        "integrations.md must state that Unsplash/unDraw are not used"
+        "integrations.md must state that random stock/unDraw are not used"
     )
 
 

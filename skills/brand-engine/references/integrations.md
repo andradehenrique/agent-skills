@@ -121,8 +121,9 @@ exists. When the brand has both themes, provide both URLs:
 
 The theme script swaps `src` from `data-placehold-dark`/`data-placehold-light`
 on every theme change. `alt` describes the intention, not the placeholder; every
-placeholder is listed in the delivery note (**Nota**). Unsplash and unDraw are
-not used: no random stock photo, no generic illustration.
+placeholder is listed in the delivery note (**Nota**). Random stock and unDraw
+are not used; a licensed photo may enter through `brand/assets/images.json` with
+a demo caption and credit.
 
 ## axe_copy.py
 
@@ -139,12 +140,34 @@ CDN and webfonts, then runs WCAG 2.2 A/AA plus best-practice rules
 (`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`, `best-practice`). A page with `data-theme-lock` is audited
 once in the locked theme; a page with both themes is audited in light and dark.
 Results are written to `<pre id="axe-out">` at the top of the copy and to the
-console. Open the copy in a browser over `http://` (not `file://`), read
-`#axe-out`, and delete the copy. The delivered page is never modified.
+console. Open the copy directly in the browser (`file://` is fine; no local
+server is needed), read `#axe-out`, and delete the copy. The delivered page is
+never modified.
 
 This is an optional rendered check: it needs a browser and internet. The
 deterministic gate is `check_page.py`, which must report zero ERROR on every
 generated page.
+
+## React/Vue handoff
+
+The HTML is a portable proof, not a component library. The generated
+`brand/README.md` summarizes the package; for the actual port, read the four
+canonical files in this order:
+
+1. `DESIGN.md` — tokens, type, shape, composition, voice and the brand rules.
+2. `theme.css` — the `--b-*` variables; import it as the global stylesheet.
+3. `tailwind-theme.css` — the semantic map; import it into Tailwind v4.
+4. `components/controls.html` — the canonical markup for each primitive and its
+   `<!-- COMPONENT: ... -->` id.
+
+Then map the classes, not the markup: `be-btn be-btn--primary` becomes a
+`Button` with `variant="primary"`; `be-input` becomes an `Input`;
+`be-icon--20` becomes the icon size prop; `bg-surface`/`text-fg-muted` stay as
+semantic classes or become the same CSS variables. Keep the same tokens,
+variants, states and accessible names. Reuse the page's section order and
+composition as the contract; do not copy the skeleton's placeholder content.
+No extra registry or build step is required — the CSS and the component sheet
+are the machine-readable contract.
 
 ## Dependency checklist
 
@@ -156,6 +179,7 @@ generated page.
       reads the brand tokens and rebuilds on theme change.
 - [ ] Images use `placehold.co` with brand hex without `#`, a dark variant when
       needed, and a meaningful `alt`.
-- [ ] Unsplash and unDraw are not used.
+- [ ] Random stock and unDraw are not used; licensed stock, if any, enters via
+      `brand/assets/images.json` with a demo caption and credit.
 - [ ] The delivery note says the page needs internet; no offline promise.
 - [ ] `axe_copy.py` is used only when a browser exists, and its copy is deleted.

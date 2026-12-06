@@ -54,7 +54,7 @@ e as seções de prosa explicam o porquê.
 | Tom | `structured` |
 | Medida | `65ch` |
 | Grid | `12` |
-| Receitas | `onepage=launch`, `report=document`, `app=app`, `deck=poster`, `social=poster`, `blank=poster`, `manual=document`, `brand-kit=document` |
+| Receitas | `onepage=launch`, `report=document`, `app=app`, `deck=poster`, `social=poster`, `blank=poster`, `manual=document`, `brand-kit=showcase` |
 | Aceite | `false` |
 
 ## Colors

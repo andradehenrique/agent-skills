@@ -8,7 +8,7 @@
   <main id="conteudo" class="be-container space-y-10 py-8 md:space-y-12">
 
     <!-- brand-kit:cover · prova viva do sistema, não um segundo manual. -->
-    <section aria-labelledby="kit-title">
+    <section aria-labelledby="kit-title" class="{{KIT_COVER_CLASS}}">
       <p class="text-xs font-semibold uppercase tracking-widest text-accent">Kit de marca</p>
       <h1 id="kit-title" class="mt-2 max-w-3xl text-3xl font-semibold tracking-tight md:text-5xl">{{TITLE}}</h1>
       <p class="mt-3 max-w-2xl text-lg text-fg-muted">{{PURPOSE}}</p>
@@ -22,24 +22,19 @@
     <section aria-labelledby="logo" class="border-t border-line pt-8">
       <h2 id="logo" class="text-2xl font-semibold tracking-tight md:text-3xl">Logo</h2>
       <p class="mt-2 max-w-3xl text-fg-muted">A área de respiro é igual a S ({{LOGO_BREATHING}}) em todos os lados; nada entra nessa margem. Uma cor via <code class="text-link">currentColor</code>, sem sombra, gradiente ou contorno.</p>
-      <div class="mt-6 grid gap-4 md:grid-cols-3">
-        <div class="min-w-0 rounded-lg border border-line bg-surface p-4">
-          <p class="text-xs font-semibold uppercase tracking-widest text-fg-subtle">C · símbolo + wordmark</p>
-          <div class="mt-3">{{LOGO_C}}</div>
+      <div class="mt-6 grid gap-4 md:grid-cols-[minmax(0,1fr)_20rem]">
+        <div class="flex min-h-24 items-center rounded-lg border border-line bg-surface p-4">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-widest text-fg-subtle">Logo aprovado · variante {{LOGO_VARIANT}}</p>
+            <div class="mt-4">{{LOGO_APPROVED}}</div>
+          </div>
         </div>
-        <div class="min-w-0 rounded-lg border border-line bg-surface p-4">
-          <p class="text-xs font-semibold uppercase tracking-widest text-fg-subtle">B · monograma</p>
-          <div class="mt-3">{{LOGO_B}}</div>
-        </div>
-        <div class="min-w-0 rounded-lg border border-line bg-surface p-4">
-          <p class="text-xs font-semibold uppercase tracking-widest text-fg-subtle">A · wordmark</p>
-          <div class="mt-3">{{LOGO_A}}</div>
+        <div class="rounded-lg border border-line bg-surface p-4">
+          <p class="text-xs font-semibold uppercase tracking-widest text-fg-subtle">Tamanhos e respiro</p>
+          <div class="mt-3 flex flex-wrap items-end gap-3">{{LOGO_SIZE_SAMPLES}}</div>
+          <p class="mt-2 text-xs text-fg-subtle">16 · 24 · 48px; a borda tracejada é a área S.</p>
         </div>
       </div>
-      <div class="mt-6 flex flex-wrap items-end gap-6">
-        {{LOGO_SIZE_SAMPLES}}
-      </div>
-      <p class="mt-2 text-xs text-fg-subtle">16px · 24px · 48px — a marca não encolhe abaixo de 16px; a borda tracejada representa a área S.</p>
     </section>
 
     <!-- brand-kit:cores · papéis semânticos, não uma lista de HEX soltos. -->
@@ -95,34 +90,7 @@
       <h2 id="feedback" class="text-2xl font-semibold tracking-tight md:text-3xl">Feedback</h2>
       <p class="mt-2 max-w-3xl text-fg-muted">Quatro estados, cada um com fundo e texto derivados para AA. Feedback só aparece quando algo muda; não é enfeite de seção.</p>
       <div class="mt-6 grid gap-3 sm:grid-cols-2 md:grid-cols-4">
-        <div class="rounded-lg bg-success-soft p-3">
-          <p class="flex items-center gap-2 text-sm font-semibold text-on-success-soft">
-            <iconify-icon icon="fluent:checkmark-circle-24-regular" aria-hidden="true" class="text-base text-success"></iconify-icon>
-            Sucesso
-          </p>
-          <p class="mt-1 text-sm text-fg-muted">{{DEMO_FEEDBACK_SUCCESS}}</p>
-        </div>
-        <div class="rounded-lg bg-warning-soft p-3">
-          <p class="flex items-center gap-2 text-sm font-semibold text-on-warning-soft">
-            <iconify-icon icon="fluent:warning-24-regular" aria-hidden="true" class="text-base text-warning"></iconify-icon>
-            Atenção
-          </p>
-          <p class="mt-1 text-sm text-fg-muted">{{DEMO_FEEDBACK_WARNING}}</p>
-        </div>
-        <div class="rounded-lg bg-danger-soft p-3">
-          <p class="flex items-center gap-2 text-sm font-semibold text-on-danger-soft">
-            <iconify-icon icon="fluent:error-circle-24-regular" aria-hidden="true" class="text-base text-danger"></iconify-icon>
-            Erro
-          </p>
-          <p class="mt-1 text-sm text-fg-muted">{{DEMO_FEEDBACK_DANGER}}</p>
-        </div>
-        <div class="rounded-lg bg-info-soft p-3">
-          <p class="flex items-center gap-2 text-sm font-semibold text-on-info-soft">
-            <iconify-icon icon="fluent:info-24-regular" aria-hidden="true" class="text-base text-info"></iconify-icon>
-            Informação
-          </p>
-          <p class="mt-1 text-sm text-fg-muted">{{DEMO_FEEDBACK_INFO}}</p>
-        </div>
+        {{FEEDBACK_CARDS}}
       </div>
     </section>
 
@@ -131,17 +99,10 @@
       <h2 id="graficos" class="text-2xl font-semibold tracking-tight md:text-3xl">Gráficos</h2>
       <p class="mt-2 max-w-3xl text-fg-muted">A série de dados usa a paleta de gráficos, com uma cor destacada e o restante em apoio. Rótulos diretos; tabela ou resumo textual quando o gráfico não for acessível.</p>
       <div class="mt-4 flex flex-wrap gap-2">
-        <div class="h-10 w-10 rounded-md bg-chart-1" role="img" aria-label="chart-1"></div>
-        <div class="h-10 w-10 rounded-md bg-chart-2" role="img" aria-label="chart-2"></div>
-        <div class="h-10 w-10 rounded-md bg-chart-3" role="img" aria-label="chart-3"></div>
-        <div class="h-10 w-10 rounded-md bg-chart-4" role="img" aria-label="chart-4"></div>
-        <div class="h-10 w-10 rounded-md bg-chart-5" role="img" aria-label="chart-5"></div>
-        <div class="h-10 w-10 rounded-md bg-chart-6" role="img" aria-label="chart-6"></div>
-        <div class="h-10 w-10 rounded-md bg-chart-7" role="img" aria-label="chart-7"></div>
-        <div class="h-10 w-10 rounded-md bg-chart-8" role="img" aria-label="chart-8"></div>
+        {{CHART_SWATCHES}}
       </div>
       <figure class="mt-6 rounded-lg border border-line bg-surface p-4">
-        <canvas id="kit-chart" height="220" role="img" aria-label="Série de exemplo: 38, 45, 42, 58, 66 ao longo de cinco meses."></canvas>
+        <canvas id="kit-chart" height="220" role="img" aria-label="Série de demonstração do bloco Demo; os valores estão na legenda e no texto da página."></canvas>
         <figcaption class="mt-3 text-xs text-fg-subtle">{{DEMO_KIT_CHART_CAPTION}}</figcaption>
       </figure>
       {{CHART_SCRIPT}}
@@ -151,12 +112,12 @@
           BrandCharts.create("kit-chart", {
             type: "line",
             data: {
-              labels: ["Jan", "Fev", "Mar", "Abr", "Mai"],
-              datasets: [{ label: "Exemplo", data: [38, 45, 42, 58, 66], tension: 0.3, fill: false }]
+              labels: {{DEMO_CHART_LABELS}},
+              datasets: [{ label: {{DEMO_CHART_SERIES}}, data: {{DEMO_CHART_DATA}}, tension: 0.3, fill: false }]
             },
             options: {
               plugins: { legend: { display: false } },
-              scales: { y: { beginAtZero: false, suggestedMin: 30, suggestedMax: 70 } }
+              scales: { y: { beginAtZero: true } }
             }
           });
         });
@@ -180,54 +141,16 @@
           <p class="mt-2 text-xs text-fg-muted">Escala: tamanho = {{SCALE_BASE}} × {{SCALE_RATIO}}<sup>n</sup>; entrelinha = 1,6 − 0,07n, com piso de 1,05.</p>
         </div>
       </div>
-      <div class="be-scroll-x mt-6 rounded-lg border border-line bg-surface">
-        <table class="be-table min-w-[520px]">
-          <caption>Escala tipográfica gerada a partir de base e razão aprovadas.</caption>
-          <thead>
-            <tr>
-              <th scope="col">Token</th>
-              <th scope="col">Tamanho</th>
-              <th scope="col">Entrelinha</th>
-              <th scope="col">Amostra</th>
-            </tr>
-          </thead>
-          <tbody>
-            {{TYPE_ROWS}}
-          </tbody>
-        </table>
-      </div>
+      <p class="mt-4 text-sm text-fg-muted">A escala completa, com tamanhos e entrelinhas, está no <a class="text-link" href="manual.html#tipografia">manual</a>. Aqui a prova é o uso: <span class="font-display text-3xl font-semibold">{{FONT_DISPLAY}}</span> <span class="text-fg-muted">/</span> <span class="text-base">{{FONT_BODY}}</span>.</p>
     </section>
 
     <!-- brand-kit:icones · Iconify com currentColor; nunca ícone sozinho sem nome. -->
     <section aria-labelledby="icones" class="border-t border-line pt-8">
       <h2 id="icones" class="text-2xl font-semibold tracking-tight md:text-3xl">Ícones</h2>
       <p class="mt-2 max-w-3xl text-fg-muted">A família vem do DESIGN.md; o equivalente semântico fica em <code class="text-link">assets/icons.json</code>. Um ícone usa <code class="text-link">currentColor</code>, herda o tamanho do texto e nunca é o único portador de significado.</p>
-      <ul class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-6">
-        <li class="flex items-center gap-2 rounded-md border border-line bg-surface p-2 text-sm">
-          <iconify-icon icon="fluent:home-24-regular" aria-hidden="true" class="text-lg text-fg-muted"></iconify-icon>
-          início
-        </li>
-        <li class="flex items-center gap-2 rounded-md border border-line bg-surface p-2 text-sm">
-          <iconify-icon icon="fluent:search-24-regular" aria-hidden="true" class="text-lg text-fg-muted"></iconify-icon>
-          busca
-        </li>
-        <li class="flex items-center gap-2 rounded-md border border-line bg-surface p-2 text-sm">
-          <iconify-icon icon="fluent:settings-24-regular" aria-hidden="true" class="text-lg text-fg-muted"></iconify-icon>
-          ajustes
-        </li>
-        <li class="flex items-center gap-2 rounded-md border border-line bg-surface p-2 text-sm">
-          <iconify-icon icon="fluent:people-24-regular" aria-hidden="true" class="text-lg text-fg-muted"></iconify-icon>
-          pessoas
-        </li>
-        <li class="flex items-center gap-2 rounded-md border border-line bg-surface p-2 text-sm">
-          <iconify-icon icon="fluent:data-line-24-regular" aria-hidden="true" class="text-lg text-fg-muted"></iconify-icon>
-          dados
-        </li>
-        <li class="flex items-center gap-2 rounded-md border border-line bg-surface p-2 text-sm">
-          <iconify-icon icon="fluent:calendar-24-regular" aria-hidden="true" class="text-lg text-fg-muted"></iconify-icon>
-          agenda
-        </li>
-      </ul>
+      <div class="mt-6 grid gap-4 sm:grid-cols-2 md:grid-cols-4">
+        {{ICON_SAMPLES}}
+      </div>
       <ul class="mt-3 list-disc space-y-1 pl-4 text-sm text-fg-muted">
         <li>Decorativo: <code class="text-link">aria-hidden="true"</code>, sem nome duplicado no leitor de tela.</li>
         <li>Com significado: <code class="text-link">aria-label</code> curto ou rótulo textual adjacente.</li>
@@ -252,77 +175,10 @@
     <!-- brand-kit:componentes · os mesmos componentes do manual, em uso. -->
     <section aria-labelledby="componentes" class="border-t border-line pt-8">
       <h2 id="componentes" class="text-2xl font-semibold tracking-tight md:text-3xl">Componentes</h2>
-      <p class="mt-2 max-w-3xl text-fg-muted">Ações, campos, cartões, callouts, tabelas, KPIs e estados usam os mesmos tokens e a mesma hierarquia. O catálogo completo está em <code class="text-link">references/components.md</code>.</p>
+      <p class="mt-2 max-w-3xl text-fg-muted">Ações, campos, cartões, callouts, tabelas, KPIs e estados usam os mesmos tokens e a mesma hierarquia. O catálogo completo está em <code class="text-link">references/components.md</code>; a folha canônica é <code class="text-link">components/controls.html</code>.</p>
 
       <div class="mt-6 grid gap-4 md:grid-cols-2">
-        <div class="min-w-0 rounded-lg border border-line bg-surface p-4">
-          <h3 class="text-lg font-semibold">Ações</h3>
-          <div class="mt-3 flex flex-wrap items-center gap-2">
-            <a href="#conteudo" class="inline-flex h-6 items-center rounded-md bg-primary px-3 text-sm font-semibold text-on-primary no-underline hover:bg-primary-hover">Primária</a>
-            <a href="#conteudo" class="inline-flex h-6 items-center rounded-md border border-line-input px-3 text-sm font-semibold text-fg no-underline hover:bg-surface-muted">Secundária</a>
-            <a href="#conteudo" class="text-sm text-link">Ação terciária</a>
-          </div>
-        </div>
-        <div class="min-w-0 rounded-lg border border-line bg-surface p-4">
-          <h3 class="text-lg font-semibold">Campos</h3>
-          <label for="kit-campo" class="mt-3 block text-sm font-medium">{{DEMO_FIELD_LABEL}}</label>
-          <input id="kit-campo" name="campo" type="text" class="mt-1 h-6 w-full rounded-md border border-line-input bg-surface px-2 text-sm text-fg">
-          <p class="mt-1 text-xs text-fg-subtle">{{DEMO_FIELD_HELP}}</p>
-        </div>
-      </div>
-
-      <div class="mt-4 grid gap-4 md:grid-cols-2">
-        <div class="rounded-lg bg-info-soft p-3">
-          <p class="flex items-center gap-2 text-sm font-semibold text-on-info-soft">
-            <iconify-icon icon="fluent:info-24-regular" aria-hidden="true" class="text-base text-info"></iconify-icon>
-            Callout
-          </p>
-          <p class="mt-1 text-sm text-fg-muted">{{DEMO_CALLOUT}}</p>
-        </div>
-        <div class="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-surface p-3">
-          <span class="rounded-full bg-primary-soft px-2 py-1 text-xs font-medium text-on-primary-soft">Etiqueta</span>
-          <span class="rounded-full bg-success-soft px-2 py-1 text-xs font-medium text-on-success-soft">Concluído</span>
-          <span class="rounded-full border border-line px-2 py-1 text-xs text-fg-muted">Neutra</span>
-        </div>
-      </div>
-
-      <div class="be-scroll-x mt-4 rounded-lg border border-line bg-surface">
-        <table class="be-table min-w-[480px]">
-          <caption>Amostra de tabela — caption descreve o recorte e th nomeia cada coluna.</caption>
-          <thead>
-            <tr>
-              <th scope="col">Item</th>
-              <th scope="col">Status</th>
-              <th scope="col" class="text-right">Valor</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td class="font-medium">{{DEMO_KIT_ITEM_A}}</td>
-              <td>{{DEMO_KIT_STATUS_A}}</td>
-              <td class="text-right tabular-nums">{{DEMO_KIT_VALUE_A}}</td>
-            </tr>
-            <tr>
-              <td class="font-medium">{{DEMO_KIT_ITEM_B}}</td>
-              <td>{{DEMO_KIT_STATUS_B}}</td>
-              <td class="text-right tabular-nums">{{DEMO_KIT_VALUE_B}}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div class="mt-4 grid gap-4 md:grid-cols-2">
-        <div class="rounded-lg border border-dashed border-line-strong bg-surface p-6 text-center">
-          <iconify-icon icon="fluent:document-24-regular" aria-hidden="true" class="text-2xl text-fg-subtle"></iconify-icon>
-          <p class="mt-2 text-sm font-semibold">Nada por aqui ainda</p>
-          <p class="mt-1 text-sm text-fg-muted">{{DEMO_EMPTY_BODY}}</p>
-        </div>
-        <div role="status" aria-live="polite" class="min-w-0 rounded-lg border border-line bg-surface p-4">
-          <span class="sr-only">Carregando…</span>
-          <div class="h-2 w-2/3 animate-pulse rounded-full bg-surface-muted"></div>
-          <div class="mt-2 h-2 w-full animate-pulse rounded-full bg-surface-muted"></div>
-          <div class="mt-2 h-2 w-4/6 animate-pulse rounded-full bg-surface-muted"></div>
-        </div>
+        {{KIT_COMPONENT_SAMPLES}}
       </div>
     </section>
 

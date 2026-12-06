@@ -48,7 +48,8 @@ Rules cover the Task 3 HTML contract:
 - images: ``<img>`` needs ``alt`` (``alt=""`` is valid decorative);
 - logo: sprite at the top of ``<body>`` (except the ``app`` format),
   breathing-area comment (except ``app``), documented misuses on the manual,
-  no rotate/scale/shadow/raster use;
+  no rotate/scale/shadow/raster use, and a header/footer logo below the 28px
+  legibility floor is a WARN;
 - semantic token rules: ``text-primary`` is not body text, controls use
   ``border-line-input``, primary fills declare a hover state;
 - component consistency (WARN, never ERROR): controls with a raw
@@ -1670,6 +1671,20 @@ def _check_logo_rules(doc: _Document) -> list[str]:
             or element.tag == "use"
             or (element.tag == "svg" and any(child.tag == "use" for child in element.children))
         )
+        if "be-logo" in classes and element.parent is not None:
+            parent_classes = {_base_class(token) for token in element.parent.classes}
+            style = element.get("style")
+            height = re.search(r"height\s*:\s*(\d+)px", style, re.I)
+            if "be-brand" in parent_classes and height and int(height.group(1)) < 28:
+                findings.append(
+                    _finding(
+                        "WARN",
+                        "logo-size",
+                        "header/footer logo is smaller than the 28px legibility floor; "
+                        "use --b-logo-header (32px default) instead of an inline height",
+                        element.line,
+                    )
+                )
         if is_logo:
             style = element.get("style")
             transform = element.get("transform")

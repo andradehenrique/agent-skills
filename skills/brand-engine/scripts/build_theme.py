@@ -168,11 +168,13 @@ THEME_FILE = "theme.css"
 TAILWIND_FILE = "tailwind-theme.css"
 COMPONENTS_DIR = "components"
 COMPONENT_SHEET_FILE = "controls.html"
+README_FILE = "README.md"
 
 ASSETS_DIR = Path(__file__).resolve().parent.parent / "assets"
 TEMPLATE_FILE = ASSETS_DIR / "theme-template.css"
 BASE_FILE = ASSETS_DIR / "base.html"
 COMPONENT_SHEET_TEMPLATE = ASSETS_DIR / "component-sheet.html"
+README_TEMPLATE = ASSETS_DIR / "brand-readme-template.md"
 
 # Twelve steps: xs..8xl. 4xl/5xl cover hero and deck headlines. The size is
 # ``base * ratio**exponent``; leading shrinks as the size grows (floor 1.05).
@@ -1245,6 +1247,8 @@ def _layout_tokens(model: _Model, recipe: str | None = None) -> dict[str, str]:
         "control-sm": "32px",
         "control-md": "40px",
         "control-lg": "48px",
+        "logo-header": "32px",
+        "logo-mark": "28px",
         "icon-16": "16px",
         "icon-20": "20px",
         "icon-24": "24px",
@@ -1927,14 +1931,42 @@ def write_component_sheet(
     return target
 
 
+def write_brand_readme(
+    out_dir: str | Path, brand: dict[str, Any], force: bool = False
+) -> Path:
+    """Write ``<out_dir>/README.md``: the portable, AI-friendly package guide."""
+
+    out = Path(out_dir)
+    target = out / README_FILE
+    if target.exists() and not force:
+        raise FileExistsError(f"refusing to overwrite {target} without --force")
+
+    markup = README_TEMPLATE.read_text(encoding="utf-8")
+    mapping = {
+        "BRAND_NAME": str(brand.get("name") or "Brand"),
+        "LANGUAGE": str(brand.get("language") or DEFAULT_LANGUAGE),
+    }
+    for key, value in mapping.items():
+        markup = markup.replace("{{" + key + "}}", value)
+    leftover = re.findall(r"\{\{[A-Z0-9_]+\}\}", markup)
+    if leftover:
+        raise BrandError(
+            f"brand README has unreplaced placeholders: {sorted(set(leftover))}"
+        )
+
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(markup, encoding="utf-8")
+    return target
+
+
 def build_theme(
     brand_path: str | Path, out_dir: str | Path | None = None, force: bool = False
 ) -> ThemeBuild:
     """Build the brand artifacts and compile the input DESIGN.md.
 
-    Writes ``theme.css``, ``tailwind-theme.css`` and
-    ``components/controls.html`` into ``out_dir`` (default: the ``DESIGN.md``
-    parent, so the brand system never lands in the root by accident), refusing
+    Writes ``theme.css``, ``tailwind-theme.css``, ``components/controls.html``
+    and ``README.md`` into ``out_dir`` (default: the ``DESIGN.md`` parent, so
+    the brand system never lands in the root by accident), refusing
     to overwrite any of them without ``force``. Then replaces only the generated
     YAML front matter of the input ``DESIGN.md`` via ``apply_compiled`` +
     ``write_design``; the prose and metadata table survive.
@@ -1957,6 +1989,7 @@ def build_theme(
         out / THEME_FILE,
         out / TAILWIND_FILE,
         out / COMPONENTS_DIR / COMPONENT_SHEET_FILE,
+        out / README_FILE,
     )
     if not force:
         existing = [str(target) for target in targets if target.exists()]
@@ -1983,6 +2016,7 @@ def build_theme(
         result.tailwind_theme_css,
         force=True,
     )
+    write_brand_readme(out, doc.brand, force=True)
     return result
 
 
@@ -2031,8 +2065,8 @@ def main(argv: list[str] | None = None) -> int:
     out = Path(args.out) if args.out is not None else brand_path.parent
     sheet = out / COMPONENTS_DIR / COMPONENT_SHEET_FILE
     print(
-        f"wrote {out / THEME_FILE}, {out / TAILWIND_FILE} and {sheet}; "
-        f"compiled {brand_path}"
+        f"wrote {out / THEME_FILE}, {out / TAILWIND_FILE}, {sheet} and "
+        f"{out / README_FILE}; compiled {brand_path}"
     )
     return 0
 

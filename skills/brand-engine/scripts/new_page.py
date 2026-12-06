@@ -49,13 +49,19 @@ External CDNs are conditional:
 Public API::
 
     new_page(fmt, brand_path, title, out, theme=None, force=False) -> Path
-    render_page(fmt, brand, title, theme=None, sections=None) -> str
-    render_header(recipe, brand, sections=None) -> str
-    render_footer(recipe, brand, sections=None) -> str
+    render_page(fmt, brand, title, theme=None, sections=None,
+                logo_svg=None, logo_mark_svg=None, images=None) -> str
+    render_header(recipe, brand, sections=None, logo_svg=None) -> str
+    render_footer(recipe, brand, sections=None, logo_svg=None) -> str
     render_toggle(recipe, brand, placement="header") -> str
 
 ``brand`` is the raw dict returned by ``build_theme.load_brand``
-(``render_page``), or a ``DESIGN.md`` path (``new_page``). ``out`` is either an
+(``render_page``), or a ``DESIGN.md`` path (``new_page``). ``new_page`` reads
+``logo.svg`` and the optional ``logo-mark.svg`` beside ``DESIGN.md`` and passes
+their markup to ``render_page``; a page generated without those files keeps the
+placeholder sprite so older brands and tests still render. ``new_page`` also
+reads the optional ``assets/images.json`` and passes its remote images to the
+manual/kit imagery specimen, keeping pages single-file. ``out`` is either an
 ``.html`` file path or a directory (the file is then ``<fmt>.html``). Existing
 files are never replaced without ``force=True`` (CLI ``--force``).
 
@@ -283,6 +289,11 @@ CONTENT_COPY: dict[str, tuple[str, str]] = {
     ),
     "DEMO_DECK_MINI_PAGE": ("01 / 06", "[placeholder — 01 / 00]"),
     "DEMO_DECK_MINI_SECTION": ("O caso", "[placeholder — seção]"),
+    "DEMO_MANUAL_RIGHT": (
+        "Entregamos no prazo combinado; se o endereço mudar, avisamos antes "
+        "da saída.",
+        "[placeholder — a mesma informação no tom da marca, com prova.]",
+    ),
     "DEMO_MANUAL_WRONG": (
         "A melhor empresa da cidade, com detalhes selecionados e "
         "atendimento diferenciado.",
@@ -707,16 +718,153 @@ ICON_SUN = (
 )
 
 
-# Placeholder sprite. The generator has no logo geometry in the brand model: the
-# approved logo.svg from the theme/logo phase replaces this mark's path.
-SPRITE = (
-    '<div hidden aria-hidden="true" data-logo-sprite>'
-    '<svg><symbol id="be-mark" viewBox="0 0 32 32">'
+# Placeholder mark, used only when the brand folder has no logo.svg yet. The
+# approved logo is read from disk next to DESIGN.md and inlined into every page.
+PLACEHOLDER_MARK = (
     '<path d="M4 28V14a12 12 0 0 1 24 0v14h-7V14a5 5 0 0 0-10 0v14H4Z"/>'
     '<circle cx="16" cy="23" r="2.5"/>'
-    "</symbol></svg>"
-    "</div>"
 )
+
+_SVG_RE = re.compile(r"<svg\b([^>]*)>(.*?)</svg>", re.I | re.S)
+
+
+def _sprite(mark_inner: str) -> str:
+    """The single-file logo sprite, always the first element inside <body>."""
+
+    return (
+        '<div hidden aria-hidden="true" data-logo-sprite>'
+        '<svg><symbol id="be-mark" viewBox="0 0 32 32">'
+        f"{mark_inner}</symbol></svg>"
+        "</div>"
+    )
+
+
+def _svg_parts(source: str | None) -> tuple[str, str] | None:
+    """Root attributes and inner markup of an SVG file, with scripts removed."""
+
+    if not source:
+        return None
+    match = _SVG_RE.search(source)
+    if match is None:
+        return None
+    attrs, inner = match.group(1), match.group(2)
+    inner = re.sub(r"<script\b.*?</script>", "", inner, flags=re.I | re.S)
+    inner = re.sub(r"<style\b.*?</style>", "", inner, flags=re.I | re.S)
+    inner = re.sub(r"<title\b.*?</title>", "", inner, flags=re.I | re.S)
+    inner = re.sub(r"\s+id\s*=\s*(?:\"[^\"]*\"|'[^']*')", "", inner, flags=re.I)
+    inner = re.sub(
+        r"\son\w+\s*=\s*(?:\"[^\"]*\"|'[^']*')", "", inner, flags=re.I
+    )
+    return attrs, inner
+
+
+def _inline_logo(source: str | None, css_class: str) -> str:
+    """Inline the approved SVG so it inherits the page's currentColor."""
+
+    parts = _svg_parts(source)
+    if parts is None:
+        return ""
+    attrs, inner = parts
+    if not inner.strip():
+        return ""
+    if re.search(r"\bviewBox\s*=", attrs, re.I):
+        attrs = re.sub(
+            r"\s(?:width|height)\s*=\s*(?:\"[^\"]*\"|'[^']*')",
+            "",
+            attrs,
+            flags=re.I,
+        )
+    attrs = re.sub(
+        r"\s(?:id|class|role|aria-label|aria-labelledby|aria-hidden|focusable)"
+        r"\s*=\s*(?:\"[^\"]*\"|'[^']*')",
+        "",
+        attrs,
+        flags=re.I,
+    )
+    attrs = attrs.strip()
+    prefix = f" {attrs}" if attrs else ""
+    return (
+        f'<svg{prefix} class="{css_class}" aria-hidden="true" '
+        f'focusable="false">{inner}</svg>'
+    )
+
+
+def _logo_with_size(logo: str, pixels: int) -> str:
+    return logo.replace(
+        'class="be-logo"',
+        f'class="be-logo" style="height:{pixels}px;width:auto"',
+        1,
+    )
+
+
+def _brand_lockup(name: str, logo: str) -> str:
+    return (
+        f'<span class="be-brand" role="img" aria-label="{_esc(name)}">'
+        f"{logo}</span>"
+    )
+
+
+def _read_text_if_exists(path: Path) -> str | None:
+    try:
+        return path.read_text(encoding="utf-8")
+    except OSError:
+        return None
+
+
+def _brand_logo_assets(brand_path: str | Path) -> tuple[str | None, str | None]:
+    """Read ``logo.svg`` and optional ``logo-mark.svg`` beside DESIGN.md."""
+
+    base = Path(brand_path).expanduser().parent
+    full = _read_text_if_exists(base / "logo.svg")
+    mark = _read_text_if_exists(base / "logo-mark.svg")
+    return (
+        full if full and "<svg" in full.lower() else None,
+        mark if mark and "<svg" in mark.lower() else None,
+    )
+
+
+def _remote_image_src(value: object) -> str:
+    src = str(value or "").strip()
+    return src if src.startswith(("https://", "http://", "data:image/")) else ""
+
+
+def _brand_image_assets(brand_path: str | Path) -> dict[str, dict[str, str]]:
+    """Optional ``brand/assets/images.json`` for real demo photography.
+
+    The file keeps the single-file contract: ``src`` must be a remote URL or a
+    data URI, never a local path the browser would fetch from disk. The manual
+    and brand-kit use ``image-1`` and ``image-2`` for their image specimen.
+    """
+
+    path = Path(brand_path).expanduser().parent / "assets" / "images.json"
+    raw = _read_text_if_exists(path)
+    if not raw:
+        return {}
+    try:
+        data = json.loads(raw)
+    except (TypeError, ValueError):
+        return {}
+    if not isinstance(data, dict):
+        return {}
+    images: dict[str, dict[str, str]] = {}
+    for key in ("image-1", "image-2"):
+        value = data.get(key)
+        if isinstance(value, str):
+            value = {"src": value}
+        if not isinstance(value, dict):
+            continue
+        src = _remote_image_src(value.get("src"))
+        if not src:
+            continue
+        images[key] = {
+            "src": src,
+            "alt": str(value.get("alt") or "").strip(),
+            "caption": str(value.get("caption") or "").strip(),
+            "credit": str(value.get("credit") or "").strip(),
+            "width": str(value.get("width") or "").strip(),
+            "height": str(value.get("height") or "").strip(),
+        }
+    return images
 
 _ICONS_CACHE: dict | None = None
 
@@ -911,10 +1059,14 @@ def _logo_for_nav(variant: str, name: str) -> str:
     )
 
 
-def _logo_size_samples(variant: str, name: str) -> str:
+def _logo_size_samples(
+    variant: str, name: str, logo: str | None = None
+) -> str:
     items: list[str] = []
     for pixels in (16, 24, 48):
-        if variant == "C":
+        if logo:
+            body = _logo_with_size(logo, pixels)
+        elif variant == "C":
             body = (
                 f'<svg class="be-mark" style="width:{pixels}px;height:{pixels}px" '
                 'aria-hidden="true"><use href="#be-mark"/></svg>'
@@ -1285,12 +1437,44 @@ def _radius_profile(brand: dict) -> str:
     return "soft"
 
 
-def _both_modes(brand: dict) -> bool:
+def _theme_modes(brand: dict) -> tuple[str, ...]:
     modes = (
         ((brand.get("design") or {}).get("theme") or {}).get("modes")
         or DEFAULT_THEME_MODES
     )
+    return tuple(str(mode) for mode in modes)
+
+
+def _both_modes(brand: dict) -> bool:
+    modes = _theme_modes(brand)
     return "light" in modes and "dark" in modes
+
+
+def _dark_only(brand: dict) -> bool:
+    return _theme_modes(brand) == ("dark",)
+
+
+def _cover_classes(brand: dict) -> tuple[str, str, str, str]:
+    """Cover/chrome classes that keep a dark-only brand from opening on a band.
+
+    Light and dual-mode brands keep the brand band. A dark-only brand opens the
+    manual and kit on a quiet surface instead, so the cover reads as dark
+    editorial material rather than a light band pasted into the theme.
+    """
+
+    if _dark_only(brand):
+        return (
+            "border border-line bg-surface p-4 text-fg md:p-6",
+            "text-accent",
+            "text-fg-muted",
+            "border border-line bg-surface p-6 md:p-10",
+        )
+    return (
+        "bg-band p-4 text-on-band md:p-6",
+        "text-band-accent",
+        "text-on-band-muted",
+        "",
+    )
 
 
 def _toggle_icon(brand: dict, semantic: str, placement: str) -> str:
@@ -1443,13 +1627,17 @@ def _fill_chrome(
     recipe: str,
     brand: dict,
     sections: dict[str, str] | None,
+    logo_svg: str | None = None,
 ) -> str:
     design = brand.get("design") or {}
     name = str(brand.get("name") or "Brand")
     logo_variant = str((design.get("logo") or {}).get("variant") or "C")
+    logo = _inline_logo(logo_svg, "be-logo")
     nav, cta = _nav_and_cta(sections, recipe)
     mapping = {
-        "LOGO_HEADER": _lockup(logo_variant, name),
+        "LOGO_HEADER": (
+            _brand_lockup(name, logo) if logo else _lockup(logo_variant, name)
+        ),
         "BRAND_NAME": _esc(name),
         "NAV": nav,
         "CTA": cta,
@@ -1481,6 +1669,7 @@ def render_header(
     recipe: str,
     brand: dict,
     sections: dict[str, str] | None = None,
+    logo_svg: str | None = None,
 ) -> str:
     """Render the header partial the recipe selects (``""`` for ``none``)."""
 
@@ -1492,6 +1681,7 @@ def render_header(
         recipe,
         brand,
         sections,
+        logo_svg,
     )
 
 
@@ -1499,6 +1689,7 @@ def render_footer(
     recipe: str,
     brand: dict,
     sections: dict[str, str] | None = None,
+    logo_svg: str | None = None,
 ) -> str:
     """Render the footer partial the recipe selects (``""`` for ``none``)."""
 
@@ -1506,7 +1697,11 @@ def render_footer(
     if variant == "none":
         return ""
     return _fill_chrome(
-        _read(f"partials/footer-{variant}.html"), recipe, brand, sections
+        _read(f"partials/footer-{variant}.html"),
+        recipe,
+        brand,
+        sections,
+        logo_svg,
     )
 
 
@@ -1718,9 +1913,25 @@ def _chips(attributes: list[str]) -> str:
     )
 
 
+def _icon_size_class(size: object) -> str:
+    """Nearest generated icon size class; the checker accepts these four."""
+
+    try:
+        pixels = int(size)
+    except (TypeError, ValueError):
+        pixels = 20
+    if pixels <= 16:
+        return "be-icon--16"
+    if pixels >= 32:
+        return "be-icon--32"
+    if pixels >= 24:
+        return "be-icon--24"
+    return "be-icon--20"
+
+
 def _icon_samples(brand: dict) -> str:
     family = brand["design"]["icons"]["family"]
-    size = brand["design"]["icons"]["size"]
+    size_class = _icon_size_class(brand["design"]["icons"]["size"])
     samples = (
         ("home", "início"),
         ("search", "busca"),
@@ -1737,8 +1948,8 @@ def _icon_samples(brand: dict) -> str:
                 (
                     '<div class="rounded-lg border border-line bg-surface p-4">',
                     f'  <p class="flex items-center gap-2 text-sm font-medium">',
-                    f'    <iconify-icon icon="{_esc(name)}" width="{size}" height="{size}"'
-                    ' aria-hidden="true" class="text-lg text-fg-muted"></iconify-icon>',
+                    f'    <iconify-icon icon="{_esc(name)}"'
+                    f' aria-hidden="true" class="{size_class} text-fg-muted"></iconify-icon>',
                     f"    {_esc(label)}",
                     "  </p>",
                     f'  <code class="mt-2 block text-xs text-fg-subtle">{_esc(name)}</code>',
@@ -1785,7 +1996,7 @@ def _feedback_cards(brand: dict) -> str:
                     f'<div class="rounded-lg bg-{role}-soft p-3">',
                     f'  <p class="flex items-center gap-2 text-sm font-semibold text-on-{role}-soft">',
                     f'    <iconify-icon icon="{_esc(icon)}" aria-hidden="true"'
-                    f' class="text-base text-{role}"></iconify-icon>',
+                    f' class="be-icon--16 text-{role}"></iconify-icon>',
                     f"    {label}",
                     "  </p>",
                     f'  <p class="mt-1 text-sm text-fg-muted">{body}</p>',
@@ -1797,62 +2008,102 @@ def _feedback_cards(brand: dict) -> str:
     return "\n        ".join(cards)
 
 
-def _component_samples(brand: dict) -> str:
+def _component_samples(brand: dict, full: bool = False, scope: str = "manual") -> str:
+    """Canonical component specimens built from the ``be-*`` primitives.
+
+    The manual gets the two core patterns; the brand-kit gets the full proof,
+    including table and states. Both consume the same markup source, so the
+    component sheet, manual and kit cannot drift into raw ``h-*`` markup.
+    """
+
     info_icon = _icon_name(brand, "info")
     field_label = _copy(brand, "DEMO_FIELD_LABEL")
     field_help = _copy(brand, "DEMO_FIELD_HELP")
     callout = _copy(brand, "DEMO_CALLOUT")
     state_note = _copy(brand, "DEMO_STATE_NOTE")
-    return "\n        ".join(
-        (
-            "\n".join(
-                (
-                    '<div class="rounded-lg border border-line bg-surface p-4">',
-                    '  <h3 class="text-lg font-semibold">Ações</h3>',
-                    '  <div class="mt-3 flex flex-wrap items-center gap-2">',
-                    '    <button type="button" class="inline-flex h-6 items-center rounded-md bg-primary px-3 text-sm font-semibold text-on-primary hover:bg-primary-hover">Primária</button>',
-                    '    <button type="button" class="inline-flex h-6 items-center rounded-md border border-line-input bg-surface px-3 text-sm font-semibold text-fg hover:bg-surface-muted">Secundária</button>',
-                    '    <a href="#componentes" class="text-sm text-link">Ação terciária</a>',
-                    "  </div>",
-                    "</div>",
-                )
-            ),
-            "\n".join(
-                (
-                    '<div class="rounded-lg border border-line bg-surface p-4">',
-                    '  <h3 class="text-lg font-semibold">Campos</h3>',
-                    f'  <label for="manual-campo" class="mt-3 block text-sm font-medium">{field_label}</label>',
-                    '  <input id="manual-campo" name="campo" type="text" class="mt-1 h-6 w-full rounded-md border border-line-input bg-surface px-2 text-sm text-fg">',
-                    f'  <p class="mt-1 text-xs text-fg-subtle">{field_help}</p>',
-                    "</div>",
-                )
-            ),
-            "\n".join(
-                (
-                    '<div class="rounded-lg bg-info-soft p-3">',
-                    '  <p class="flex items-center gap-2 text-sm font-semibold text-on-info-soft">',
-                    f'    <iconify-icon icon="{_esc(info_icon)}" aria-hidden="true" class="text-base text-info"></iconify-icon>',
-                    "    Callout",
-                    "  </p>",
-                    f'  <p class="mt-1 text-sm text-fg-muted">{callout}</p>',
-                    "</div>",
-                )
-            ),
-            "\n".join(
-                (
-                    '<div class="rounded-lg border border-line bg-surface p-4">',
-                    '  <h3 class="text-lg font-semibold">Etiquetas e estados</h3>',
-                    '  <div class="mt-3 flex flex-wrap items-center gap-2">',
-                    '    <span class="rounded-full bg-primary-soft px-2 py-1 text-xs font-medium text-on-primary-soft">Etiqueta</span>',
-                    '    <span class="rounded-full bg-success-soft px-2 py-1 text-xs font-medium text-on-success-soft">Concluído</span>',
-                    '    <span class="rounded-full border border-line px-2 py-1 text-xs text-fg-muted">Neutra</span>',
-                    "  </div>",
-                    f'  <p class="mt-3 text-sm text-fg-muted">{state_note}</p>',
-                    "</div>",
-                )
-            ),
+    blocks = [
+        "\n".join(
+            (
+                '<div class="rounded-lg border border-line bg-surface p-4">',
+                '  <h3 class="text-lg font-semibold">Ações</h3>',
+                '  <div class="mt-3 flex flex-wrap items-center gap-2">',
+                '    <button type="button" class="be-btn be-btn--primary">Primária</button>',
+                '    <button type="button" class="be-btn be-btn--secondary">Secundária</button>',
+                '    <a href="#componentes" class="text-sm text-link">Ação terciária</a>',
+                "  </div>",
+                "</div>",
+            )
+        ),
+        "\n".join(
+            (
+                '<div class="rounded-lg border border-line bg-surface p-4">',
+                '  <h3 class="text-lg font-semibold">Campos</h3>',
+                f'  <label for="{_esc(scope)}-campo" class="mt-3 block text-sm font-medium">{field_label}</label>',
+                f'  <input id="{_esc(scope)}-campo" name="campo" type="text" class="be-input mt-1 w-full">',
+                f'  <p class="mt-1 text-xs text-fg-subtle">{field_help}</p>',
+                "</div>",
+            )
+        ),
+        "\n".join(
+            (
+                '<div class="rounded-lg bg-info-soft p-3">',
+                '  <p class="flex items-center gap-2 text-sm font-semibold text-on-info-soft">',
+                f'    <iconify-icon icon="{_esc(info_icon)}" aria-hidden="true" class="be-icon--16 text-info"></iconify-icon>',
+                "    Callout",
+                "  </p>",
+                f'  <p class="mt-1 text-sm text-fg-muted">{callout}</p>',
+                "</div>",
+            )
+        ),
+        "\n".join(
+            (
+                '<div class="rounded-lg border border-line bg-surface p-4">',
+                '  <h3 class="text-lg font-semibold">Etiquetas e estados</h3>',
+                '  <div class="mt-3 flex flex-wrap items-center gap-2">',
+                '    <span class="be-chip">Etiqueta</span>',
+                '    <span class="be-badge bg-success-soft text-on-success-soft">Concluído</span>',
+                '    <span class="be-chip">Neutra</span>',
+                "  </div>",
+                f'  <p class="mt-3 text-sm text-fg-muted">{state_note}</p>',
+                "</div>",
+            )
+        ),
+    ]
+    if full:
+        blocks.extend(
+            [
+                "\n".join(
+                    (
+                        '<div class="be-scroll-x rounded-lg border border-line bg-surface">',
+                        '  <table class="be-table min-w-[480px]">',
+                        "    <caption>Amostra de tabela — caption descreve o recorte e th nomeia cada coluna.</caption>",
+                        "    <thead><tr><th scope=\"col\">Item</th><th scope=\"col\">Status</th><th scope=\"col\" class=\"text-right\">Valor</th></tr></thead>",
+                        "    <tbody>",
+                        f'      <tr><td class="font-medium">{_copy(brand, "DEMO_KIT_ITEM_A")}</td><td>{_copy(brand, "DEMO_KIT_STATUS_A")}</td><td class="text-right tabular-nums">{_copy(brand, "DEMO_KIT_VALUE_A")}</td></tr>',
+                        f'      <tr><td class="font-medium">{_copy(brand, "DEMO_KIT_ITEM_B")}</td><td>{_copy(brand, "DEMO_KIT_STATUS_B")}</td><td class="text-right tabular-nums">{_copy(brand, "DEMO_KIT_VALUE_B")}</td></tr>',
+                        "    </tbody>",
+                        "  </table>",
+                        "</div>",
+                    )
+                ),
+                "\n".join(
+                    (
+                        '<div class="rounded-lg border border-dashed border-line-strong bg-surface p-6 text-center">',
+                        f'  <iconify-icon icon="{_esc(_icon_name(brand, "file"))}" aria-hidden="true" class="be-icon--32 text-fg-subtle"></iconify-icon>',
+                        '  <p class="mt-2 text-sm font-semibold">Nada por aqui ainda</p>',
+                        f'  <p class="mt-1 text-sm text-fg-muted">{_copy(brand, "DEMO_EMPTY_BODY")}</p>',
+                        "</div>",
+                        '<div role="status" aria-live="polite" class="min-w-0 rounded-lg border border-line bg-surface p-4">',
+                        '  <span class="sr-only">Carregando…</span>',
+                        '  <div class="h-2 w-2/3 animate-pulse rounded-full bg-surface-muted"></div>',
+                        '  <div class="mt-2 h-2 w-full animate-pulse rounded-full bg-surface-muted"></div>',
+                        '  <div class="mt-2 h-2 w-4/6 animate-pulse rounded-full bg-surface-muted"></div>',
+                        "</div>",
+                    )
+                ),
+            ]
         )
-    )
+    return "\n        ".join(blocks)
 
 
 def _composition_rules(brand: dict) -> str:
@@ -2185,31 +2436,6 @@ def _brandbook_sections(
     }
 
 
-def _application_cards(brand: dict) -> str:
-    applications = (
-        ("onepage", "Landing page", "promessa, prova e uma ação"),
-        ("report", "Relatório", "conclusão primeiro, tabela e gráfico de apoio"),
-        ("deck", "Apresentação", "uma ideia por slide, tipo grande"),
-        ("app", "App", "topbar, sidebar, lista, estados e formulário"),
-        ("social", "Social", "mockup quadrado e vertical, não export"),
-        ("brand-kit", "Brand kit", "a prova viva do sistema e o menu de formatos"),
-    )
-    cards: list[str] = []
-    for fmt, title, job in applications:
-        cards.append(
-            "\n".join(
-                (
-                    f'<article data-application="{fmt}" class="rounded-lg border border-line bg-surface p-4">',
-                    f'  <h3 class="text-lg font-semibold">{_esc(title)}</h3>',
-                    f'  <p class="mt-1 text-sm text-fg-muted">{_esc(job)}.</p>',
-                    f'  <code class="mt-3 block text-xs text-fg-subtle">--format {fmt}</code>',
-                    "</article>",
-                )
-            )
-        )
-    return "\n        ".join(cards)
-
-
 def _placehold(width: int, height: int, text: str, bg: str, fg: str) -> str:
     """A placehold.co URL with brand colours (hex without the leading ``#``)."""
 
@@ -2315,12 +2541,47 @@ def demo_image(
     )
 
 
+def _asset_figure(
+    brand: dict,
+    asset: dict[str, str],
+    subject_index: int,
+) -> str:
+    """A supplied remote image for the manual/kit imagery specimen."""
+
+    demo = _demo_data(brand)
+    subject = _demo_subject(demo, subject_index)
+    alt = asset.get("alt") or subject
+    labels = demo_content.demo_labels(brand)
+    caption = asset.get("caption") or labels["photo_caption"]
+    credit = asset.get("credit")
+    caption_text = f"{caption} · {credit}" if credit else caption
+    width_attr = asset.get("width") or ""
+    height_attr = asset.get("height") or ""
+    dims = (
+        f' width="{_esc(width_attr)}" height="{_esc(height_attr)}"'
+        if width_attr.isdigit() and height_attr.isdigit()
+        else ""
+    )
+    return "\n".join(
+        (
+            '<figure class="rounded-lg border border-line bg-surface p-3">',
+            f'  <img src="{_esc(asset["src"])}" alt="{_esc(alt)}"{dims} '
+            'loading="lazy" decoding="async" '
+            'class="block h-auto w-full rounded-md">',
+            '  <figcaption class="mt-2 text-xs text-fg-subtle">'
+            f"{_esc(caption_text)}</figcaption>",
+            "</figure>",
+        )
+    )
+
+
 def _image_sample(
     brand: dict,
     width: int = 1200,
     height: int = 800,
     label: str = "imagem da marca",
     subject_index: int = 1,
+    images: dict[str, dict[str, str]] | None = None,
 ) -> str:
     design = brand["design"]
     colors = design["colors"]
@@ -2348,6 +2609,10 @@ def _image_sample(
                 "</div>",
             )
         )
+
+    asset = (images or {}).get(f"image-{subject_index}")
+    if asset:
+        return _asset_figure(brand, asset, subject_index)
 
     if _is_demo(brand):
         demo = _demo_data(brand)
@@ -2502,6 +2767,9 @@ def render_page(
     title: str,
     theme: str | None = None,
     sections: dict[str, str] | None = None,
+    logo_svg: str | None = None,
+    logo_mark_svg: str | None = None,
+    images: dict[str, dict[str, str]] | None = None,
 ) -> str:
     """Render one format from a v2 brand object (raw or normalized).
 
@@ -2545,14 +2813,20 @@ def render_page(
     )
     unit = design["shape"]["unit"]
 
+    logo_approved = _inline_logo(logo_svg, "be-logo")
+    logo_mark = _inline_logo(logo_mark_svg or logo_svg, "be-logo be-logo--mark")
+    sprite_parts = _svg_parts(logo_mark_svg or logo_svg)
+    sprite_mark = sprite_parts[1] if sprite_parts and sprite_parts[1].strip() else PLACEHOLDER_MARK
+
     theme_default, theme_lock, wants_toggle, initial = _theme_parts(theme, brand)
+    cover_section, cover_kicker, cover_muted, kit_cover = _cover_classes(brand)
     safe_title = _esc(title)
     placement = "floating" if fmt in ("blank", "deck", "social") else "header"
     toggle = render_toggle(recipe, brand, placement) if wants_toggle else ""
-    header = render_header(recipe, brand, sections)
+    header = render_header(recipe, brand, sections, logo_svg)
     if not wants_toggle:
         header = _strip_theme_toggle(header)
-    footer = render_footer(recipe, brand, sections)
+    footer = render_footer(recipe, brand, sections, logo_svg)
 
     mapping = {
         "TITLE": safe_title,
@@ -2597,11 +2871,12 @@ def render_page(
         "FEEDBACK_CARDS": _feedback_cards(brand),
         "CHART_SWATCHES": _chart_swatches(),
         "ICON_SAMPLES": _icon_samples(brand),
-        "IMAGE_SAMPLE": _image_sample(brand),
-        "SOCIAL_IMAGE": _image_sample(brand, 1080, 1350, "imagem do post", 2),
-        "COMPONENT_SAMPLES": _component_samples(brand),
+        "IMAGE_SAMPLE": _image_sample(brand, images=images),
+        "SOCIAL_IMAGE": _image_sample(
+            brand, 1080, 1350, "imagem do post", 2, images=images
+        ),
+        "KIT_COMPONENT_SAMPLES": _component_samples(brand, full=True, scope="kit"),
         "COMPOSITION_RULES": _composition_rules(brand),
-        "APPLICATION_CARDS": _application_cards(brand),
         "GRADIENT_SECTION": _gradient_section(brand),
         **_brandbook_sections(fmt, brand, sections),
         "ICONIFY_SCRIPT": _iconify_script() if fmt in FORMAT_ICONS else "",
@@ -2613,16 +2888,22 @@ def render_page(
         "LOGO_VARIANT": _esc(variant),
         "LOGO_NAME": _logo_name(brand),
         "LOGO_NOTES": _esc(logo_notes),
-        "LOGO_C": _lockup("C", name),
-        "LOGO_B": _lockup("B", name),
-        "LOGO_A": _lockup("A", name),
-        "LOGO_HEADER": _lockup(variant, name),
-        "LOGO_MARK_ONLY": _logo_for_nav(variant, name),
-        "LOGO_SIZE_SAMPLES": _logo_size_samples(variant, name),
+        "LOGO_APPROVED": logo_approved or _lockup(variant, name),
+        "LOGO_HEADER": (
+            _brand_lockup(name, logo_approved)
+            if logo_approved
+            else _lockup(variant, name)
+        ),
+        "LOGO_MARK_ONLY": logo_mark or _logo_for_nav(variant, name),
+        "LOGO_SIZE_SAMPLES": _logo_size_samples(variant, name, logo_approved),
         "LOGO_BREATHING": f"{unit}px",
         "THEME_TOGGLE": toggle,
         "HEADER": header,
         "FOOTER": footer,
+        "COVER_SECTION_CLASS": cover_section,
+        "COVER_KICKER_CLASS": cover_kicker,
+        "COVER_MUTED_CLASS": cover_muted,
+        "KIT_COVER_CLASS": kit_cover,
         "THEME_DEFAULT": theme_default,
         "THEME_LOCK": theme_lock,
         "THEME_JS": _inline_script(THEME_JS),
@@ -2654,7 +2935,10 @@ def render_page(
     if "<body" not in body:
         raise RuntimeError(f"skeleton {fmt}.html has no <body>")
     body = re.sub(
-        r"(<body[^>]*>)", lambda match: match.group(1) + "\n  " + SPRITE, body, count=1
+        r"(<body[^>]*>)",
+        lambda match: match.group(1) + "\n  " + _sprite(sprite_mark),
+        body,
+        count=1,
     )
 
     page = _read("base.html")
@@ -2800,7 +3084,18 @@ def new_page(
     if theme is not None and theme not in THEMES:
         raise ValueError(f"unknown theme {theme!r} (choose from {', '.join(THEMES)})")
     doc = design_md.load_design(brand_path)
-    page = render_page(fmt, doc.brand, title, theme, doc.sections)
+    logo_svg, logo_mark_svg = _brand_logo_assets(brand_path)
+    images = _brand_image_assets(brand_path)
+    page = render_page(
+        fmt,
+        doc.brand,
+        title,
+        theme,
+        doc.sections,
+        logo_svg=logo_svg,
+        logo_mark_svg=logo_mark_svg,
+        images=images,
+    )
 
     destination = _destination(out, fmt)
     if destination.exists() and not force:

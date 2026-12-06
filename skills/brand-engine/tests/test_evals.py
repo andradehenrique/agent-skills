@@ -68,6 +68,7 @@ BRAND_FILES = {
     "brand/tailwind-theme.css",
     "brand/logo.svg",
     "brand/components/controls.html",
+    "brand/README.md",
 }
 RECIPES = ("launch", "showcase", "catalog", "app", "document", "editorial", "poster")
 

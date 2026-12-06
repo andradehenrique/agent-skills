@@ -55,8 +55,9 @@ primitive has one `<!-- COMPONENT: name -->` marker and a stable `id`
 visible focus and a name on every control are part of the primitive, not an
 extra.
 
-The shipped starter skeletons still use the legacy `h-*`/`text-base` idiom; new
-markup uses the primitives. The generator migration is tracked separately.
+The generated manual and brand-kit now use the primitives above; a fresh
+`check_page.py` run must report **zero WARN** on both. If a new specimen repeats
+raw `h-*` markup, it is a generator bug, not a page-level exception.
 
 ## Actions
 
@@ -472,10 +473,11 @@ columns (4 mobile / 8 tablet / 12 or 16 desktop) and to the 24px `--b-gutter`;
 a component never invents its own margin. Iconography is support, never the
 protagonist: one family, one stroke, sizes from `be-icon--16/20/24/32`, one glyph
 per idea and a label beside it — the app exception still needs a 44px target and
-an accessible name. Imagery follows the brand's mode and treatment; no stock
-photo, no heavy filter, no decorative image. In demo mode the image is the
-inline SVG illustration or themed `placehold.co` demo asset with its
-demonstration caption; in real mode every missing asset is a `placehold.co`
-placeholder listed in the delivery note. Text and icons align on
+an accessible name. Imagery follows the brand's mode and treatment; no random
+stock, no heavy filter, no decorative image. In demo mode the image is the
+inline SVG illustration, themed `placehold.co` or a licensed photo from
+`assets/images.json`, always with its demonstration caption; in real mode every
+missing asset is a `placehold.co` placeholder listed in the delivery note. Text
+and icons align on
 the text baseline, not with optical padding. See [grid.md](grid.md),
 [iconography.md](iconography.md) and [imagery.md](imagery.md).

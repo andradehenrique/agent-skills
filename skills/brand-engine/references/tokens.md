@@ -22,8 +22,9 @@ python3 <skill>/scripts/build_theme.py --brand brand/DESIGN.md [--out <dir>] [--
 ```
 
 The command writes `theme.css` (`--b-*` custom properties, light and optional
-dark), `tailwind-theme.css` (the semantic utility mapping) and
-`components/controls.html` (the canonical component sheet) into `--out`
+dark), `tailwind-theme.css` (the semantic utility mapping),
+`components/controls.html` (the canonical component sheet) and `README.md` (the
+portable package guide) into `--out`
 (default: the `DESIGN.md` parent, so the brand system never lands in the root by
 accident). It refuses to overwrite any of them without `--force`, then
 replaces only the generated YAML front matter of the input `DESIGN.md` (prose and
@@ -259,6 +260,8 @@ Fixed scales (theme invariant):
 
 - `--b-gutter: 24px`; `--b-measure` follows `composition.measure` (default `65ch`).
 - Controls `--b-control-sm/md/lg`: 32/40/48px (use as `min-height`, never raw height).
+- Logo `--b-logo-header`: 32px; `--b-logo-mark`: 28px. Legibility floors for the
+  header/footer wordmark and the symbol-only crop.
 - Icons `--b-icon-16/20/24/32`: 16/20/24/32px.
 - Tiles `--b-tile-32/36/40/48`: 32/36/40/48px.
 - Stacks `--b-stack-tight/compact/block/section`: 0/8/16/24px (parent gap, not child margin).

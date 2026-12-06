@@ -104,7 +104,7 @@ def test_default_recipe_map_is_complete() -> None:
         "onepage": "launch",
         "report": "document",
         "manual": "document",
-        "brand-kit": "document",
+        "brand-kit": "showcase",
         "app": "app",
         "deck": "poster",
         "social": "poster",
@@ -229,10 +229,10 @@ def test_container_class_mapping() -> None:
     assert mod.container_class("catalog") == "be-container--catalog"
     assert mod.container_class("document") == "be-container--reading"
     assert mod.container_class("editorial") == "be-container--reading"
-    # The brand-kit is a proof document, not a full-bleed showcase: its main
-    # container matches the manual's reading width.
-    assert mod.DEFAULT_RECIPE["brand-kit"] == "document"
-    assert mod.container_class(mod.DEFAULT_RECIPE["brand-kit"]) == "be-container--reading"
+    # The brand-kit is the living proof, not a reading document: it uses the
+    # full-bleed showcase frame.
+    assert mod.DEFAULT_RECIPE["brand-kit"] == "showcase"
+    assert mod.container_class(mod.DEFAULT_RECIPE["brand-kit"]) == "be-container--full"
     # The app shell is bounded by the brand container; the poster manages its
     # own frame and keeps the full-width class.
     assert mod.container_class("app") == "be-container--shell"

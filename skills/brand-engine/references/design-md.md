@@ -342,8 +342,9 @@ container change goes through the metadata table and a recomposition with
 `--force`. The compiled block intentionally does **not** record the resolved
 recipe — writing it back would re-pin one recipe for every format.
 
-`build_theme.py` also writes `theme.css`, `tailwind-theme.css` and
-`components/controls.html` next to the document (or into `--out`), and refuses
+`build_theme.py` also writes `theme.css`, `tailwind-theme.css`,
+`components/controls.html` and `README.md` next to the document (or into
+`--out`), and refuses
 to overwrite an existing file without `--force`.
 
 ## Parser and API

@@ -160,7 +160,7 @@ contrast is not guaranteed.
 | `onepage` | `launch` | `showcase` (visual product), `catalog` (one-page store), `editorial` (essay) |
 | `report` | `document` | `editorial` |
 | `manual` | `document` | `showcase` for the cover and applications |
-| `brand-kit` | `document` | `showcase` |
+| `brand-kit` | `showcase` | `document` when the kit should read like a book |
 | `app` | `app` | — |
 | `deck` | `poster` | `document` for a dense readout |
 | `social` | `poster` | — |

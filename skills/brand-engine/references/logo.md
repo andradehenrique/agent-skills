@@ -5,12 +5,15 @@ appears. Resolve it in **cascade order C → B → A**, test at **16px**, and st
 the first variant that passes. `DESIGN.md` records the result in the `Logo`
 metadata row (`C; name; notes`) and the `## Logo` prose.
 
-The generator does not draw final geometry. `new_page.py` writes a placeholder
-`#be-mark` sprite and a lockup built from the chosen variant; replace the
-symbol's paths with the approved geometry and keep the id. The `app` format uses
-an inline lockup in the topbar; the generator still injects the shared sprite,
-but the checker exempts `app` from the sprite/breathing-area requirement. Deliver
-the chosen logo as `logo.svg` in the working directory, never inside the skill.
+The generator does not draw final geometry. Deliver the approved logo as
+`brand/logo.svg` next to `DESIGN.md` (never inside the skill); `new_page.py` reads
+it and inlines the real geometry into the page header, the manual, the brand-kit
+and the shared `#be-mark` sprite. An optional `brand/logo-mark.svg` supplies a
+symbol-only crop for deck/social placements; without it, the full logo is used.
+If no logo file exists, the generator falls back to the placeholder `#be-mark`
+sprite and a lockup built from the chosen variant. The `app` format uses an
+inline lockup in the topbar; the checker exempts `app` from the
+sprite/breathing-area requirement.
 
 ## Cascade
 
@@ -85,6 +88,17 @@ Keep clear space equal to **S = one spacing unit = `--b-space-1`**: 8px when
 text, border, image edge or another logo. Apply it as padding/margin in layout,
 not as a visible box. S uses the same unit as the grid, so the logo aligns with
 the rest of the page on both configurations.
+
+## Size in the chrome
+
+The header and footer use the same logo-height token: `--b-logo-header`
+(32px default), and the symbol-only placement uses `--b-logo-mark` (28px
+default). Those are **legibility floors**, not a fixed header height. A compact
+header can keep 32px padding smaller; a more editorial header can add vertical
+space. Never make the header wordmark smaller than the footer one, and never
+override one placement with an inline `height:24px` to “fit” a nav. If a logo
+needs a different size, change the token (or the `logo.svg` viewBox art) once,
+not each placement.
 
 ## Light and dark
 

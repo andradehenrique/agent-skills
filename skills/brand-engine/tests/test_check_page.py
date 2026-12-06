@@ -915,6 +915,19 @@ def test_missing_html_lang_is_an_error() -> None:
     assert_rule(build().replace(' lang="pt-BR"', ""), "a11y")
 
 
+def test_header_logo_below_the_legibility_floor_warns() -> None:
+    small = (
+        '<header><span class="be-brand" role="img" aria-label="Marca">'
+        '<svg class="be-logo" style="height:24px"></svg></span></header>'
+    )
+    findings = checker().check_page(write("/tmp", "small-logo.html", build(small)))
+    assert any("logo-size" in item for item in findings), findings
+
+    good = small.replace("height:24px", "height:32px")
+    findings = checker().check_page(write("/tmp", "good-logo.html", build(good)))
+    assert not any("logo-size" in item for item in findings), findings
+
+
 if __name__ == "__main__":
     failures = 0
     for name, fn in list(globals().items()):

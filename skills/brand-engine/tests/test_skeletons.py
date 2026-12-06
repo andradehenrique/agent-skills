@@ -96,13 +96,18 @@ def test_manual_has_new_sections() -> None:
         "{{IMAGE_SAMPLE}}",
         "{{SPACING_UNIT}}",
         "{{SPACING_ROWS}}",
-        "{{COMPONENT_SAMPLES}}",
         "{{COMPOSITION_RULES}}",
-        "{{APPLICATION_CARDS}}",
         "{{ICONIFY_SCRIPT}}",
         "{{CHART_SCRIPT}}",
     ):
         assert placeholder in page, f"manual.html is missing {placeholder}"
+
+    assert 'href="brand-kit.html"' in page, (
+        "manual.html must link to the brand-kit as the living proof"
+    )
+    assert "{{APPLICATION_CARDS}}" not in page, (
+        "manual.html no longer renders the removed {{APPLICATION_CARDS}} slot"
+    )
 
 
 def test_manual_has_gradient_placeholder() -> None:
@@ -222,7 +227,12 @@ def test_shell_header_carries_the_app_mobile_menu() -> None:
 
 def test_brand_kit_uses_icons_and_image_placeholder() -> None:
     page = read("brand-kit.html")
-    assert "iconify-icon" in page, "brand-kit.html needs an Iconify example"
+    assert "{{ICON_SAMPLES}}" in page, (
+        "brand-kit.html needs the {{ICON_SAMPLES}} placeholder in the icons section"
+    )
+    assert "{{KIT_COMPONENT_SAMPLES}}" in page, (
+        "brand-kit.html needs the {{KIT_COMPONENT_SAMPLES}} placeholder in the components section"
+    )
     assert "{{IMAGE_SAMPLE}}" in page, (
         "brand-kit.html needs the {{IMAGE_SAMPLE}} placeholder in the imagery section"
     )
@@ -232,15 +242,21 @@ def test_brand_kit_uses_icons_and_image_placeholder() -> None:
     assert "bg-grad-brand" not in page, "brand-kit.html must not invent a gradient"
 
 
-def test_brand_kit_chart_has_a_nonzero_example_series() -> None:
+def test_brand_kit_chart_uses_demo_tokens() -> None:
     page = read("brand-kit.html")
-    assert "labels: [\"Jan\", \"Fev\", \"Mar\", \"Abr\", \"Mai\"]" in page
-    assert "data: [38, 45, 42, 58, 66]" in page
-    assert "data: [0, 0, 0, 0, 0]" not in page, (
-        "the kit chart must not ship a flat all-zero placeholder"
+    for token in (
+        "{{DEMO_CHART_LABELS}}",
+        "{{DEMO_CHART_SERIES}}",
+        "{{DEMO_CHART_DATA}}",
+    ):
+        assert token in page, f"brand-kit.html is missing {token}"
+    assert "beginAtZero: true" in page, (
+        "the kit chart must start the y-axis at zero for the demo series"
     )
-    assert "suggestedMin: 30" in page and "suggestedMax: 70" in page
-    assert "Série de exemplo: 38, 45, 42, 58, 66" in page
+    assert "Jan" not in page, "the kit chart must not hardcode the month labels"
+    assert "38, 45, 42, 58, 66" not in page, (
+        "the kit chart must not hardcode the old example series"
+    )
 
 
 def test_base_table_caption_has_breathing_room() -> None:

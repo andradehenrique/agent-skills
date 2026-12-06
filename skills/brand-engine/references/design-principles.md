@@ -156,8 +156,9 @@ Images must do a job: show the product, the place, the person or the evidence.
 Choose a treatment (photo, illustration, abstract or none) and keep it. While
 the real asset is missing, use `placehold.co` with the brand colors and an `alt`
 that describes the intention; list every placeholder in the delivery note. No
-Unsplash and no unDraw: a random stock photo or generic illustration undermines
-the brand more than an honest placeholder.
+random stock and no unDraw. A licensed stock photo may enter through
+`brand/assets/images.json` with a demo caption and credit; a random photo or
+generic illustration undermines the brand more than an honest placeholder.
 
 ## Density
 

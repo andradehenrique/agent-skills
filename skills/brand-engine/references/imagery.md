@@ -48,8 +48,10 @@ it.
 
 ## The avoid list
 
-- **No random stock photography.** No Unsplash, no Pexels, no unDraw. A generic
-  photo undermines the brand more than an honest placeholder.
+- **No random stock photography.** No unDraw or generic stock search. A licensed
+  photo may enter only through `assets/images.json`, with a clear demo caption
+  and credit; a random photo still undermines the brand more than an honest
+  placeholder.
 - No image without a usage right and a credit when the license asks for one.
 - No heavy filter, no color-inverted skin, no collage, no watermark.
 - No decoration: if the image does not show product, place, person or evidence,
@@ -88,8 +90,34 @@ Demo images are fiction tied to the niche, never a real client's asset.
   `photo` renders a themed `placehold.co` with the demo subject from `## Demo`
   (Imagem 1/2), the usual light/dark swap and the localized caption (“Imagem de
   demonstração”, “Demo image”, “Imagen de demostración”). Alt text carries the
-  same demo suffix from `demo.demo_labels(brand)`. No base64, no photo file, no
-  external SVG, no stock photo.
+  same demo suffix from `demo.demo_labels(brand)`. No base64 and no local photo
+  file. A licensed stock image may be supplied through the optional manifest
+  below; it stays labeled demonstration.
+
+### Supplied photo manifest
+
+A brand that needs real photography in the manual/kit can add
+`brand/assets/images.json`:
+
+```json
+{
+  "image-1": {
+    "src": "https://images.example.com/session-01.jpg",
+    "alt": "Mãos segurando os pés de um recém-nascido, luz de janela.",
+    "caption": "Sessão newborn em casa.",
+    "credit": "Foto de banco (Pexels), demonstração.",
+    "width": 1600,
+    "height": 1067
+  },
+  "image-2": { "src": "https://images.example.com/family-01.jpg" }
+}
+```
+
+`src` must be a remote URL or `data:image/…`; a local path is rejected so the
+single-file contract holds. `new_page.py` uses `image-1`/`image-2` in the
+manual/kit imagery specimen (and the social mockup uses image 2). `alt` is
+required; `caption` and `credit` are shown with the figure. The image remains
+demo material: never present a stock family as the client's real session.
 - **Real:** use the asset the user supplied; while it is missing, keep the
   `placehold.co` placeholder with the intended subject and no demo caption. The
   alt describes the intention and the gap is listed in the delivery note.
@@ -123,10 +151,12 @@ https://placehold.co/{w}x{h}/{bg}/{fg}?text=...
 - [ ] Treatment is stated and followed by every asset.
 - [ ] In real mode subjects are real, permissioned and specific to this brand;
       demo subjects come from `## Demo` and stay labeled.
-- [ ] The avoid list was respected: no stock, no heavy filter, no decoration.
+- [ ] The avoid list was respected: no random stock, no heavy filter, no
+      decoration; licensed stock only via `assets/images.json`, labeled demo.
 - [ ] Ratios are explicit; `width`/`height` are set; crops keep the subject.
 - [ ] Placeholders use `placehold.co`, the brand colors and an intention text.
-- [ ] Demo images are inline SVG (`abstract`/`illustration`) or themed
-      `placehold.co` (`photo`), always captioned as demonstration; real images
-      are supplied assets or placeholders with no demo caption.
+- [ ] Demo images are inline SVG (`abstract`/`illustration`), themed
+      `placehold.co` (`photo`) or a licensed stock URL from
+      `assets/images.json`, always captioned and credited as demonstration.
+- [ ] `images.json` uses remote URLs/data URIs only, never local asset paths.
 - [ ] `alt` describes the intention; every real-mode placeholder is in the Nota.

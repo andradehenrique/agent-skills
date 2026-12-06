@@ -50,7 +50,7 @@ DIRECTION_RECIPE: dict[str, str] = {
 FORMAT_RECIPE: dict[str, str] = {
     "report": "document",
     "manual": "document",
-    "brand-kit": "document",
+    "brand-kit": "showcase",
     "app": "app",
     "deck": "poster",
     "social": "poster",

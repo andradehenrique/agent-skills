@@ -6,6 +6,13 @@ slots; it is a ponto de partida, not a finished page and not a mold (não é
 molde). Compose from
 `components.md` and `sections.md`, guided by `design.composition.direction`.
 
+## Sumário
+
+- [Format vs application](#format-vs-application)
+- [Format map](#format-map)
+- [Format → recipe map](#format--recipe-map)
+- [Manual and brand-kit](#manual--the-approval-artifact)
+
 ```bash
 python3 <skill>/scripts/new_page.py --brand brand/DESIGN.md --format <fmt> \
   --title "..." --out <name>.html [--theme light|dark|system|light-only|dark-only] [--force]
@@ -64,6 +71,32 @@ app opera, brand-kit prova; manual governa.** The manual sets the rules; the
 brand-kit is the proof; the other formats apply them. The delivery is 2–3
 formats chosen for the context, not every file.
 
+## Format vs application
+
+A **format** is one page with one job. An **application** is a multi-page
+presence that proves the brand in the category it actually lives in: a
+developer's personal site with notes, projects and mini apps; a photographer's
+portfolio by series; a marketplace brand's institutional page, catalog and
+product detail; a restaurant's menu, story and reservations; a museum's
+exhibitions and visit page; or a product's navigable app.
+
+Do not assume every brand ends in a product or dashboard. After the route and
+the manual, when the niche calls for a multi-page presence, propose **one**
+application with 2–3 candidates and a one-line “why”; the user reacts to it. It
+is not a mandatory gate and not a new script:
+
+1. The agent writes a short `BRIEF.md` for the chosen application: audience,
+   jobs, page map, fictional data, interactions and acceptance.
+2. It generates each page with the existing `new_page.py` (`app` or `blank`).
+3. It composes the shell and pages with the brand tokens/components; the script
+   only assembles the head, theme, logo and validation.
+4. It runs `check_page.py` on every page and checks internal links, demo labels
+   and consistency across the set.
+
+If the context only needs a landing, report or deck, skip the application and
+say so. The manual governs, the brand-kit proves the components, and the
+application proves the brand in its own category.
+
 ## Format → recipe map
 
 Every format runs on a composition recipe: the grammar of container, chrome,
@@ -76,7 +109,7 @@ route proposes one recipe per delivered format with a line of why. See
 | `onepage` | `launch` | `showcase`, `catalog`, `editorial` |
 | `report` | `document` | `editorial` |
 | `manual` | `document` | `showcase` for the cover and applications |
-| `brand-kit` | `document` | `showcase` |
+| `brand-kit` | `showcase` | `document` when the kit should read like a book |
 | `app` | `app` | — |
 | `deck` | `poster` | `document` for a dense readout |
 | `social` | `poster` | — |
@@ -122,7 +155,7 @@ Generate after the route is approved, before any template. Default sections:
 purpose and positioning; voice with **SOMOS / NÃO SOMOS** and **Certo / Errado**;
 colors with roles, hex/RGB, feedback, charts, pairs and the optional gradient;
 display and body type with the scale equation and line-heights; logo
-construction, variants, breathing area and misuses; grid and spacing; icon
+construction, approved variant, breathing area and misuses; grid and spacing; icon
 family and usage; imagery treatment; components; composition rules; applications; signature.
 
 - “NÃO SOMOS” is proposed from the route and attributes; the generator seeds it
@@ -156,6 +189,8 @@ page with Logo, Cores, Feedback, Gráficos, Tipografia, Ícones, Imagem,
 Componentes and Aplicações. The applications are mini cases: landing, report,
 deck, app and social, each rendered with the same components.
 
+- It runs on the `showcase` recipe by default (`minimal` header, `columns`
+  footer, full-width proof), so it does not share the manual's reading chrome.
 - It is the proof of the system and the menu of formats, not one of the 2–3
   formats proposed for delivery.
 - If the user asks for a single artifact ("só o relatório", "sem kit"), skip the

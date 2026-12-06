@@ -98,6 +98,18 @@ line. Every route uses the same fields so the user can compare:
 A route is not a mood board and not a final theme. It is a defensible choice the
 user can approve or reject before any file is generated.
 
+## Application proof (optional)
+
+The 2–3 formats are the delivery. When the brand's category clearly calls for a
+multi-page presence, also propose **one application** with 2–3 candidates and one
+line of why: personal site with notes/projects/mini apps, portfolio by series,
+institutional + catalog + product detail, menu + story + reservations,
+exhibitions + visit, or a navigable product. Do not force a product/dashboard on
+a photographer or a storefront on a consultant. The user reacts to the proposal;
+this is not a mandatory gate. The chosen application is built with the existing
+`new_page.py` (one page at a time, `app` or `blank`), a short `BRIEF.md`, and the
+same tokens/components; no new application script is required.
+
 **Proponha a receita, o chrome e o container na rota.** They are proposals, not
 questions: the user reacts to "proponho `launch` para a landing e `document`
 para o relatório, com bar e leitura de 896px". Never ask the user to pick a
@@ -173,4 +185,5 @@ does not answer, stop; do not guess a route.
 - [ ] Proposed system summarized (palette roles, type, shape, composition);
       fine-grained controls only on demand.
 - [ ] Recipe, chrome and container proposed per format with a one-line why.
+- [ ] A multi-page application proposed only when the brand's category calls for it, with 2–3 candidates and one line of why.
 - [ ] One route explicitly approved before Phase 2.

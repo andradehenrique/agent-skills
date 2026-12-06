@@ -115,7 +115,7 @@ Then compile it:
 python3 <skill>/scripts/build_theme.py --brand brand/DESIGN.md [--out brand] [--force]
 ```
 
-This emits `brand/theme.css` with `--b-*` variables and `brand/tailwind-theme.css` with the semantic utility mapping (`@theme`, `@theme inline`, `@custom-variant dark`, `--spacing`), writes `brand/components/controls.html`, and replaces only the generated front matter of `brand/DESIGN.md` with the derived semantic, spacing and component tokens. Feedback and chart colors default to `auto`; dark and gradient are optional. Full contract in `references/design-md.md`.
+This emits `brand/theme.css` with `--b-*` variables and `brand/tailwind-theme.css` with the semantic utility mapping (`@theme`, `@theme inline`, `@custom-variant dark`, `--spacing`), writes `brand/components/controls.html` and the portable `brand/README.md`, and replaces only the generated front matter of `brand/DESIGN.md` with the derived semantic, spacing and component tokens. Feedback and chart colors default to `auto`; dark and gradient are optional. Full contract in `references/design-md.md`.
 
 Resolve the logo in cascade order C → B → A and write `brand/logo.svg`:
 
@@ -124,6 +124,10 @@ Resolve the logo in cascade order C → B → A and write `brand/logo.svg`:
 - **A:** wordmark alone when the symbol idea is too detailed.
 
 All variants share one grid and angle, stay legible at 16px on light and dark, and keep a breathing area equal to the spacing unit `S` (`--b-space-1`, 4px or 8px). The symbol uses `currentColor`; a monogram tile uses `bg-primary` + `text-on-primary`. A detailed illustrative idea is degraded to B or A with a written reason, never traced. Use `references/logo.md`.
+
+`new_page.py` reads `brand/logo.svg` next to `DESIGN.md` and inlines the real logo into the header, manual, brand-kit and sprite; an optional `brand/logo-mark.svg` supplies a symbol-only crop for deck/social. Do not ship a page whose sprite is still the placeholder arch when a logo file exists.
+
+The header and footer logo height comes from `--b-logo-header` (32px default); the symbol crop uses `--b-logo-mark` (28px default). Both are legibility floors, not a header recipe: keep the header compact with padding, but never shrink the wordmark below the token or make the header logo smaller than the footer. A brand may override the token, not add an inline `height:24px` to one placement.
 
 ### No third gate
 
@@ -137,7 +141,7 @@ Generate the manual inside the brand folder:
 python3 <skill>/scripts/new_page.py --brand brand/DESIGN.md --format manual --title "Manual de Marca" --out brand/manual.html
 ```
 
-The manual contains: purpose and positioning; voice with SOMOS / NÃO SOMOS and right/wrong examples; colors with roles, hex/RGB, feedback, charts, pairs and the optional gradient; display and body type with the scale equation and line-heights; logo construction, variants, breathing area and misuses; grid and spacing; icon family and usage; imagery treatment; components; composition and recipes; applications; and signature. It reads the brand's own Grid, Iconography, Imagery, Logo and Recipes prose from `DESIGN.md`. "NÃO SOMOS" is proposed from the route and attributes and confirmed at the gate. Use `references/formats.md`.
+The manual contains: purpose and positioning; voice with SOMOS / NÃO SOMOS and right/wrong examples; colors with roles, hex/RGB, feedback, charts, pairs and the optional gradient; display and body type with the scale equation and line-heights; logo construction, approved variant, breathing area and misuses; grid and spacing; icon family and usage; imagery treatment; a short components section that links to the canonical sheet and the brand-kit; composition and recipes; applications as a link to the kit; and signature. It reads the brand's own Grid, Iconography, Imagery, Logo and Recipes prose from `DESIGN.md`. "NÃO SOMOS" is proposed from the route and attributes and confirmed at the gate. Use `references/formats.md`.
 
 #### Gate 2 — Manual approval (mandatory, prompt-only)
 
@@ -151,7 +155,7 @@ After approval, generate the brand-kit by default:
 python3 <skill>/scripts/new_page.py --brand brand/DESIGN.md --format brand-kit --title "Brand Kit" --out brand/brand-kit.html
 ```
 
-The brand-kit is the living proof of the system and the menu of formats: logo, colors, feedback, charts, type, icons, imagery, components and mini cases. It is not one of the 2–3 delivery formats. If the user asked for a single artifact ("só o relatório", "sem kit"), skip the brand-kit and say so in the delivery note.
+The brand-kit is the living proof of the system and the menu of formats: logo, colors, feedback, charts, type, icons, imagery, components and mini cases. It uses the `showcase` recipe by default, so it does not share the manual's reading chrome; the manual keeps `document`. It is not one of the 2–3 delivery formats. If the user asked for a single artifact ("só o relatório", "sem kit"), skip the brand-kit and say so in the delivery note.
 
 Then propose the 2–3 formats that fit the context and confirm the set — a lightweight choice, not a gate. Each format carries the recipe the route proposed; the generator renders `data-recipe` on `<body>`, chooses the header/footer/toggle variant and gives `<main>` the container class of that recipe:
 
@@ -160,6 +164,8 @@ python3 <skill>/scripts/new_page.py --brand brand/DESIGN.md --format <fmt> --tit
 ```
 
 The format → recipe map lives in the `Receitas` row of `DESIGN.md`; a one-off format overrides it, and a named deviation is recorded in the manual. Recipes, chrome and container policy are in `references/recipes.md`; primitives and component patterns are in `references/components.md`.
+
+When the brand's category calls for a multi-page presence, propose **one application** with 2–3 candidates and a one-line why — a personal site with notes/projects/mini apps, a portfolio by series, an institutional + catalog + product detail, a menu + story + reservations, or a navigable product. It is not a mandatory gate and it is not a new script: write a short `BRIEF.md`, generate each page with `new_page.py` (`app` or `blank`), compose the shell in each single-file page, and validate every page. If the context only needs a landing, report or deck, skip it and say so. The manual governs, the brand-kit proves the components, and the application proves the brand in its own category.
 
 To adjust a delivered page after approval (palette, type, spacing, radius, shadow, gradient) without losing composed copy, restyle only its generated theme blocks:
 
@@ -212,13 +218,13 @@ If a browser is available, run the optional rendered audit and inspect the pages
 python3 <skill>/scripts/axe_copy.py <file>
 ```
 
-Open the `.axe.html` copy over `http://`, read `#axe-out`, then delete the copy. If no browser is available, say the visual check was not performed.
+Open the `.axe.html` copy directly in the browser (`file://` is fine), read `#axe-out`, then delete the copy. No local server is needed. If no browser is available, say the visual check was not performed.
 
 Deliver with the path and a 1–2 line note: what is inside, how to use it (deck keys, theme switch), the recipe and chrome chosen per format, what was assumed, the lint result, the content mode, which demo content is fictional (“substitua antes de publicar”) and which placeholders remain in real mode. Do not paste the full content of the files into chat.
 
 ## Dependencies
 
-All pages need internet. Offline they lose styling, icons and charts even though the HTML is local; there is no offline mode and no service worker.
+All pages need internet for CDN assets (Tailwind, fonts, icons, charts). No local server is needed: every page is single-file and opens directly with `file://`. Offline they lose styling, icons and charts even though the HTML is local; there is no offline mode and no service worker.
 
 - **PyYAML.** `scripts/design_md.py` reads the `DESIGN.md` front matter with PyYAML. If it is missing, the CLI stops with one actionable line (`python3 -m pip install pyyaml`) or falls back to `npx export --format dtcg`; it never generates HTML with empty tokens.
 - **Node / npx.** The `@google/design.md@0.4.0` CLI is the lint gate and the `diff` tool for post-delivery adjustments. The build itself stays offline and does not need Node.
@@ -228,7 +234,7 @@ All pages need internet. Offline they lose styling, icons and charts even though
 - **Chart.js.** `chart.js@4.4.7` loads only on `report`, `app` and `brand-kit`. The generated `BrandCharts` helper reads `--b-chart-1`…`--b-chart-8`, `--b-fg-subtle`, `--b-line` and `--b-surface`, and rebuilds on theme change.
 - **placehold.co.** Images use `https://placehold.co/{w}x{h}/{bg}/{fg}?text=...` with brand hex without `#`; a dark variant is provided per image and swapped by the theme script. `alt` describes the intention.
 - **`axe_copy.py`.** Optional rendered contrast/a11y audit; needs a browser and internet.
-- **Not used:** no random stock photography, no Unsplash and no unDraw; no offline promise.
+- **Not used:** no random stock photography, no unDraw; no offline promise. A licensed photo may be supplied through `brand/assets/images.json` with a demo caption and credit.
 
 See `references/integrations.md` for the pinned URLs and limits.
 
@@ -241,12 +247,15 @@ brand/
   DESIGN.md              # canonical state: YAML tokens, metadata table, ## Demo, prose
   theme.css              # compiled --b-* tokens (light/dark)
   tailwind-theme.css     # Tailwind v4 semantic map
-  logo.svg
+  logo.svg               # approved logo, inlined by the generator
+  logo-mark.svg          # optional symbol-only crop for deck/social
   manual.html            # approval artifact, generated from DESIGN.md
   brand-kit.html         # living proof and format menu
   components/
     controls.html        # canonical component sheet
-  assets/                # optional images
+  README.md              # portable usage and React/Vue handoff guide
+  assets/
+    images.json          # optional remote demo photography (image-1/image-2)
 index.html               # delivered formats, at the root or in --out
 report.html
 app/
@@ -260,6 +269,8 @@ app/
 | `brand/theme.css` | `--b-*` custom properties for colors, surfaces, text, feedback, charts, focus, type, spacing, layout, controls, icons, tiles, stacks, radius, shadows, optional gradient, light and optional dark. |
 | `brand/tailwind-theme.css` | Maps the `--b-*` variables to Tailwind v4 semantic utilities such as `bg-surface`, `text-fg-muted`, `border-line`. |
 | `brand/components/controls.html` | The canonical sheet: real markup for each primitive, with `<!-- COMPONENT: name -->` markers, referenced from `## Components`. |
+| `brand/README.md` | Portable package guide: files, how to generate a new piece, and how to port the tokens/components to React or Vue. Generated from a template, not a second source of truth. |
+| `brand/assets/images.json` | Optional remote demo photography for the manual/kit: `image-1`/`image-2` with `src`, `alt`, `caption` and `credit`. Remote URLs/data URIs only. |
 | `brand/logo.svg` | The chosen logo variant: symbol in one color via `currentColor`, a monogram tile as a single solid brand fill, with viewBox and accessible title. |
 | `brand/manual.html` | The single-file manual; the approval artifact and source of truth. |
 | `brand/brand-kit.html` | The living proof of the system and the format menu; generated by default. |
@@ -278,6 +289,7 @@ Before delivering, confirm:
 - [ ] One `<main>`, one `h1`, heading order intact, accessible names on controls, tables with `caption` and scoped `th`.
 - [ ] Only semantic tokens: no bare hex, no palette utilities, no product flavor.
 - [ ] Contrast meets WCAG 2.2 AA in light and dark, including feedback and chart tokens; the logo is legible at 16px.
+- [ ] Header/footer logo height follows `--b-logo-header` (32px default), the symbol crop follows `--b-logo-mark` (28px), and no placement uses a smaller inline height.
 - [ ] Type sizes belong to the generated scale; spacing is a multiple of the brand unit (4 or 8).
 - [ ] The recipe per format is the proposed one (or a named deviation); header, footer, toggle and container follow it.
 - [ ] Icons are decorative or labeled; demo images are the inline SVG/illustration or themed `placehold.co` demo asset with its demonstration caption, real images use the supplied asset or `placehold.co` with a meaningful `alt` and the dark variant when needed.
@@ -292,7 +304,7 @@ Do not use this skill for:
 
 - **`brand.json` as state.** The v0.4 contract reads and writes `DESIGN.md` only. A v2 JSON is converted once by `scripts/migrate_brand_json.py`, never parsed at runtime.
 - **Product flavor.** No flavor flag, no flavor attribute, no fixed palette or tokens borrowed from another product.
-- **Stock imagery.** No Unsplash and no unDraw.
+- **Stock imagery.** No random stock and no unDraw. Licensed photography is allowed only through `brand/assets/images.json`, labeled as demonstration with a credit.
 - **`.pptx`, Google Slides, PDF, Word or e-mail HTML export.** This skill produces **HTML** only.
 - **Social image export (PNG/JPG).** Social formats are HTML mockups at 1080×1080, 1080×1920 and 1080×1350 for reference.
 - **Production React/Vue/Next components.** Templates are meant to be componentized later, not shipped as a design system.
@@ -318,4 +330,4 @@ Other limits: Tailwind loads from a pinned CDN and every page needs internet. Th
 | [components.md](references/components.md) | 21 component patterns with primitives, semantic classes, light/dark and a11y. |
 | [design-principles.md](references/design-principles.md) | Message, space, hierarchy, composition directions and what to avoid. |
 | [sections.md](references/sections.md) | The section catalog (hero, proof, app shell, states, forms) — not a renderer. |
-| [integrations.md](references/integrations.md) | Tailwind v4, Iconify, Chart.js, `placehold.co` and `axe_copy.py` contracts. |
+| [integrations.md](references/integrations.md) | Tailwind v4, Iconify, Chart.js, `placehold.co`, `axe_copy.py` and the React/Vue handoff contract. |

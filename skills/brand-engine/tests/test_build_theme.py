@@ -712,6 +712,10 @@ def test_build_theme_writes_files_and_refuses_overwrite() -> None:
         assert (out / "tailwind-theme.css").read_text(
             encoding="utf-8"
         ) == result.tailwind_theme_css
+        readme = (out / "README.md").read_text(encoding="utf-8")
+        assert readme.startswith("# ")
+        assert "Port to React or Vue" in readme
+        assert "{{" not in readme
 
         try:
             mod.build_theme(design, out)
@@ -731,6 +735,7 @@ def test_build_theme_defaults_out_to_design_parent() -> None:
         mod.build_theme(design)
         assert (design.parent / "theme.css").is_file()
         assert (design.parent / "tailwind-theme.css").is_file()
+        assert (design.parent / "README.md").is_file()
         assert not (Path(tmp) / "theme.css").exists()
 
 

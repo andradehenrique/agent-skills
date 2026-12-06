@@ -7,10 +7,10 @@
   <main id="conteudo" class="be-container space-y-10 py-8 md:space-y-12">
 
     <!-- manual:cover · um h1, sem números inventados. -->
-    <section data-page="cover" class="bg-band p-4 text-on-band md:p-6" aria-labelledby="manual-title">
-      <p class="text-xs font-semibold uppercase tracking-widest text-band-accent">Manual de marca</p>
+    <section data-page="cover" class="{{COVER_SECTION_CLASS}}" aria-labelledby="manual-title">
+      <p class="text-xs font-semibold uppercase tracking-widest {{COVER_KICKER_CLASS}}">Manual de marca</p>
       <h1 id="manual-title" class="mt-2 max-w-3xl text-3xl font-semibold tracking-tight md:text-6xl">{{TITLE}}</h1>
-      <p class="mt-3 max-w-2xl text-lg text-on-band-muted">{{PURPOSE}}</p>
+      <p class="mt-3 max-w-2xl text-lg {{COVER_MUTED_CLASS}}">{{PURPOSE}}</p>
     </section>
 
     <section aria-labelledby="proposito">
@@ -58,7 +58,7 @@
       <div class="mt-6 grid gap-4 md:grid-cols-2">
         <figure class="rounded-lg border border-line bg-surface p-4">
           <figcaption class="text-xs font-semibold uppercase tracking-widest text-fg-subtle">Certo</figcaption>
-          <blockquote class="mt-2">{{PURPOSE}}</blockquote>
+          <blockquote class="mt-2">{{DEMO_MANUAL_RIGHT}}</blockquote>
         </figure>
         <figure class="rounded-lg border border-line bg-surface p-4">
           <figcaption class="text-xs font-semibold uppercase tracking-widest text-fg-subtle">Errado</figcaption>
@@ -146,24 +146,17 @@
       <!-- logo: breathing area / área de respiro = S (var(--b-space-1)) em todos os lados; nada entra nessa margem. -->
       <p class="mt-2 max-w-3xl text-fg-muted">A área de respiro é igual a S ({{LOGO_BREATHING}}) em todos os lados. Uma cor via <code class="text-link">currentColor</code>, sem sombra, gradiente ou contorno.</p>
 
-      <div class="mt-6 grid gap-4 md:grid-cols-3">
+      <div class="mt-6 grid gap-4 md:grid-cols-[minmax(0,1fr)_18rem]">
         <div class="rounded-lg border border-line bg-surface p-4">
-          <p class="text-xs font-semibold uppercase tracking-widest text-fg-subtle">C · símbolo + wordmark</p>
-          <div class="mt-3">{{LOGO_C}}</div>
-          <p class="mt-3 text-xs text-fg-muted">Primeira escolha. Símbolo com 2–3 formas geométricas.</p>
+          <p class="text-xs font-semibold uppercase tracking-widest text-fg-subtle">Logo aprovado · variante {{LOGO_VARIANT}}</p>
+          <div class="mt-4 flex min-h-24 items-center">{{LOGO_APPROVED}}</div>
         </div>
         <div class="rounded-lg border border-line bg-surface p-4">
-          <p class="text-xs font-semibold uppercase tracking-widest text-fg-subtle">B · monograma</p>
-          <div class="mt-3">{{LOGO_B}}</div>
-          <p class="mt-3 text-xs text-fg-muted">Quando o símbolo quebra abaixo de 24px.</p>
-        </div>
-        <div class="rounded-lg border border-line bg-surface p-4">
-          <p class="text-xs font-semibold uppercase tracking-widest text-fg-subtle">A · wordmark</p>
-          <div class="mt-3">{{LOGO_A}}</div>
-          <p class="mt-3 text-xs text-fg-muted">Quando não há símbolo que sobreviva a 16px.</p>
+          <p class="text-xs font-semibold uppercase tracking-widest text-fg-subtle">Construção</p>
+          <p class="mt-2 text-sm text-fg-muted">{{LOGO_NOTES}}</p>
+          <p class="mt-2 text-sm text-fg-muted">Logo <strong class="font-semibold text-fg" data-logo-name="{{LOGO_NAME}}">{{LOGO_NAME}}</strong>. A variante aprovada é a única que entra nas páginas.</p>
         </div>
       </div>
-      <p class="mt-4 text-sm text-fg-muted">Logo <strong class="font-semibold text-fg" data-logo-name="{{LOGO_NAME}}">{{LOGO_NAME}}</strong> · variante aprovada: <strong class="font-semibold text-fg">{{LOGO_VARIANT}}</strong>. {{LOGO_NOTES}}</p>
       <div class="mt-4 max-w-3xl space-y-3">{{LOGO_SECTION}}</div>
 
       <h3 class="mt-8 text-xl font-semibold">Tamanhos e área de respiro</h3>
@@ -236,10 +229,7 @@
 
     <section aria-labelledby="componentes" class="border-t border-line pt-8">
       <h2 id="componentes" class="text-2xl font-semibold tracking-tight md:text-3xl">Componentes</h2>
-      <p class="mt-2 max-w-3xl text-fg-muted">Ações, campos, cartões, callouts, tabelas, KPIs e estados usam os mesmos tokens e a mesma hierarquia. O catálogo completo está em <code class="text-link">references/components.md</code>.</p>
-      <div class="mt-6 grid gap-4 md:grid-cols-2">
-        {{COMPONENT_SAMPLES}}
-      </div>
+      <p class="mt-2 max-w-3xl text-fg-muted">Ações, campos, cartões, callouts, tabelas, KPIs e estados usam os mesmos tokens e a mesma hierarquia. O manual fixa a regra; o markup canônico fica em <a class="text-link" href="components/controls.html">components/controls.html</a> e a prova viva em <a class="text-link" href="brand-kit.html#componentes">brand-kit</a>. O manual não duplica a galeria de componentes.</p>
     </section>
 
     <section aria-labelledby="composicao" class="border-t border-line pt-8">
@@ -263,11 +253,8 @@
 
     <section aria-labelledby="aplicacoes" class="border-t border-line pt-8">
       <h2 id="aplicacoes" class="text-2xl font-semibold tracking-tight md:text-3xl">Aplicações</h2>
-      <p class="mt-2 max-w-3xl text-fg-muted">As peças abaixo provam o sistema fora do manual. O brand-kit vivo reúne os mesmos componentes em light e dark.</p>
+      <p class="mt-2 max-w-3xl text-fg-muted">A prova viva fica no <a class="text-link" href="brand-kit.html">brand-kit</a>: os mesmos componentes em uso, em light e dark, e as mini aplicações. A folha canônica de componentes é <a class="text-link" href="components/controls.html">components/controls.html</a>.</p>
       <p class="mt-2 max-w-3xl text-sm text-fg-muted">{{DEMO_CASE}}</p>
-      <div class="mt-6 grid gap-4 sm:grid-cols-2">
-        {{APPLICATION_CARDS}}
-      </div>
     </section>
 
     <section aria-labelledby="assinatura" class="border-t border-line pt-8">
