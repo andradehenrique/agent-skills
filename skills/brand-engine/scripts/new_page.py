@@ -110,6 +110,8 @@ from urllib.parse import quote_plus
 
 import demo as demo_content
 import design_md
+import blocks
+import composition
 from build_theme import (
     BrandError,
     contrast_ratio,
@@ -3057,6 +3059,7 @@ def render_shell(
     logo_mark_svg: str | None = None,
     images=None,
     main: str = "",
+    sections: dict[str, str] | None = None,
 ) -> str:
     """Render an empty delivery shell that later tasks fill with blocks."""
 
@@ -3064,7 +3067,7 @@ def render_shell(
         raise ValueError(f"unknown format {fmt!r} (choose from {', '.join(FORMATS)})")
 
     mapping, recipe, brand, initial, sprite_mark = _page_mapping(
-        fmt, brand, title, theme, None, logo_svg, logo_mark_svg, images
+        fmt, brand, title, theme, sections, logo_svg, logo_mark_svg, images
     )
 
     shell_path = SHELLS / f"{fmt}.html"
@@ -3079,6 +3082,152 @@ def render_shell(
     body = _resolve_icon_family(body, brand)
 
     return _finish_page(body, fmt, mapping, initial, brand, sprite_mark)
+
+
+def render_blueprint(
+    page: composition.PagePlan,
+    brief: composition.Brief,
+    brand: dict,
+    theme: str | None = None,
+    sections: dict[str, str] | None = None,
+    logo_svg: str | None = None,
+    logo_mark_svg: str | None = None,
+    images: dict[str, dict[str, str]] | None = None,
+) -> str:
+    """Assemble one brief page from its block list (structure, not copy).
+
+    ``mapping`` carries the page title, purpose and fixed ``DEMO_*`` tokens;
+    per-block slots come only from ``page.content.get(block, {})`` and are
+    never invented. Unknown block names raise :class:`blocks.BlockError`.
+    An empty ``page.blocks`` leaves ``<!-- compose: ... -->`` inside
+    ``<main>`` so the page fails ``check_page`` for want of an ``h1``.
+    """
+
+    mapping, _, _, _, _ = _page_mapping(
+        page.format, brand, page.title, theme, sections,
+        logo_svg, logo_mark_svg, images,
+    )
+
+    if not page.blocks:
+        main = "<!-- compose: ... -->"
+    else:
+        parts: list[str] = []
+        for name in page.blocks:
+            parts.append(
+                blocks.render_block(name, mapping, page.content.get(name, {}))
+            )
+        main = "\n".join(parts)
+
+    if page.role == "app" and brief.type == "application":
+        experience = "application"
+    elif brief.type == "surface":
+        experience = "surface"
+    else:
+        experience = "formats"
+
+    return render_shell(
+        page.format,
+        brand,
+        page.title,
+        theme=theme,
+        experience=experience,
+        composition_state="composed",
+        brief=brief,
+        current_page=page.file,
+        logo_svg=logo_svg,
+        logo_mark_svg=logo_mark_svg,
+        images=images,
+        main=main,
+        sections=sections,
+    )
+
+
+def _destination_for_page(out: str | Path, page_file: str) -> Path:
+    """Resolve ``--out`` for a brief page: file path or directory + page file."""
+
+    path = Path(out).expanduser()
+    if path.suffix.lower() in (".html", ".htm"):
+        return path
+    if path.suffix:
+        raise ValueError(f"{path}: --out must be a directory or an .html file")
+    if path.exists() and not path.is_dir():
+        raise ValueError(f"{path}: --out must be a directory or an .html file")
+    return path / page_file
+
+
+def new_composition(
+    brief_path: str | Path,
+    page_file: str | Path,
+    brand_path: str | Path,
+    out: str | Path,
+    theme: str | None = None,
+    force: bool = False,
+) -> Path:
+    """Render one brief page and write it; return the written path."""
+
+    brief = composition.load_brief(brief_path)
+    page = composition.page_for(brief, str(page_file))
+    if theme is not None and theme not in THEMES:
+        raise ValueError(f"unknown theme {theme!r} (choose from {', '.join(THEMES)})")
+    doc = design_md.load_design(brand_path)
+    logo_svg, logo_mark_svg = _brand_logo_assets(brand_path)
+    images = _brand_image_assets(brand_path)
+    html = render_blueprint(
+        page,
+        brief,
+        doc.brand,
+        theme=theme,
+        sections=doc.sections,
+        logo_svg=logo_svg,
+        logo_mark_svg=logo_mark_svg,
+        images=images,
+    )
+
+    destination = _destination_for_page(out, page.file)
+    if destination.exists() and not force:
+        raise FileExistsError(f"refusing to overwrite {destination} without --force")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text(html, encoding="utf-8")
+    return destination
+
+
+def new_shell(
+    fmt: str,
+    brand_path: str | Path,
+    title: str,
+    out: str | Path,
+    theme: str | None = None,
+    force: bool = False,
+) -> Path:
+    """Render an empty delivery shell and write it; return the written path."""
+
+    if fmt not in FORMATS:
+        raise ValueError(f"unknown format {fmt!r} (choose from {', '.join(FORMATS)})")
+    if theme is not None and theme not in THEMES:
+        raise ValueError(f"unknown theme {theme!r} (choose from {', '.join(THEMES)})")
+    doc = design_md.load_design(brand_path)
+    logo_svg, logo_mark_svg = _brand_logo_assets(brand_path)
+    images = _brand_image_assets(brand_path)
+    html = render_shell(
+        fmt,
+        doc.brand,
+        title,
+        theme=theme,
+        experience="formats",
+        composition_state="shell",
+        logo_svg=logo_svg,
+        logo_mark_svg=logo_mark_svg,
+        images=images,
+        main="",
+        sections=None,
+    )
+
+    destination = _destination(out, fmt)
+    if destination.exists() and not force:
+        raise FileExistsError(f"refusing to overwrite {destination} without --force")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text(html, encoding="utf-8")
+    return destination
 
 
 def _replace_generated_style(html: str, needle: str, replacement: str) -> str:
@@ -3231,10 +3380,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--format",
         choices=FORMATS,
-        help="format to generate (required unless --restyle)",
+        help="format to generate (required unless --restyle; optional when --brief supplies it)",
     )
     parser.add_argument(
-        "--title", help="page title (required unless --restyle)"
+        "--title", help="page title (required unless --restyle; optional when --brief supplies it)"
     )
     parser.add_argument(
         "--out",
@@ -3248,6 +3397,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--theme", default=None, choices=THEMES)
     parser.add_argument("--force", action="store_true", help="replace an existing output file")
+    parser.add_argument("--brief", default=None, help="path to BRIEF.md to assemble the page from")
+    parser.add_argument("--page", default=None, help="brief page file (required when the brief has multiple pages)")
+    parser.add_argument("--starter", action="store_true", help="render the full starter instead of the shell/composition")
     args = parser.parse_args(argv)
 
     try:
@@ -3269,6 +3421,9 @@ def main(argv: list[str] | None = None) -> int:
                     ("--title", args.title),
                     ("--theme", args.theme),
                     ("--force", args.force),
+                    ("--brief", args.brief),
+                    ("--page", args.page),
+                    ("--starter", args.starter),
                 )
                 if value
             ]
@@ -3284,18 +3439,133 @@ def main(argv: list[str] | None = None) -> int:
             print(f"ok: {destination} (theme blocks restyled)")
             return 0
 
+        if args.page and not args.brief:
+            print(
+                "new_page: --page needs --brief (it selects a page from the brief)",
+                file=sys.stderr,
+            )
+            return 2
+
+        if args.starter and args.brief:
+            print(
+                "new_page: --starter and --brief are incompatible "
+                "(--starter renders the full starter; --brief assembles the composition)",
+                file=sys.stderr,
+            )
+            return 2
+
+        if args.brief and args.format in ("manual", "brand-kit"):
+            if args.format == "manual":
+                print(
+                    "new_page: --brief with --format manual needs the manual "
+                    "summary (Task 8); drop --brief for the full manual "
+                    "or use a delivery format",
+                    file=sys.stderr,
+                )
+            else:
+                print(
+                    "new_page: --brief with --format brand-kit is not supported; "
+                    "drop --brief for the full brand-kit or use a delivery format",
+                    file=sys.stderr,
+                )
+            return 2
+
+        if args.brief:
+            try:
+                brief = composition.load_brief(args.brief)
+            except composition.BriefError as exc:
+                print(f"new_page: {exc}", file=sys.stderr)
+                return 2
+            if args.page:
+                try:
+                    page = composition.page_for(brief, args.page)
+                except composition.BriefError as exc:
+                    print(f"new_page: {exc}", file=sys.stderr)
+                    return 2
+            else:
+                if len(brief.pages) != 1:
+                    available = ", ".join(p.file for p in brief.pages)
+                    print(
+                        f"new_page: --brief has {len(brief.pages)} pages; "
+                        f"pass --page with one of: {available}",
+                        file=sys.stderr,
+                    )
+                    return 2
+                page = brief.pages[0]
+            if args.format and args.format != page.format:
+                print(
+                    f"new_page: --format {args.format!r} does not match BRIEF page "
+                    f"{page.file!r} format {page.format!r}; drop --format or use "
+                    f"{page.format!r}",
+                    file=sys.stderr,
+                )
+                return 2
+            if args.title and args.title != page.title:
+                print(
+                    f"new_page: --title {args.title!r} does not match BRIEF page "
+                    f"{page.file!r} title {page.title!r}; drop --title or use "
+                    "the brief title",
+                    file=sys.stderr,
+                )
+                return 2
+            try:
+                destination = new_composition(
+                    args.brief,
+                    page.file,
+                    brand_path,
+                    args.out,
+                    theme=args.theme,
+                    force=args.force,
+                )
+            except (BrandError, FileExistsError, OSError, ValueError) as exc:
+                print(f"new_page: {exc}", file=sys.stderr)
+                return 2
+            try:
+                doc = design_md.load_design(brand_path)
+            except design_md.DesignError:
+                doc = None
+            if doc is not None and design_md.content_row_missing(doc):
+                print(
+                    f"new_page: {design_md.MISSING_CONTENT_WARNING}",
+                    file=sys.stderr,
+                )
+            theme_label = args.theme or "padrão da marca"
+            print(f"ok: {destination} ({page.format}, tema {theme_label})")
+            return 0
+
         if not args.format or not args.title:
             parser.error("--format and --title are required unless --restyle")
 
-        destination = _destination(args.out, args.format)
-        new_page(
-            args.format,
-            brand_path,
-            args.title,
-            destination,
-            theme=args.theme,
-            force=args.force,
-        )
+        if args.format in ("manual", "brand-kit"):
+            destination = _destination(args.out, args.format)
+            new_page(
+                args.format,
+                brand_path,
+                args.title,
+                destination,
+                theme=args.theme,
+                force=args.force,
+            )
+        elif args.starter:
+            destination = _destination(args.out, args.format)
+            new_page(
+                args.format,
+                brand_path,
+                args.title,
+                destination,
+                theme=args.theme,
+                force=args.force,
+            )
+        else:
+            destination = _destination(args.out, args.format)
+            new_shell(
+                args.format,
+                brand_path,
+                args.title,
+                destination,
+                theme=args.theme,
+                force=args.force,
+            )
         try:
             doc = design_md.load_design(brand_path)
         except design_md.DesignError:

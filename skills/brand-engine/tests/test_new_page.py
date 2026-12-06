@@ -41,6 +41,9 @@ except ImportError as exc:  # pragma: no cover - only on the first red run
 else:
     IMPORT_ERROR = None
 
+import blocks  # noqa: E402
+import composition  # noqa: E402
+
 import design_md as dm  # noqa: E402
 
 EXPECTED_FORMATS = (
@@ -1235,12 +1238,306 @@ def test_render_page_still_renders_the_starter():
     assert "data-composition=\"starter\"" in html
 
 
+# ---------------------------------------------------------------------------
+# Composition brief assembly (Task 6)
+# ---------------------------------------------------------------------------
+
+LANDING_YAML = """
+type: formats
+pages:
+  - role: landing
+    format: onepage
+    file: index.html
+    title: Prumo
+    nav: Início
+    blocks: [hero-split, proof]
+    content:
+      hero-split:
+        eyebrow: Operação de campo
+        body: A operação inteira em uma tela.
+        primary: Abrir o app
+        secondary: Ver o método
+      proof:
+        title: O dia inteiro em números
+        body: Números do caso com base e período.
+"""
+
+LANDING_WITHOUT_CONTENT = """
+type: formats
+pages:
+  - role: landing
+    format: onepage
+    file: index.html
+    title: Prumo
+    nav: Início
+    blocks: [hero-split, proof]
+"""
+
+MULTI_YAML = """
+type: formats
+pages:
+  - role: landing
+    format: onepage
+    file: index.html
+    title: Prumo
+    nav: Início
+    blocks: [hero-split]
+    content:
+      hero-split:
+        eyebrow: Operação
+        body: Corpo
+        primary: Abrir
+        secondary: Ver
+  - role: app
+    format: app
+    file: app/index.html
+    title: Despacho
+    nav: Despacho
+    blocks: [app-board]
+    content:
+      app-board:
+        title: Ordens de hoje
+"""
+
+APPLICATION_YAML = """
+type: application
+pages:
+  - role: landing
+    format: onepage
+    file: index.html
+    title: Prumo
+    nav: Início
+    blocks: [hero-split]
+    content:
+      hero-split:
+        eyebrow: Operação
+        body: Corpo
+        primary: Abrir
+        secondary: Ver
+  - role: app
+    format: app
+    file: app/index.html
+    title: Despacho
+    nav: Despacho
+    blocks: [app-board]
+    content:
+      app-board:
+        title: Ordens de hoje
+"""
+
+SURFACE_YAML = """
+type: surface
+pages:
+  - role: surface
+    format: app
+    file: app/index.html
+    title: Fila do dia
+    nav: Fila
+    blocks: [app-board]
+"""
+
+APPLICATION_WITHOUT_APP_YAML = """
+type: application
+pages:
+  - role: landing
+    format: onepage
+    file: index.html
+    title: Prumo
+    nav: Início
+    blocks: [hero-split]
+"""
+
+
+def write_brief(tmp_path, yaml_text, name="BRIEF.md"):
+    path = tmp_path / name
+    path.write_text(
+        f"# BRIEF\n\n```yaml\n{yaml_text.strip()}\n```\n",
+        encoding="utf-8",
+    )
+    return path
+
+
+def test_render_blueprint_assembles_blocks(tmp_path):
+    brief = composition.load_brief(write_brief(tmp_path, LANDING_YAML))
+    page = composition.page_for(brief, "index.html")
+    html = npg.render_blueprint(page, brief, brand("forno-e-brasa"))
+    assert 'data-block="hero-split"' in html
+    assert "<h1" in html
+    assert "Prumo" in html
+    assert "data-scaffold" not in html
+
+
+def test_blueprint_missing_content_marks_scaffold(tmp_path):
+    brief = composition.load_brief(write_brief(tmp_path, LANDING_WITHOUT_CONTENT))
+    html = npg.render_blueprint(composition.page_for(brief, "index.html"), brief, brand("forno-e-brasa"))
+    assert "data-scaffold" in html
+
+
+def test_cli_brief_requires_page_when_multiple(tmp_path):
+    brief = write_brief(tmp_path, MULTI_YAML)
+    design = FIXTURES / "forno-e-brasa.design.md"
+    out = tmp_path / "out.html"
+    stderr = io.StringIO()
+    with contextlib.redirect_stderr(stderr):
+        code = npg.main(["--brand", str(design), "--brief", str(brief), "--out", str(out)])
+    assert code == 2
+    assert "--page" in stderr.getvalue()
+
+
+def test_cli_starter_keeps_old_output(tmp_path):
+    design = FIXTURES / "forno-e-brasa.design.md"
+    out = tmp_path / "onepage.html"
+    code = npg.main(["--brand", str(design), "--format", "onepage", "--starter",
+                     "--title", "Prumo", "--out", str(out), "--force"])
+    assert code == 0
+    assert 'data-composition="starter"' in out.read_text(encoding="utf-8")
+
+
+def test_blueprint_unknown_block_raises(tmp_path):
+    bad_yaml = """
+type: formats
+pages:
+  - role: landing
+    format: onepage
+    file: index.html
+    title: Prumo
+    nav: Início
+    blocks: [does-not-exist]
+"""
+    brief = composition.load_brief(write_brief(tmp_path, bad_yaml))
+    page = composition.page_for(brief, "index.html")
+    try:
+        npg.render_blueprint(page, brief, brand("forno-e-brasa"))
+    except blocks.BlockError as exc:
+        assert "does-not-exist" in str(exc)
+    else:
+        raise AssertionError("unknown block must raise BlockError")
+
+
+def test_cli_brief_format_mismatch_exits_2(tmp_path):
+    brief = write_brief(tmp_path, LANDING_YAML)
+    design = FIXTURES / "forno-e-brasa.design.md"
+    out = tmp_path / "out.html"
+    stderr = io.StringIO()
+    with contextlib.redirect_stderr(stderr):
+        code = npg.main(["--brand", str(design), "--brief", str(brief),
+                         "--format", "deck", "--out", str(out)])
+    assert code == 2
+    assert "--format" in stderr.getvalue()
+
+
+def test_cli_brief_application_without_app_exits_2(tmp_path):
+    brief = write_brief(tmp_path, APPLICATION_WITHOUT_APP_YAML)
+    design = FIXTURES / "forno-e-brasa.design.md"
+    out = tmp_path / "out.html"
+    stderr = io.StringIO()
+    with contextlib.redirect_stderr(stderr):
+        code = npg.main(["--brand", str(design), "--brief", str(brief),
+                         "--out", str(out)])
+    assert code == 2
+
+
+def test_cli_brief_page_selects_right_page(tmp_path):
+    brief = write_brief(tmp_path, MULTI_YAML)
+    design = FIXTURES / "forno-e-brasa.design.md"
+    out = tmp_path / "despacho.html"
+    stderr = io.StringIO()
+    with contextlib.redirect_stderr(stderr):
+        code = npg.main(["--brand", str(design), "--brief", str(brief),
+                         "--page", "app/index.html", "--out", str(out), "--force"])
+    assert code == 0, stderr.getvalue()
+    html = out.read_text(encoding="utf-8")
+    assert "Despacho" in html
+    assert 'data-block="app-board"' in html
+
+
+def test_cli_brief_out_writes(tmp_path):
+    brief = write_brief(tmp_path, LANDING_YAML)
+    design = FIXTURES / "forno-e-brasa.design.md"
+    out = tmp_path / "landing.html"
+    stderr = io.StringIO()
+    with contextlib.redirect_stderr(stderr):
+        code = npg.main(["--brand", str(design), "--brief", str(brief),
+                         "--out", str(out)])
+    assert code == 0, stderr.getvalue()
+    html = out.read_text(encoding="utf-8")
+    assert 'data-block="hero-split"' in html
+    assert 'data-composition="composed"' in html
+
+
+def test_render_blueprint_sets_experience(tmp_path):
+    app_brief = composition.load_brief(write_brief(tmp_path, APPLICATION_YAML, name="APP.md"))
+    landing = composition.page_for(app_brief, "index.html")
+    app_page = composition.page_for(app_brief, "app/index.html")
+    landing_html = npg.render_blueprint(landing, app_brief, brand("forno-e-brasa"))
+    app_html = npg.render_blueprint(app_page, app_brief, brand("forno-e-brasa"))
+    assert 'data-experience="formats"' in landing_html
+    assert 'data-experience="application"' in app_html
+    surface_brief = composition.load_brief(write_brief(tmp_path, SURFACE_YAML, name="SURFACE.md"))
+    surface_page = composition.page_for(surface_brief, "app/index.html")
+    surface_html = npg.render_blueprint(surface_page, surface_brief, brand("forno-e-brasa"))
+    assert 'data-experience="surface"' in surface_html
+    assert 'data-experience="application"' not in surface_html
+
+
+def test_new_shell_writes_shell_marker(tmp_path):
+    design = FIXTURES / "forno-e-brasa.design.md"
+    out = tmp_path / "shell.html"
+    path = npg.new_shell("onepage", design, "Prumo", out)
+    html = path.read_text(encoding="utf-8")
+    assert 'data-composition="shell"' in html
+    assert html.count("<main") == 1
+
+
+def test_cli_default_is_shell_without_starter(tmp_path):
+    design = FIXTURES / "forno-e-brasa.design.md"
+    out = tmp_path / "onepage.html"
+    stderr = io.StringIO()
+    with contextlib.redirect_stderr(stderr):
+        code = npg.main(["--brand", str(design), "--format", "onepage",
+                         "--title", "Prumo", "--out", str(out)])
+    assert code == 0, stderr.getvalue()
+    assert 'data-composition="shell"' in out.read_text(encoding="utf-8")
+
+
+def test_cli_brief_with_manual_exits_2(tmp_path):
+    brief = write_brief(tmp_path, LANDING_YAML)
+    design = FIXTURES / "forno-e-brasa.design.md"
+    out = tmp_path / "manual.html"
+    stderr = io.StringIO()
+    with contextlib.redirect_stderr(stderr):
+        code = npg.main(["--brand", str(design), "--format", "manual",
+                         "--brief", str(brief), "--title", "Manual",
+                         "--out", str(out)])
+    assert code == 2
+    assert "--brief" in stderr.getvalue()
+
+
+def test_new_composition_refuses_overwrite_without_force(tmp_path):
+    brief = write_brief(tmp_path, LANDING_YAML)
+    design = FIXTURES / "forno-e-brasa.design.md"
+    out = tmp_path / "landing.html"
+    first = npg.new_composition(brief, "index.html", design, out)
+    assert first.is_file()
+    try:
+        npg.new_composition(brief, "index.html", design, out)
+    except FileExistsError as exc:
+        assert "--force" in str(exc)
+    else:
+        raise AssertionError("expected FileExistsError without force")
+
+
 if __name__ == "__main__":
+    import inspect
     failures = 0
     for name, fn in list(globals().items()):
         if name.startswith("test_") and callable(fn):
             try:
-                fn()
+                if "tmp_path" in inspect.signature(fn).parameters:
+                    with tempfile.TemporaryDirectory() as tmp:
+                        fn(Path(tmp))
+                else:
+                    fn()
             except Exception as exc:  # noqa: BLE001 - stdlib runner reports every failure
                 failures += 1
                 print(f"FAIL {name}: {type(exc).__name__}: {exc}")
