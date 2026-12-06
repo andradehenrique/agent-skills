@@ -67,7 +67,7 @@ browser pass (axe) is the complementary check described by the skill.
 
 CLI::
 
-    python3 scripts/check_page.py page.html [more.html …] [--strict] [--brand DESIGN.md]
+    python3 scripts/check_page.py page.html [more.html …] [--strict] [--brand DESIGN.md] [--brief BRIEF.md] [--root DIR]
 
 Exit codes: ``0`` clean, ``1`` findings (WARN only counts with ``--strict``),
 ``2`` unreadable HTML file. The checker never raises a traceback for a bad path.
@@ -85,6 +85,11 @@ from pathlib import Path
 
 import build_theme
 import demo
+
+try:
+    import composition
+except ImportError:  # pragma: no cover - scripts run with their dir on sys.path
+    composition = None  # type: ignore[assignment]
 
 # ---------------------------------------------------------------------------
 # Contract constants (kept in sync with build_theme.py)
@@ -1972,6 +1977,305 @@ def _check_semantic_tokens(doc: _Document) -> list[str]:
     return findings
 
 
+def _body_experience(doc: _Document) -> str:
+    body = doc.body
+    return body.get("data-experience").strip().lower() if body is not None else ""
+
+
+def _body_composition(doc: _Document) -> str:
+    body = doc.body
+    return body.get("data-composition").strip().lower() if body is not None else ""
+
+
+_EXTERNAL_LINK_PREFIXES = (
+    "#",
+    "http://",
+    "https://",
+    "//",
+    "mailto:",
+    "tel:",
+    "data:",
+    "blob:",
+    "javascript:",
+)
+
+
+def _internal_html_targets(doc: _Document) -> list[tuple[str, _Element, str]]:
+    """Collect ``<a href="*.html">`` targets that count as internal pages.
+
+    Fragments (``#…``) and remote/special schemes are excluded. The returned
+    ``path_part`` is the href without query/fragment for file resolution.
+    """
+
+    targets: list[tuple[str, _Element, str]] = []
+    for element in doc.elements:
+        if element.tag != "a":
+            continue
+        href = element.get("href").strip()
+        if not href:
+            continue
+        if href.lower().startswith(_EXTERNAL_LINK_PREFIXES):
+            continue
+        if "://" in href.split("#", 1)[0].split("?", 1)[0]:
+            continue
+        path_part = href.split("#", 1)[0].split("?", 1)[0].strip()
+        if not path_part:
+            continue
+        if not path_part.lower().endswith((".html", ".htm")):
+            continue
+        targets.append((href, element, path_part))
+    return targets
+
+
+def _check_application(doc: _Document, strict: bool = False) -> list[str]:
+    """Flag an inert ``data-experience="application"`` page.
+
+    Formats and surface pages are exempt: only the application experience must
+    prove navigation with at least two views/pages. WARN, ERROR under
+    ``--strict`` so unfinished composition stays visible without breaking
+    legacy pages that carry no marker.
+    """
+
+    if _body_experience(doc) != "application":
+        return []
+    views = [element for element in doc.elements if "data-view" in element.attrs]
+    links = _internal_html_targets(doc)
+    total = len(views) + len(links)
+    if total >= 2:
+        return []
+    severity = "ERROR" if strict else "WARN"
+    line = doc.body.line if doc.body is not None else None
+    return [
+        _finding(
+            severity,
+            "application",
+            "inert application: data-experience=\"application\" needs >= 2 "
+            f"[data-view] or internal .html links (found {total}); "
+            "add views or sibling pages",
+            line,
+        )
+    ]
+
+
+def _check_composition_state(doc: _Document) -> list[str]:
+    """Flag unfinished ``data-composition="starter"|"shell"`` pages."""
+
+    state = _body_composition(doc)
+    if state not in ("starter", "shell"):
+        return []
+    line = doc.body.line if doc.body is not None else None
+    return [
+        _finding(
+            "WARN",
+            "composition-incomplete",
+            f'data-composition="{state}" is unfinished; compose blocks and ship '
+            'data-composition="composed"',
+            line,
+        )
+    ]
+
+
+def _check_scaffold(doc: _Document) -> list[str]:
+    """Fail any leftover ``[data-scaffold]`` marker."""
+
+    findings: list[str] = []
+    for element in doc.elements:
+        if "data-scaffold" not in element.attrs:
+            continue
+        marker = element.get("data-scaffold").strip() or "blocks"
+        findings.append(
+            _finding(
+                "ERROR",
+                "scaffold",
+                f'unfinished scaffold data-scaffold="{marker}"; fill the block '
+                "content and drop the marker",
+                element.line,
+            )
+        )
+    return findings
+
+
+def _link_candidates(
+    path_part: str, base_dir: Path | None, root: Path | None
+) -> list[Path]:
+    """Candidate files for an internal href (page dir and ``--root``)."""
+
+    candidates: list[Path] = []
+    if path_part.startswith("/"):
+        stripped = path_part.lstrip("/")
+        if root is not None:
+            candidates.append(Path(root) / stripped)
+        elif base_dir is not None:
+            candidates.append(Path(base_dir) / stripped)
+        else:
+            candidates.append(Path(stripped))
+        return candidates
+    if base_dir is not None:
+        candidates.append(Path(base_dir) / path_part)
+    if root is not None:
+        candidate = Path(root) / path_part
+        if not candidates or str(candidate) != str(candidates[0]):
+            candidates.append(candidate)
+    return candidates
+
+
+def _check_internal_links(
+    doc: _Document, base_dir: str | Path | None = None, root: str | Path | None = None
+) -> list[str]:
+    """Fail internal ``.html`` links that resolve to no file.
+
+    Resolution is relative to the page (``base_dir``) or ``--root``; a link
+    counts as found when any candidate exists. Without a base directory the
+    check is skipped so ``check_html`` on a bare string stays side-effect free.
+    Legacy single-file pages without composition markers (no
+    ``data-experience``/``data-composition``/``data-scaffold``) skip the
+    existence check when neither ``--brief`` nor ``--root`` was requested: the
+    caller decides via ``_should_check_links``. This helper itself only needs
+    a base to resolve against.
+    """
+
+    base_path = Path(base_dir) if base_dir is not None else None
+    root_path = Path(root) if root is not None else None
+    if base_path is None and root_path is None:
+        return []
+    findings: list[str] = []
+    for href, element, path_part in _internal_html_targets(doc):
+        candidates = _link_candidates(path_part, base_path, root_path)
+        if not candidates:
+            continue
+        if any(candidate.is_file() for candidate in candidates):
+            continue
+        findings.append(
+            _finding(
+                "ERROR",
+                "internal-link",
+                f'broken internal link href="{href}" (missing {path_part}); '
+                "add the file or fix the href",
+                element.line,
+            )
+        )
+    return findings
+
+
+def _should_check_links(
+    doc: _Document, brief_obj: object | None, root_path: Path | None
+) -> bool:
+    """Decide whether link-existence applies to this page.
+
+    Composition validation (``--brief``/``--root``) always checks. Legacy
+    single-file pages without composition markers skip the existence check so
+    documentation cross-references (``brand-kit.html``,
+    ``components/controls.html``) do not become false positives. Pages that
+    already carry ``data-experience``/``data-composition``/``data-scaffold``
+    are composition pages and are always checked.
+    """
+
+    if brief_obj is not None or root_path is not None:
+        return True
+    if _body_experience(doc) or _body_composition(doc):
+        return True
+    return any("data-scaffold" in element.attrs for element in doc.elements)
+
+
+def _load_brief_object(
+    brief_arg: str | Path,
+) -> tuple[object | None, list[str]]:
+    """Load ``--brief`` once; failures become ``[brief]`` findings."""
+
+    if composition is None:
+        return None, [_finding("ERROR", "brief", "composition module is unavailable")]
+    try:
+        return composition.load_brief(brief_arg), []
+    except Exception as exc:  # BriefError, OSError, ValueError, yaml errors
+        return None, [
+            _finding("ERROR", "brief", f"cannot load BRIEF {brief_arg}: {exc}")
+        ]
+
+
+def _brief_key_for_page(
+    page_file: Path, brief_pages: tuple, root: Path | None
+) -> object | None:
+    """Match a checked file to its BRIEF entry (root-relative or suffix)."""
+
+    if root is not None:
+        try:
+            relative = (
+                Path(page_file).resolve().relative_to(Path(root).resolve()).as_posix()
+            )
+        except ValueError:
+            relative = None
+        if relative is not None:
+            for entry in brief_pages:
+                if entry.file == relative:
+                    return entry
+    page_text = str(page_file).replace("\\", "/")
+    for entry in brief_pages:
+        if page_text == entry.file or page_text.endswith("/" + entry.file):
+            return entry
+    return None
+
+
+def _check_brief(
+    doc: _Document,
+    page_file: str | Path | None,
+    brief_obj: object,
+    root: str | Path | None = None,
+) -> list[str]:
+    """Validate one page against the loaded BRIEF.
+
+    Every passed page must be listed; application pages must carry
+    ``data-experience="application"``; formats landing/deck pages must not.
+    A page absent from the BRIEF is an ERROR. All BRIEF pages need not be
+    passed in one call.
+    """
+
+    pages = getattr(brief_obj, "pages", ()) or ()
+    brief_type = str(getattr(brief_obj, "type", "") or "")
+    root_path = Path(root) if root is not None else None
+    label = str(page_file) if page_file is not None else "(unknown page)"
+    matched = None
+    if page_file is not None:
+        matched = _brief_key_for_page(Path(page_file), tuple(pages), root_path)
+    if matched is None:
+        line = doc.body.line if doc.body is not None else None
+        return [
+            _finding(
+                "ERROR",
+                "brief",
+                f"page {label} is not listed in the BRIEF; add it or fix "
+                "--brief/--root",
+                line,
+            )
+        ]
+    findings: list[str] = []
+    experience = _body_experience(doc)
+    line = doc.body.line if doc.body is not None else None
+    role = str(getattr(matched, "role", "") or "")
+    entry_file = str(getattr(matched, "file", "") or label)
+    if brief_type == "application" and role == "app" and experience != "application":
+        findings.append(
+            _finding(
+                "ERROR",
+                "brief",
+                f'BRIEF role "app" ({entry_file}) needs '
+                f'data-experience="application" (found "{experience or "missing"}"); '
+                "fix the shell application marker",
+                line,
+            )
+        )
+    if brief_type == "formats" and role in ("landing", "deck") and experience == "application":
+        findings.append(
+            _finding(
+                "ERROR",
+                "brief",
+                f'BRIEF formats {role} ({entry_file}) must not carry '
+                'data-experience="application"; use data-experience="formats"',
+                line,
+            )
+        )
+    return findings
+
+
 # ---------------------------------------------------------------------------
 # Public API
 # ---------------------------------------------------------------------------
@@ -2142,11 +2446,16 @@ def _check_content(doc: _Document, html: str, strict: bool = False) -> list[str]
     return []
 
 
-def check_html(html: str, strict: bool = False) -> list[str]:
+def check_html(
+    html: str, strict: bool = False, root: Path | None = None
+) -> list[str]:
     """Check an HTML string and return the findings (strings, ERROR/WARN).
 
-    ``strict=True`` upgrades the absent ``data-content`` warning to an error,
-    matching the CLI ``--strict`` contract.
+    ``strict=True`` upgrades the absent ``data-content`` warning and the inert
+    ``data-experience="application"`` warning to errors, matching the CLI
+    ``--strict`` contract. ``root`` resolves internal ``.html`` links when the
+    bare string has no page directory; without it the link-existence check is
+    skipped.
     """
 
     doc = _parse(html)
@@ -2173,28 +2482,83 @@ def check_html(html: str, strict: bool = False) -> list[str]:
         findings.extend(_check_sprite(doc))
         findings.extend(_check_logo_rules(doc))
     findings.extend(_check_semantic_tokens(doc))
+    findings.extend(_check_application(doc, strict))
+    findings.extend(_check_composition_state(doc))
+    findings.extend(_check_scaffold(doc))
+    findings.extend(_check_internal_links(doc, base_dir=root, root=None))
     return _finalize(findings)
 
 
 def check_page(
-    html_path: str | Path,
-    brand_path: str | Path | None = None,
+    paths: str | Path | list[str | Path] | tuple[str | Path, ...],
+    brand: str | Path | None = None,
     strict: bool = False,
+    brief: str | Path | None = None,
+    root: str | Path | None = None,
 ) -> list[str]:
-    """Read ``html_path`` and return findings; raises ``OSError`` if unreadable.
+    """Read HTML file(s) and return findings; raises ``OSError`` if unreadable.
 
-    ``brand_path`` is optional. When given, the DESIGN.md file must exist and parse
-    via ``build_theme.load_brand``; failures become findings, and a declared
+    ``paths`` is one file or a list of files; each entry keeps the legacy
+    single-file contract (findings without a filename prefix). ``brand`` is
+    optional. When given, the DESIGN.md file must exist and parse via
+    ``build_theme.load_brand``; failures become findings, and a declared
     ``data-content`` must agree with the brand ``Conteúdo``. ``strict`` upgrades
-    the absent ``data-content`` warning to an error.
+    the absent ``data-content`` warning and the inert-application warning to
+    errors. ``brief`` is an optional BRIEF.md path validated with
+    ``composition.load_brief``: every passed page must be listed, ``app`` pages
+    of an ``application`` BRIEF must carry ``data-experience="application"``
+    and ``formats`` landing/deck pages must not. ``root`` resolves internal
+    ``.html`` links (default: each page's directory). All BRIEF pages need not
+    be passed in one call.
     """
 
-    path = Path(html_path)
-    html = path.read_text(encoding="utf-8")
-    findings = check_html(html, strict)
-    if brand_path is not None:
-        findings = _finalize(_check_brand(brand_path, html) + findings)
-    return findings
+    single = not isinstance(paths, (list, tuple))
+    files: list[str | Path] = [paths] if single else list(paths)  # type: ignore[arg-type]
+    root_path = Path(root) if root is not None else None
+
+    brief_obj: object | None = None
+    brief_load_findings: list[str] = []
+    if brief is not None:
+        brief_obj, brief_load_findings = _load_brief_object(brief)
+
+    if single:
+        path = Path(files[0])
+        html = path.read_text(encoding="utf-8")
+        findings = check_html(html, strict, root=None)
+        doc = _parse(html)
+        if _should_check_links(doc, brief_obj, root_path):
+            findings.extend(_check_internal_links(doc, base_dir=path.parent, root=root_path))
+        if brief is not None:
+            if brief_obj is None:
+                findings.extend(brief_load_findings)
+            else:
+                findings.extend(_check_brief(doc, path, brief_obj, root_path))
+        if brand is not None:
+            findings = _finalize(_check_brand(brand, html) + findings)
+        else:
+            findings = _finalize(findings)
+        return findings
+
+    combined: list[str] = []
+    for name in files:
+        path = Path(name)
+        html = path.read_text(encoding="utf-8")
+        findings = check_html(html, strict, root=None)
+        doc = _parse(html)
+        if _should_check_links(doc, brief_obj, root_path):
+            findings.extend(_check_internal_links(doc, base_dir=path.parent, root=root_path))
+        if brief is not None:
+            if brief_obj is None:
+                findings.extend(brief_load_findings)
+            else:
+                findings.extend(_check_brief(doc, path, brief_obj, root_path))
+        if brand is not None:
+            findings = _finalize(_check_brand(brand, html) + findings)
+        else:
+            findings = _finalize(findings)
+        for finding in findings:
+            combined.append(f"{path}: {finding}")
+    return _finalize(combined)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -2213,6 +2577,18 @@ def main(argv: list[str] | None = None) -> int:
         metavar="DESIGN.md",
         help="also validate the DESIGN.md state (optional)",
     )
+    parser.add_argument(
+        "--brief",
+        default=None,
+        metavar="BRIEF.md",
+        help="also validate the BRIEF page map (optional)",
+    )
+    parser.add_argument(
+        "--root",
+        default=None,
+        metavar="DIR",
+        help="resolve internal .html links relative to DIR (default: each page's directory)",
+    )
     args = parser.parse_args(argv)
 
     total_errors = 0
@@ -2220,7 +2596,9 @@ def main(argv: list[str] | None = None) -> int:
     failed = False
     for name in args.files:
         try:
-            findings = check_page(name, args.brand, strict=args.strict)
+            findings = check_page(
+                name, args.brand, strict=args.strict, brief=args.brief, root=args.root
+            )
         except (OSError, UnicodeError) as exc:
             print(f"check_page: {name}: {exc}", file=sys.stderr)
             return 2

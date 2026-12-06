@@ -928,6 +928,180 @@ def test_header_logo_below_the_legibility_floor_warns() -> None:
     assert not any("logo-size" in item for item in findings), findings
 
 
+# ---------------------------------------------------------------------------
+# Composition and applications (Task 9)
+# ---------------------------------------------------------------------------
+
+
+def page(attrs: str, content: str) -> str:
+    """Minimal page carrying the given <body> attrs for composition tests."""
+
+    return (
+        "<!doctype html>"
+        '<html lang="pt-BR"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        "<title>Prumo</title>"
+        "<style>:root{--b-unit:8px;--b-text-base:16px;}</style></head>"
+        f"<body {attrs}>"
+        '<div hidden aria-hidden="true" data-logo-sprite>'
+        '<svg><symbol id="be-mark"></symbol></svg></div>'
+        '<a href="#conteudo" class="be-skip">Pular para o conteúdo</a>'
+        "<!-- logo: breathing area S (--b-space-1) -->"
+        '<main id="conteudo"><h1>Prumo</h1>'
+        f"{content}"
+        "</main></body></html>"
+    )
+
+
+def write_brief(tmp: str | Path, text: str, name: str = "BRIEF.md") -> Path:
+    path = Path(tmp) / name
+    path.write_text(f"# BRIEF\n\n```yaml\n{text.strip()}\n```\n", encoding="utf-8")
+    return path
+
+
+def test_application_with_one_link_is_flagged() -> None:
+    html = page('data-experience="application"', '<a href="#conteudo">Detalhe</a>')
+    assert any("application" in item for item in checker().check_html(html, strict=True))
+
+
+def test_application_with_two_page_links_is_ok() -> None:
+    html = page('data-experience="application"',
+                '<a href="ordem.html">Ordem</a><a href="equipe.html">Equipe</a>')
+    assert not any("application" in item for item in checker().check_html(html))
+
+
+def test_landing_with_one_app_link_is_not_application() -> None:
+    html = page('data-experience="formats"', '<a href="app/index.html">Abrir app</a>')
+    assert not any("application" in item for item in checker().check_html(html, strict=True))
+
+
+def test_surface_single_page_is_ok() -> None:
+    html = page('data-experience="surface"', "")
+    assert not any("application" in item for item in checker().check_html(html, strict=True))
+
+
+def test_starter_and_shell_warn() -> None:
+    for marker in ("starter", "shell"):
+        html = page(f'data-composition="{marker}"', "<h1>Prumo</h1>")
+        assert any("composition" in item for item in checker().check_html(html))
+
+
+def test_scaffold_is_error() -> None:
+    html = '<main><span data-scaffold="body"></span></main>'
+    assert any("scaffold" in item for item in checker().check_html(html, strict=True))
+
+
+def test_broken_internal_link_is_error() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        target = Path(tmp) / "index.html"
+        target.write_text(
+            page('data-experience="formats"', '<a href="ausente.html">Falta</a>'),
+            encoding="utf-8",
+        )
+        results = checker().check_page(target)
+        assert any(
+            item.startswith("ERROR") and "internal-link" in item for item in results
+        ), results
+
+
+def test_existing_internal_link_is_ok() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / "equipe.html").write_text(
+            page('data-experience="formats"', "<p>Equipe</p>"), encoding="utf-8"
+        )
+        index = root / "index.html"
+        index.write_text(
+            page('data-experience="formats"', '<a href="equipe.html">Equipe</a>'),
+            encoding="utf-8",
+        )
+        results = checker().check_page(index)
+        assert not [
+            item for item in results if "internal-link" in item
+        ], results
+
+
+def test_brief_absent_page_is_error() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        brief = write_brief(
+            tmp,
+            """
+type: formats
+pages:
+  - role: landing
+    format: onepage
+    file: index.html
+    title: Prumo
+    nav: Início
+""",
+        )
+        other = Path(tmp) / "outra.html"
+        other.write_text(
+            page('data-experience="formats"', "<p>Oi</p>"), encoding="utf-8"
+        )
+        results = checker().check_page(other, brief=brief)
+        assert any(
+            item.startswith("ERROR") and "brief" in item for item in results
+        ), results
+
+
+def test_brief_experience_mismatch_is_error() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        brief = write_brief(
+            tmp,
+            """
+type: application
+pages:
+  - role: landing
+    format: onepage
+    file: index.html
+    title: Prumo
+    nav: Início
+  - role: app
+    format: app
+    file: app/index.html
+    title: Despacho
+    nav: Despacho
+""",
+        )
+        root = Path(tmp)
+        (root / "app").mkdir()
+        app_page = root / "app" / "index.html"
+        # App role with formats experience disagrees with the BRIEF.
+        app_page.write_text(
+            page('data-experience="formats"', "<p>Despacho</p>"), encoding="utf-8"
+        )
+        results = checker().check_page(app_page, brief=brief, root=root)
+        assert any(
+            item.startswith("ERROR") and "brief" in item for item in results
+        ), results
+
+        # Formats landing carrying application experience also disagrees.
+        formats_brief = write_brief(
+            tmp,
+            """
+type: formats
+pages:
+  - role: landing
+    format: onepage
+    file: index.html
+    title: Prumo
+    nav: Início
+""",
+            name="FORMATS.md",
+        )
+        landing = root / "index.html"
+        landing.write_text(
+            page('data-experience="application"',
+                 '<a href="ordem.html">Ordem</a><a href="equipe.html">Equipe</a>'),
+            encoding="utf-8",
+        )
+        second = checker().check_page(landing, brief=formats_brief, root=root)
+        assert any(
+            item.startswith("ERROR") and "brief" in item for item in second
+        ), second
+
+
 if __name__ == "__main__":
     failures = 0
     for name, fn in list(globals().items()):
