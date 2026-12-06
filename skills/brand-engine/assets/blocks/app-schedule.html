@@ -1,0 +1,56 @@
+<!-- BLOCK: app-schedule -->
+<section data-block="app-schedule" class="mt-8 border-t border-line pt-6 first-of-type:mt-6 first-of-type:border-t-0 first-of-type:pt-0" aria-labelledby="app-schedule-title">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <h2 id="app-schedule-title" class="text-lg font-semibold tracking-tight text-fg">{{C_TITLE}}</h2>
+      <p class="mt-1 max-w-2xl text-sm text-fg-muted">{{C_BODY}}</p>
+    </div>
+    <button type="button" class="be-btn be-btn--secondary">
+      <iconify-icon icon="fluent:calendar-add-24-regular" aria-hidden="true" class="be-icon--20"></iconify-icon>
+      {{C_ACTION}}
+    </button>
+  </div>
+
+  <div class="be-scroll-x mt-4 rounded-lg border border-line bg-surface">
+    <table class="be-table min-w-[720px]">
+      <caption>{{C_CAPTION}}</caption>
+      <thead>
+        <tr>
+          <th scope="col">Horário</th>
+          <th scope="col" data-turn="1">{{C_TURN_1}}</th>
+          <th scope="col" data-turn="2">{{C_TURN_2}}</th>
+          <th scope="col" data-turn="3">{{C_TURN_3}}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row" class="tabular-nums">{{C_SLOT_1_TIME}}</th>
+          <td>{{C_SLOT_1_TURN_1}}</td>
+          <td>{{C_SLOT_1_TURN_2}}</td>
+          <td>{{C_SLOT_1_TURN_3}}</td>
+        </tr>
+        <tr>
+          <th scope="row" class="tabular-nums">{{C_SLOT_2_TIME}}</th>
+          <td>{{C_SLOT_2_TURN_1}}</td>
+          <td>{{C_SLOT_2_TURN_2}}</td>
+          <td>{{C_SLOT_2_TURN_3}}</td>
+        </tr>
+        <tr>
+          <th scope="row" class="tabular-nums">{{C_SLOT_3_TIME}}</th>
+          <td>{{C_SLOT_3_TURN_1}}</td>
+          <td>{{C_SLOT_3_TURN_2}}</td>
+          <td>{{C_SLOT_3_TURN_3}}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div role="note" class="mt-4 flex items-start gap-2 rounded-lg bg-warning-soft p-3">
+    <iconify-icon icon="fluent:warning-24-regular" aria-hidden="true" class="mt-1 be-icon--20 text-warning"></iconify-icon>
+    <div class="min-w-0">
+      <p class="text-sm font-semibold text-on-warning-soft">{{C_CONFLICT_TITLE}}</p>
+      <p class="mt-1 text-sm text-fg">{{C_CONFLICT_BODY}}</p>
+      <button type="button" class="be-btn be-btn--secondary be-btn--sm mt-2">{{C_CONFLICT_ACTION}}</button>
+    </div>
+  </div>
+</section>

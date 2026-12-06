@@ -39,13 +39,19 @@ class BlockError(ValueError):
     """An unknown block name or a block template left with placeholders."""
 
 
-#: Landing blocks first; Tasks 3-4 append the app, deck, report and social
-#: names here. ``custom`` is deliberately absent: it is a sentinel comment.
+#: Landing blocks first, then the app/surface blocks; Task 4 appends the deck,
+#: report and social names here. ``custom`` is deliberately absent: it is a
+#: sentinel comment.
 BLOCK_NAMES: tuple[str, ...] = (
     "hero-split",
     "proof",
     "steps",
     "cta",
+    "app-board",
+    "app-detail",
+    "app-schedule",
+    "app-form",
+    "app-states",
 )
 
 CUSTOM_BLOCK = "custom"

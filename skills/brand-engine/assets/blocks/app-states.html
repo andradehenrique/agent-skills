@@ -1,0 +1,35 @@
+<!-- BLOCK: app-states -->
+<section data-block="app-states" class="mt-8 border-t border-line pt-6 first-of-type:mt-6 first-of-type:border-t-0 first-of-type:pt-0" aria-labelledby="app-states-title">
+  <h2 id="app-states-title" class="text-lg font-semibold tracking-tight text-fg">{{C_TITLE}}</h2>
+  <p class="mt-1 max-w-2xl text-sm text-fg-muted">{{C_BODY}}</p>
+
+  <div class="mt-4 grid gap-4 md:grid-cols-3">
+    <section data-state="empty" aria-labelledby="app-states-empty-title" class="flex flex-col rounded-lg border border-dashed border-line-strong bg-surface p-6 text-center">
+      <iconify-icon icon="fluent:document-24-regular" aria-hidden="true" class="be-icon--32 self-center text-fg-subtle"></iconify-icon>
+      <h3 id="app-states-empty-title" class="mt-3 text-base font-semibold">{{C_EMPTY_TITLE}}</h3>
+      <p class="mt-1 flex-1 text-sm text-fg-muted">{{C_EMPTY_BODY}}</p>
+      <button type="button" class="be-btn be-btn--secondary be-btn--sm mt-3 self-center">{{C_EMPTY_ACTION}}</button>
+    </section>
+
+    <section data-state="loading" role="status" aria-live="polite" aria-labelledby="app-states-loading-title" class="rounded-lg border border-line bg-surface p-4">
+      <span class="sr-only">{{C_LOADING_STATUS}}</span>
+      <h3 id="app-states-loading-title" class="text-base font-semibold">{{C_LOADING_TITLE}}</h3>
+      <div class="mt-3 flex items-center gap-2">
+        <div class="size-6 animate-pulse rounded-full bg-surface-muted"></div>
+        <div class="h-2 w-24 animate-pulse rounded-full bg-surface-muted"></div>
+      </div>
+      <div class="mt-3 space-y-2">
+        <div class="h-2 w-full animate-pulse rounded-full bg-surface-muted"></div>
+        <div class="h-2 w-5/6 animate-pulse rounded-full bg-surface-muted"></div>
+        <div class="h-2 w-4/6 animate-pulse rounded-full bg-surface-muted"></div>
+      </div>
+    </section>
+
+    <section data-state="error" aria-labelledby="app-states-error-title" class="rounded-lg border border-line bg-danger-soft p-4">
+      <iconify-icon icon="fluent:error-circle-24-regular" aria-hidden="true" class="be-icon--24 text-danger"></iconify-icon>
+      <h3 id="app-states-error-title" class="mt-2 text-base font-semibold text-on-danger-soft">{{C_ERROR_TITLE}}</h3>
+      <p class="mt-1 text-sm text-fg">{{C_ERROR_BODY}}</p>
+      <button type="button" class="be-btn be-btn--secondary be-btn--sm mt-3">{{C_ERROR_ACTION}}</button>
+    </section>
+  </div>
+</section>

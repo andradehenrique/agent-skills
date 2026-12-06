@@ -1,0 +1,43 @@
+<!-- BLOCK: app-form -->
+<section data-block="app-form" class="mt-8 border-t border-line pt-6 first-of-type:mt-6 first-of-type:border-t-0 first-of-type:pt-0" aria-labelledby="app-form-title">
+  <h2 id="app-form-title" class="text-lg font-semibold tracking-tight text-fg">{{C_TITLE}}</h2>
+  <p class="mt-1 max-w-2xl text-sm text-fg-muted">{{C_INTRO}}</p>
+
+  <form class="mt-4" novalidate>
+    <div class="grid gap-4 md:grid-cols-2">
+      <div>
+        <label for="app-form-field-1" class="block text-sm font-medium">Título</label>
+        <input id="app-form-field-1" name="titulo" type="text" class="be-input mt-1" aria-describedby="app-form-field-1-help app-form-field-1-error">
+        <p id="app-form-field-1-help" class="mt-1 text-xs text-fg-subtle">{{C_FIELD_1_HELP}}</p>
+        <p id="app-form-field-1-error" class="mt-1 text-sm text-danger" data-form-error hidden>{{C_FIELD_1_ERROR}}</p>
+      </div>
+      <div>
+        <label for="app-form-field-2" class="block text-sm font-medium">Equipe</label>
+        <select id="app-form-field-2" name="equipe" class="be-select mt-1">
+          <option value="">{{C_FIELD_2_PLACEHOLDER}}</option>
+          <option>{{C_FIELD_2_OPTION_1}}</option>
+          <option>{{C_FIELD_2_OPTION_2}}</option>
+          <option>{{C_FIELD_2_OPTION_3}}</option>
+        </select>
+      </div>
+      <div>
+        <label for="app-form-field-3" class="block text-sm font-medium">Janela</label>
+        <input id="app-form-field-3" name="janela" type="datetime-local" class="be-input mt-1" aria-describedby="app-form-field-3-help">
+        <p id="app-form-field-3-help" class="mt-1 text-xs text-fg-subtle">{{C_FIELD_3_HELP}}</p>
+      </div>
+      <div>
+        <label for="app-form-field-4" class="block text-sm font-medium">Observações</label>
+        <textarea id="app-form-field-4" name="observacoes" rows="3" class="be-textarea mt-1" aria-describedby="app-form-field-4-help"></textarea>
+        <p id="app-form-field-4-help" class="mt-1 text-xs text-fg-subtle">{{C_FIELD_4_HELP}}</p>
+      </div>
+    </div>
+
+    <!-- confirmation: the page's submit script reveals it after a successful create -->
+    <p class="mt-4 rounded-lg bg-success-soft p-3 text-sm text-on-success-soft" role="status" data-form-confirmation hidden>{{C_CONFIRMATION}}</p>
+
+    <div class="mt-4 flex flex-wrap items-center gap-2">
+      <button type="submit" class="be-btn be-btn--primary">{{C_SUBMIT}}</button>
+      <button type="reset" class="be-btn be-btn--secondary">{{C_RESET}}</button>
+    </div>
+  </form>
+</section>

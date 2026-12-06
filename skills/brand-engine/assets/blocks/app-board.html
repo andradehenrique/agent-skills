@@ -1,0 +1,110 @@
+<!-- BLOCK: app-board -->
+<section data-block="app-board" class="mt-8 border-t border-line pt-6 first-of-type:mt-6 first-of-type:border-t-0 first-of-type:pt-0" aria-labelledby="app-board-title">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <h2 id="app-board-title" class="text-lg font-semibold tracking-tight text-fg">{{C_TITLE}}</h2>
+      <p class="mt-1 max-w-2xl text-sm text-fg-muted">{{C_BODY}}</p>
+    </div>
+    <a href="{{C_ACTION_HREF}}" class="be-btn be-btn--primary no-underline">
+      {{C_ACTION}}
+      <iconify-icon icon="fluent:add-24-regular" aria-hidden="true" class="be-icon--20"></iconify-icon>
+    </a>
+  </div>
+
+  <form role="search" aria-label="Filtros do quadro" class="mt-4 flex flex-wrap items-end gap-2">
+    <div>
+      <label for="app-board-search" class="block text-xs text-fg-subtle">Buscar</label>
+      <input id="app-board-search" name="q" type="search" placeholder="Ordem, quadra ou equipe" class="be-input mt-1 sm:w-56">
+    </div>
+    <div>
+      <label for="app-board-status" class="block text-xs text-fg-subtle">Status</label>
+      <select id="app-board-status" name="status" class="be-select mt-1 sm:w-40">
+        <option value="">Todos</option>
+        <option>Aberto</option>
+        <option>Em andamento</option>
+        <option>Concluído</option>
+        <option>Atrasado</option>
+      </select>
+    </div>
+    <div>
+      <label for="app-board-turn" class="block text-xs text-fg-subtle">Turno</label>
+      <select id="app-board-turn" name="turno" class="be-select mt-1 sm:w-36">
+        <option value="">Todos</option>
+        <option>Turno 1</option>
+        <option>Turno 2</option>
+        <option>Turno 3</option>
+      </select>
+    </div>
+    <button type="submit" class="be-btn be-btn--secondary">
+      <iconify-icon icon="fluent:filter-24-regular" aria-hidden="true" class="be-icon--20"></iconify-icon>
+      Filtrar
+    </button>
+    <button type="reset" class="be-btn be-btn--ghost">Limpar</button>
+  </form>
+
+  <p class="mt-3 text-xs text-fg-subtle">{{C_RESULT_COUNT}}</p>
+
+  <div id="app-board-list" class="be-scroll-x mt-2 rounded-lg border border-line bg-surface">
+    <table class="be-table min-w-[720px]">
+      <caption>{{C_CAPTION}}</caption>
+      <thead>
+        <tr>
+          <th scope="col">Ordem</th>
+          <th scope="col">Status</th>
+          <th scope="col">Equipe</th>
+          <th scope="col">Turno</th>
+          <th scope="col" class="text-right">Atualizado</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- row 1 · concluded: the label sits inside a success badge -->
+        <tr>
+          <th scope="row" class="font-medium">{{C_ROW_1_JOB}}</th>
+          <td>
+            <span class="be-badge bg-success-soft text-on-success-soft">
+              <iconify-icon icon="fluent:checkmark-circle-24-regular" aria-hidden="true" class="be-icon--16"></iconify-icon>
+              {{C_ROW_1_STATUS}}
+            </span>
+          </td>
+          <td>{{C_ROW_1_CREW}}</td>
+          <td>{{C_ROW_1_TURN}}</td>
+          <td class="text-right tabular-nums">{{C_ROW_1_UPDATED}}</td>
+        </tr>
+        <!-- row 2 · in progress: warning badge -->
+        <tr>
+          <th scope="row" class="font-medium">{{C_ROW_2_JOB}}</th>
+          <td>
+            <span class="be-badge bg-warning-soft text-on-warning-soft">
+              <iconify-icon icon="fluent:clock-24-regular" aria-hidden="true" class="be-icon--16"></iconify-icon>
+              {{C_ROW_2_STATUS}}
+            </span>
+          </td>
+          <td>{{C_ROW_2_CREW}}</td>
+          <td>{{C_ROW_2_TURN}}</td>
+          <td class="text-right tabular-nums">{{C_ROW_2_UPDATED}}</td>
+        </tr>
+        <!-- row 3 · at risk: danger badge makes the conflict visible -->
+        <tr>
+          <th scope="row" class="font-medium">{{C_ROW_3_JOB}}</th>
+          <td>
+            <span class="be-badge bg-danger-soft text-on-danger-soft">
+              <iconify-icon icon="fluent:warning-24-regular" aria-hidden="true" class="be-icon--16"></iconify-icon>
+              {{C_ROW_3_STATUS}}
+            </span>
+          </td>
+          <td>{{C_ROW_3_CREW}}</td>
+          <td>{{C_ROW_3_TURN}}</td>
+          <td class="text-right tabular-nums">{{C_ROW_3_UPDATED}}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- zero-result surface: the page's filter script reveals it when no row matches -->
+  <div data-state="empty" class="mt-4 rounded-lg border border-dashed border-line-strong bg-surface p-6 text-center" aria-labelledby="app-board-empty-title" hidden>
+    <iconify-icon icon="fluent:document-24-regular" aria-hidden="true" class="be-icon--32 text-fg-subtle"></iconify-icon>
+    <h3 id="app-board-empty-title" class="mt-2 text-base font-semibold">{{C_EMPTY_TITLE}}</h3>
+    <p class="mt-1 text-sm text-fg-muted">{{C_EMPTY_BODY}}</p>
+    <button type="button" class="be-btn be-btn--secondary be-btn--sm mt-3">{{C_EMPTY_ACTION}}</button>
+  </div>
+</section>

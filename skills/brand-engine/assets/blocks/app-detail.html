@@ -1,0 +1,77 @@
+<!-- BLOCK: app-detail -->
+<section data-block="app-detail" class="mt-8 border-t border-line pt-6 first-of-type:mt-6 first-of-type:border-t-0 first-of-type:pt-0" aria-labelledby="app-detail-title">
+  <div class="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-4">
+    <div>
+      <h2 id="app-detail-title" class="text-lg font-semibold tracking-tight text-fg">{{C_TITLE}}</h2>
+      <p class="mt-1 max-w-2xl text-sm text-fg-muted">{{C_BODY}}</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <a href="{{C_BACK_HREF}}" class="be-btn be-btn--secondary no-underline">{{C_BACK}}</a>
+      <button type="button" class="be-btn be-btn--primary">{{C_ACTION}}</button>
+    </div>
+  </div>
+
+  <div class="mt-6 grid gap-6 lg:grid-cols-3">
+    <div class="space-y-6 lg:col-span-2">
+      <section aria-labelledby="app-detail-summary-title">
+        <h3 id="app-detail-summary-title" class="text-base font-semibold tracking-tight">Resumo</h3>
+        <dl class="mt-3 grid gap-3 sm:grid-cols-2">
+          <div class="border-t border-line pt-2">
+            <dt class="text-xs font-semibold uppercase tracking-widest text-fg-subtle">Status</dt>
+            <dd class="mt-1 text-sm">{{C_STATUS}}</dd>
+          </div>
+          <div class="border-t border-line pt-2">
+            <dt class="text-xs font-semibold uppercase tracking-widest text-fg-subtle">Equipe</dt>
+            <dd class="mt-1 text-sm">{{C_CREW}}</dd>
+          </div>
+          <div class="border-t border-line pt-2">
+            <dt class="text-xs font-semibold uppercase tracking-widest text-fg-subtle">Janela</dt>
+            <dd class="mt-1 text-sm">{{C_WINDOW}}</dd>
+          </div>
+          <div class="border-t border-line pt-2">
+            <dt class="text-xs font-semibold uppercase tracking-widest text-fg-subtle">Atualizado</dt>
+            <dd class="mt-1 text-sm">{{C_UPDATED}}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section aria-labelledby="app-detail-checklist-title">
+        <h3 id="app-detail-checklist-title" class="text-base font-semibold tracking-tight">Checklist</h3>
+        <ul class="mt-3 space-y-2">
+          <li class="flex items-start gap-2">
+            <input id="app-detail-check-1" name="check-1" type="checkbox" class="mt-1 size-4 flex-none accent-primary">
+            <label for="app-detail-check-1" class="text-sm">{{C_CHECK_1}}</label>
+          </li>
+          <li class="flex items-start gap-2">
+            <input id="app-detail-check-2" name="check-2" type="checkbox" class="mt-1 size-4 flex-none accent-primary">
+            <label for="app-detail-check-2" class="text-sm">{{C_CHECK_2}}</label>
+          </li>
+          <li class="flex items-start gap-2">
+            <input id="app-detail-check-3" name="check-3" type="checkbox" class="mt-1 size-4 flex-none accent-primary">
+            <label for="app-detail-check-3" class="text-sm">{{C_CHECK_3}}</label>
+          </li>
+        </ul>
+      </section>
+    </div>
+
+    <aside class="lg:col-span-1">
+      <section aria-labelledby="app-detail-history-title">
+        <h3 id="app-detail-history-title" class="text-base font-semibold tracking-tight">Histórico</h3>
+        <ol class="mt-3 space-y-3 border-l border-line pl-4">
+          <li>
+            <p class="text-xs font-semibold uppercase tracking-widest text-fg-subtle">{{C_HISTORY_1_TIME}}</p>
+            <p class="mt-1 text-sm">{{C_HISTORY_1_TEXT}}</p>
+          </li>
+          <li>
+            <p class="text-xs font-semibold uppercase tracking-widest text-fg-subtle">{{C_HISTORY_2_TIME}}</p>
+            <p class="mt-1 text-sm">{{C_HISTORY_2_TEXT}}</p>
+          </li>
+          <li>
+            <p class="text-xs font-semibold uppercase tracking-widest text-fg-subtle">{{C_HISTORY_3_TIME}}</p>
+            <p class="mt-1 text-sm">{{C_HISTORY_3_TEXT}}</p>
+          </li>
+        </ol>
+      </section>
+    </aside>
+  </div>
+</section>

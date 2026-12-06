@@ -210,6 +210,30 @@ def test_block_templates_have_no_bare_hex():
         assert not hex_colour.search(text), name
 
 
+# ---------------------------------------------------------------------------
+# App and surface blocks (Task 3)
+# ---------------------------------------------------------------------------
+
+
+def test_app_blocks_use_h2_and_data_block():
+    for name in ("app-board", "app-detail", "app-schedule", "app-form", "app-states"):
+        html = blocks.render_block(name, base_mapping(), {})
+        assert 'data-block="' in html
+        assert "<h1" not in html
+        assert "<h2" in html
+
+
+def test_app_board_marks_missing_content():
+    html = blocks.render_block("app-board", base_mapping(), {})
+    assert "data-scaffold" in html
+
+
+def test_app_states_have_distinct_state_values():
+    html = blocks.render_block("app-states", base_mapping(), {})
+    states = re.findall(r'data-state="([^"]+)"', html)
+    assert set(states) == {"empty", "loading", "error"}
+
+
 if __name__ == "__main__":
     failures = 0
     for name, fn in list(globals().items()):
