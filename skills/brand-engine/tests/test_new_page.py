@@ -1333,6 +1333,24 @@ pages:
     content:
       app-board:
         title: Ordens de hoje
+  - role: app
+    format: app
+    file: app/ordem.html
+    title: Ordem
+    nav: Ordem
+    blocks: [app-board]
+    content:
+      app-board:
+        title: Detalhe da ordem
+  - role: app
+    format: app
+    file: app/equipe.html
+    title: Equipe
+    nav: Equipe
+    blocks: [app-board]
+    content:
+      app-board:
+        title: Equipe do turno
 """
 
 SURFACE_YAML = """
@@ -1494,6 +1512,34 @@ def test_render_blueprint_sets_experience(tmp_path):
     surface_html = npg.render_blueprint(surface_page, surface_brief, brand("forno-e-brasa"))
     assert 'data-experience="surface"' in surface_html
     assert 'data-experience="application"' not in surface_html
+
+
+def test_app_nav_links_sibling_pages(tmp_path):
+    brief = composition.load_brief(write_brief(tmp_path, APPLICATION_YAML))
+    page = composition.page_for(brief, "app/index.html")
+    html = npg.render_blueprint(page, brief, brand("forno-e-brasa"))
+    assert 'href="ordem.html"' in html
+    assert 'href="equipe.html"' in html
+    assert 'aria-current="page"' in html
+    assert 'data-experience="application"' in html
+
+
+def test_app_nav_links_are_relative_to_the_current_page(tmp_path):
+    brief = composition.load_brief(write_brief(tmp_path, APPLICATION_YAML, name="APP.md"))
+    nav = npg.render_app_nav(brief, "app/ordem.html")
+    assert 'href="index.html"' in nav
+    assert 'href="equipe.html"' in nav
+    assert re.search(r'<a href="ordem\.html"[^>]*aria-current="page"', nav)
+    assert nav.count('aria-current="page"') == 1
+    assert not re.search(r'<a href="equipe\.html"[^>]*aria-current', nav)
+    assert ">Despacho</a>" in nav
+
+
+def test_app_shell_without_brief_keeps_default_nav():
+    html = npg.render_shell("app", brand("forno-e-brasa"), "Prumo")
+    aside = re.search(r"<aside\b.*?</aside>", html, re.S)
+    assert aside is not None
+    assert 'href="#conteudo"' in aside.group(0)
 
 
 def test_new_shell_writes_shell_marker(tmp_path):

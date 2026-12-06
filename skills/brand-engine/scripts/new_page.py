@@ -102,6 +102,7 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import os
 import re
 import sys
 import unicodedata
@@ -2775,6 +2776,43 @@ def _default_app_nav() -> str:
     )
 
 
+def render_app_nav(brief: composition.Brief, current_page: str) -> str:
+    """Sidebar links to the sibling app pages of an application.
+
+    Only pages with ``role == "app"`` are listed, using the page ``nav`` label.
+    Every href is relative to ``current_page`` (``os.path.relpath``), so an
+    ``app/index.html`` page links to ``ordem.html`` while ``app/ordem.html``
+    links back to ``index.html``. Only the page being rendered carries
+    ``aria-current="page"``. A brief without app pages keeps the shell's
+    default one-link navigation.
+    """
+
+    current_dir = os.path.dirname(current_page) or "."
+    items: list[str] = []
+    for page in brief.pages:
+        if page.role != "app":
+            continue
+        href = os.path.relpath(page.file, current_dir)
+        classes = "block rounded-md px-2 py-1 no-underline "
+        if page.file == current_page:
+            classes += "bg-primary-soft text-on-primary-soft"
+            current_attr = ' aria-current="page"'
+        else:
+            classes += "be-nav-link"
+            current_attr = ""
+        items.append(
+            f'<li><a href="{_esc(href)}" class="{classes}"{current_attr}>'
+            f"{_esc(page.nav)}</a></li>"
+        )
+    if not items:
+        return _default_app_nav()
+    return (
+        '<ul class="mt-2 space-y-1 text-sm">'
+        + "\n            ".join(items)
+        + "</ul>"
+    )
+
+
 def _mark_starter(body: str, fmt: str) -> str:
     """Add ``data-composition="starter"`` for delivery starters only."""
 
@@ -3069,6 +3107,11 @@ def render_shell(
     mapping, recipe, brand, initial, sprite_mark = _page_mapping(
         fmt, brand, title, theme, sections, logo_svg, logo_mark_svg, images
     )
+
+    # Applications get the sidebar built from the brief's app pages. Surface,
+    # formats and the no-brief path keep the shell's default one-link nav.
+    if brief is not None and brief.type == "application" and current_page:
+        mapping["APP_NAV"] = render_app_nav(brief, current_page)
 
     shell_path = SHELLS / f"{fmt}.html"
     if not shell_path.exists():
