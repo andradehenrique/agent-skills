@@ -45,8 +45,8 @@ def base_mapping() -> dict[str, str]:
     """Fixed ``DEMO_*`` tokens a brand supplies; never a ``C_*`` key.
 
     The mapping mirrors the generator's ``DEMO_*`` names, including the
-    Portuguese ``_PERIODO`` suffix used by the metric tokens and the deck
-    tokens added by later block tasks.
+    Portuguese ``_PERIODO`` suffix used by the metric tokens, the deck tokens
+    added by later block tasks and the derived report metadata.
     """
 
     mapping = {
@@ -76,6 +76,7 @@ def base_mapping() -> dict[str, str]:
         "DEMO_DECK_MINI_PHRASE": "O tempo caiu sem contratar.",
         "DEMO_DECK_MINI_PAGE": "01 / 06",
         "DEMO_DECK_MINI_SECTION": "O caso",
+        "DEMO_REPORT_META": "Últimos 90 dias · demonstração",
     }
     for index in range(1, 5):
         mapping[f"DEMO_METRICA_{index}_LABEL"] = f"Indicador {index}"
@@ -193,11 +194,11 @@ def test_render_block_accepts_omitted_content():
     assert "data-scaffold=" in html
 
 
-def test_only_hero_split_owns_an_h1():
+def test_only_page_owned_blocks_have_an_h1():
     for name in blocks.BLOCK_NAMES:
         html = blocks.render_block(name, base_mapping(), {})
-        if name == "hero-split":
-            assert "<h1" in html
+        if name in {"hero-split", "deck-cover", "report-cover"}:
+            assert "<h1" in html, name
         else:
             assert "<h1" not in html, name
         assert 'data-block="' in html
@@ -232,6 +233,82 @@ def test_app_states_have_distinct_state_values():
     html = blocks.render_block("app-states", base_mapping(), {})
     states = re.findall(r'data-state="([^"]+)"', html)
     assert set(states) == {"empty", "loading", "error"}
+
+
+# ---------------------------------------------------------------------------
+# Deck, report and social blocks (Task 4)
+# ---------------------------------------------------------------------------
+
+
+def test_deck_blocks_are_slides():
+    html = blocks.render_block("deck-cover", base_mapping(), {})
+    assert "data-slide" in html
+    assert "<h1" in html
+
+
+def test_report_and_social_blocks_exist():
+    for name in ("report-cover", "report-summary", "report-table", "report-chart",
+                 "report-findings", "report-recommendations",
+                 "social-feed", "social-story", "social-post"):
+        assert f'data-block="{name}"' in blocks.render_block(name, base_mapping(), {})
+
+
+def test_every_deck_block_is_one_slide_and_only_the_cover_has_h1():
+    for name in ("deck-cover", "deck-statement", "deck-number",
+                 "deck-quote", "deck-closing"):
+        html = blocks.render_block(name, base_mapping(), {})
+        assert html.count("data-slide") == 1, name
+        assert 'data-block="' in html
+        if name == "deck-cover":
+            assert "<h1" in html
+        else:
+            assert "<h1" not in html, name
+            assert "<h2" in html, name
+
+
+def test_report_blocks_use_h2_except_the_cover():
+    cover = blocks.render_block("report-cover", base_mapping(), {})
+    assert "<h1" in cover
+    assert "<h2" not in cover
+    for name in ("report-summary", "report-table", "report-chart",
+                 "report-findings", "report-recommendations"):
+        html = blocks.render_block(name, base_mapping(), {})
+        assert "<h1" not in html, name
+        assert "<h2" in html, name
+
+
+def test_report_tables_have_caption_and_scoped_headers():
+    for name in ("report-table", "report-chart"):
+        html = blocks.render_block(name, base_mapping(), {})
+        assert "<caption" in html, name
+        assert 'scope="col"' in html, name
+        assert 'scope="row"' in html, name
+
+
+def test_report_chart_has_canvas_and_a_fallback_table():
+    html = blocks.render_block("report-chart", base_mapping(), {})
+    assert "<canvas" in html
+    assert "<table" in html
+
+
+def test_social_blocks_use_the_bounded_board_and_render_frames_only():
+    for name in ("social-feed", "social-story", "social-post"):
+        html = blocks.render_block(name, base_mapping(), {})
+        assert 'data-block="' in html
+        assert "<h1" not in html, name
+        assert "be-container--board" in html, name
+        assert "be-social-frame" in html, name
+        assert "Exportar" not in html, name
+        assert "data-export" not in html, name
+
+
+def test_deck_report_and_social_blocks_mark_missing_content():
+    for name in ("deck-statement", "deck-number", "deck-quote", "deck-closing",
+                 "report-summary", "report-table", "report-chart",
+                 "report-findings", "report-recommendations",
+                 "social-feed", "social-story", "social-post"):
+        html = blocks.render_block(name, base_mapping(), {})
+        assert "data-scaffold=" in html, name
 
 
 if __name__ == "__main__":

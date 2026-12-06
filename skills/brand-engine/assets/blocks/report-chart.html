@@ -1,0 +1,39 @@
+<!-- BLOCK: report-chart -->
+<section data-block="report-chart" class="border-t border-line py-6 first-of-type:border-t-0 first-of-type:pt-0" aria-labelledby="report-chart-title">
+  <h2 id="report-chart-title" class="text-2xl font-semibold tracking-tight">{{C_TITLE}}</h2>
+  <p class="mt-2 max-w-2xl text-fg-muted">{{C_BODY}}</p>
+  <figure class="mt-4 rounded-lg border border-line bg-surface p-4">
+    <canvas id="report-chart-canvas" height="240" role="img" aria-label="{{C_ALT}}" data-chart="report"></canvas>
+    <figcaption class="mt-3 text-xs text-fg-subtle">{{C_CAPTION}}</figcaption>
+  </figure>
+  <p class="mt-6 text-sm font-semibold">Dados da série</p>
+  <div class="be-scroll-x mt-2 rounded-lg border border-line bg-surface">
+    <table class="be-table min-w-[480px]">
+      <caption>{{C_TABLE_CAPTION}}</caption>
+      <thead>
+        <tr>
+          <th scope="col">Período</th>
+          <th scope="col" class="text-right">Valor</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row" class="font-medium">{{C_ROW_1_PERIOD}}</th>
+          <td class="text-right tabular-nums">{{C_ROW_1_VALUE}}</td>
+        </tr>
+        <tr>
+          <th scope="row" class="font-medium">{{C_ROW_2_PERIOD}}</th>
+          <td class="text-right tabular-nums">{{C_ROW_2_VALUE}}</td>
+        </tr>
+        <tr>
+          <th scope="row" class="font-medium">{{C_ROW_3_PERIOD}}</th>
+          <td class="text-right tabular-nums">{{C_ROW_3_VALUE}}</td>
+        </tr>
+        <tr>
+          <th scope="row" class="font-medium">{{C_ROW_4_PERIOD}}</th>
+          <td class="text-right tabular-nums">{{C_ROW_4_VALUE}}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
