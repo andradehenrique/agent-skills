@@ -1,0 +1,149 @@
+#!/usr/bin/env python3
+"""Block catalog and renderer for brand-engine v0.5.
+
+A composed page is a shell plus an ordered list of blocks. Each block is one
+HTML fragment under ``assets/blocks`` carrying a ``<!-- BLOCK: name -->``
+marker and a ``data-block="name"`` root. :func:`render_block` fills it from two
+inputs:
+
+- ``mapping`` — the page title, purpose and the fixed ``DEMO_*`` tokens. The
+  caller already HTML-escaped these values.
+- ``content`` — the per-block slots from the BRIEF. The renderer escapes them
+  with :func:`html.escape` before insertion.
+
+A missing ``{{C_KEY}}`` slot becomes an empty string; the block's first opening
+tag receives ``data-scaffold="key1 key2"`` so ``check_page.py`` can fail the
+unfinished page without placing markup inside an attribute. Any other
+unreplaced ``{{...}}`` is a caller bug and raises :class:`BlockError`.
+
+``custom`` is a sentinel, not a catalog block: it renders
+``<!-- compose: custom section -->`` and never reads a file.
+
+Run the tests directly::
+
+    python3 skills/brand-engine/tests/test_blocks.py
+"""
+
+from __future__ import annotations
+
+import html
+import re
+from pathlib import Path
+
+# ---------------------------------------------------------------------------
+# Public contract
+# ---------------------------------------------------------------------------
+
+
+class BlockError(ValueError):
+    """An unknown block name or a block template left with placeholders."""
+
+
+#: Landing blocks first; Tasks 3-4 append the app, deck, report and social
+#: names here. ``custom`` is deliberately absent: it is a sentinel comment.
+BLOCK_NAMES: tuple[str, ...] = (
+    "hero-split",
+    "proof",
+    "steps",
+    "cta",
+)
+
+CUSTOM_BLOCK = "custom"
+CUSTOM_COMMENT = "<!-- compose: custom section -->"
+
+_BLOCK_DIR = Path(__file__).resolve().parents[1] / "assets" / "blocks"
+_CONTENT_TOKEN = re.compile(r"\{\{C_([A-Z0-9_]+)\}\}")
+_ANY_TOKEN = re.compile(r"\{\{([^{}]+)\}\}")
+_FIRST_TAG = re.compile(r"<[A-Za-z][^>]*>")
+
+
+def block_path(name: str) -> Path:
+    """Return the fragment path for a catalog ``name``; fail with the catalog."""
+
+    if name not in BLOCK_NAMES:
+        available = ", ".join(BLOCK_NAMES)
+        raise BlockError(
+            f"unknown block {name!r}; available blocks: {available}"
+        )
+    return _BLOCK_DIR / f"{name}.html"
+
+
+def render_block(
+    name: str,
+    mapping: dict[str, str],
+    content: dict[str, str] | None = None,
+) -> str:
+    """Render block ``name`` with already-escaped ``mapping`` and raw ``content``.
+
+    ``content`` values are escaped here, because they come from the BRIEF prose.
+    Missing content slots are replaced with an empty string and reported on the
+    block's first opening tag via ``data-scaffold``.
+    """
+
+    if name == CUSTOM_BLOCK:
+        return CUSTOM_COMMENT
+
+    path = block_path(name)
+    try:
+        template = path.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise BlockError(
+            f"cannot read block {name!r} at {path}: {exc}"
+        ) from exc
+
+    escaped_content: dict[str, str] = {}
+    for key, value in (content or {}).items():
+        escaped_content[str(key).upper()] = html.escape(str(value), quote=True)
+
+    missing: list[str] = []
+
+    def fill_content(match: re.Match[str]) -> str:
+        key = match.group(1)
+        if key in escaped_content:
+            return escaped_content[key]
+        missing.append(key)
+        return ""
+
+    text = _CONTENT_TOKEN.sub(fill_content, template)
+
+    for key, value in mapping.items():
+        text = text.replace("{{" + str(key) + "}}", str(value))
+
+    leftovers = _unique(_ANY_TOKEN.findall(text))
+    if leftovers:
+        names = ", ".join(leftovers)
+        raise BlockError(
+            f"block {name!r} has unreplaced placeholder(s): {names}"
+        )
+
+    if missing:
+        keys = " ".join(key.lower() for key in _unique(missing))
+        text = _mark_scaffold(text, keys)
+
+    return text
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+
+def _unique(values: list[str]) -> list[str]:
+    """Deduplicate while preserving first-seen order (template order)."""
+
+    return list(dict.fromkeys(values))
+
+
+def _mark_scaffold(text: str, keys: str) -> str:
+    """Add ``data-scaffold="keys"`` to the block's first opening tag."""
+
+    tag = _FIRST_TAG.search(text)
+    if tag is None:
+        raise BlockError("cannot mark data-scaffold: block has no opening tag")
+
+    opening = tag.group(0)
+    if opening.endswith("/>"):
+        marked = opening[:-2].rstrip() + f' data-scaffold="{keys}" />'
+    else:
+        marked = opening[:-1].rstrip() + f' data-scaffold="{keys}">'
+    return text[: tag.start()] + marked + text[tag.end() :]
