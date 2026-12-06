@@ -1,9 +1,10 @@
-"""Contract tests for the brand-engine v0.4 SKILL.md and README row.
+"""Contract tests for the brand-engine v0.5 SKILL.md and README row.
 
 The skill is the agent-facing contract: frontmatter, DESIGN.md as the canonical
-state inside ``brand/``, the eight formats, the online dependencies, the two
-gates, the propose-first UX, the lint gate and the output contract. Run with the
-stdlib runner:
+state inside ``brand/``, the eight formats, the experience types, the BRIEF,
+the shell/blocks composition path, the online dependencies, the two gates, the
+propose-first UX, the lint gate and the output contract. Run with the stdlib
+runner:
 
     python3 skills/brand-engine/tests/test_skill_contract.py
 """
@@ -78,8 +79,8 @@ def test_frontmatter_and_size() -> None:
     for term in ("brand", "manual", "landing", "deck", "report", "social", "app"):
         assert term in lowered, f"description must mention {term}"
 
-    assert re.search(r'(?m)^\s*version:\s*["\']?0\.4\.0["\']?\s*$', text), (
-        "frontmatter version must be 0.4.0"
+    assert re.search(r'(?m)^\s*version:\s*["\']?0\.5\.0["\']?\s*$', text), (
+        "frontmatter version must be 0.5.0"
     )
     lines = len(text.splitlines())
     assert lines < 500, f"SKILL.md must stay under 500 lines (found {lines})"
@@ -89,13 +90,62 @@ def test_frontmatter_and_size() -> None:
     assert "<HARD-GATE>" in text and "</HARD-GATE>" in text, "missing <HARD-GATE> block"
 
 
-def test_skill_declares_v04_contract() -> None:
+def test_skill_declares_v05_contract() -> None:
     text = read_skill()
-    assert 'version: "0.4.0"' in text
+    assert 'version: "0.5.0"' in text
     assert "brand/DESIGN.md" in text
     assert "npx -y @google/design.md@0.4.0 lint" in text
     assert "recipes.md" in text and "iconography.md" in text
     assert "migrate_brand_json.py" in text
+
+
+def test_skill_documents_the_composition_contract() -> None:
+    text = read_skill()
+    lowered = text.lower()
+
+    for term in ("BRIEF.md", "--starter", "data-experience", "data-composition"):
+        assert term in text, f"SKILL.md must document {term!r}"
+    for term in (
+        "surface",
+        "application",
+        "local server",
+        "file://",
+        "scaffold",
+        "views",
+        "links",
+    ):
+        assert term in lowered, f"SKILL.md must document {term!r}"
+
+    # The output contract is the BRIEF plus the brand folder and app pages.
+    assert re.search(r"(?m)^BRIEF\.md\b", text), (
+        "the output tree must list BRIEF.md"
+    )
+    assert re.search(r"(?m)^app/", text), "the output tree must list app/"
+
+    # Composition is the default; the old full-page renderer is explicit.
+    assert re.search(r"(?i)composition|compose", text), (
+        "SKILL.md must document the composition path"
+    )
+    assert re.search(r"(?i)shell.{0,200}blocks|blocks.{0,200}shell", text), (
+        "SKILL.md must document shell plus blocks"
+    )
+
+
+def test_single_file_gate_allows_internal_html_navigation() -> None:
+    text = read_skill()
+    gate = re.search(
+        r"<HARD-GATE>\s*\*\*Pages are single-file\.\*\*(.*?)</HARD-GATE>",
+        text,
+        re.DOTALL,
+    )
+    assert gate, "SKILL.md must keep the single-file hard gate"
+    gate_text = gate.group(0).lower()
+    assert "internal" in gate_text and ".html" in gate_text, (
+        "the single-file gate must allow internal .html navigation links"
+    )
+    assert "runtime asset" in gate_text, (
+        "the single-file gate must limit the rule to runtime assets"
+    )
 
 
 def test_skill_documents_demo_and_real_content() -> None:
@@ -258,6 +308,32 @@ def test_skill_output_contract() -> None:
         "SKILL.md must keep brand.json out of the normal flow"
     )
     assert re.search(r"(?i)lint", text), "SKILL.md must document the lint gate"
+
+
+def test_references_document_composition() -> None:
+    formats = (ROOT / "references" / "formats.md").read_text(encoding="utf-8")
+    discovery = (ROOT / "references" / "discovery.md").read_text(encoding="utf-8")
+    recipes = (ROOT / "references" / "recipes.md").read_text(encoding="utf-8")
+
+    for term in ("BRIEF.md", "surface", "--starter", "blocks"):
+        assert term in formats, f"formats.md must document {term!r}"
+    assert re.search(r"(?i)shell", formats), "formats.md must document the shell"
+
+    for term in ("Experiência", "Anatomia", "Interações"):
+        assert term in discovery, f"discovery.md must document {term!r}"
+    assert re.search(r"(?i)application|surface", discovery), (
+        "discovery.md must classify surface and application experiences"
+    )
+
+    assert "BRIEF" in recipes, (
+        "recipes.md must state that composition comes from the BRIEF"
+    )
+    assert re.search(r"(?i)recipe.{0,160}(chrome|container|density)", recipes), (
+        "recipes.md must define a recipe as chrome, container and density"
+    )
+    assert re.search(r"(?i)composition.{0,100}BRIEF|BRIEF.{0,100}composition", recipes), (
+        "recipes.md must say the composition comes from the BRIEF, not the recipe"
+    )
 
 
 def test_publish_gate() -> None:

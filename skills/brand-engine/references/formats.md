@@ -1,28 +1,41 @@
 # Formats — eight formats, eight jobs, one system
 
-`scripts/new_page.py` turns an approved `DESIGN.md` into one self-contained
-HTML **starter page** per format. The starter has default sections and copy
-slots; it is a ponto de partida, not a finished page and not a mold (não é
-molde). Compose from
-`components.md` and `sections.md`, guided by `design.composition.direction`.
+`scripts/new_page.py` turns an approved `DESIGN.md` into a self-contained HTML
+**starter page** per format. Delivery defaults to a shell + blocks composition
+planned by `BRIEF.md`; `--starter` explicitly renders the full starter with its
+default sections and demo copy slots. Either way it is a ponto de partida, not
+a finished page and not a mold (não é molde). Compose from `components.md` and
+`sections.md`, guided by `design.composition.direction` and the BRIEF's page
+map.
 
 ## Sumário
 
-- [Format vs application](#format-vs-application)
+- [Starter vs shell vs blocks](#starter-vs-shell-vs-blocks)
+- [The BRIEF — the experience plan](#the-brief--the-experience-plan)
+- [Format vs experience](#format-vs-experience)
 - [Format map](#format-map)
 - [Format → recipe map](#format--recipe-map)
 - [Manual and brand-kit](#manual--the-approval-artifact)
 
 ```bash
+# composed page: shell + the blocks named in the BRIEF
+python3 <skill>/scripts/new_page.py --brand brand/DESIGN.md --brief BRIEF.md \
+  --page <page-file> --out <dir> [--theme light|dark|system|light-only|dark-only] [--force]
+
+# empty delivery shell; add --starter for the full starter page
 python3 <skill>/scripts/new_page.py --brand brand/DESIGN.md --format <fmt> \
-  --title "..." --out <name>.html [--theme light|dark|system|light-only|dark-only] [--force]
+  --title "..." --out <name>.html [--starter] [--theme ...] [--force]
 ```
 
 | Call | Contract |
 |---|---|
-| `new_page(fmt, brand_path, title, out, theme=None, force=False)` | -> `Path` of the written file; `brand_path` is a `DESIGN.md`. |
+| `new_page(fmt, brand_path, title, out, theme=None, force=False)` | -> `Path` of the written full starter; `brand_path` is a `DESIGN.md`. |
 | `render_page(fmt, brand, title, theme=None, sections=None)` | -> HTML string, no I/O; `brand` is the parsed dict. `sections` is either an anchor-id → label nav map (every key must be a lowercase slug and every label 1–40 single-line characters, else `ValueError`) or the DESIGN.md heading → prose map used by `manual`; a manual heading or a multi-line value marks the whole dict as prose. |
-| `--out` | An `.html`/`.htm` file, or a directory where `<fmt>.html` is written. |
+| `new_shell(fmt, brand_path, title, out, theme=None, force=False)` | -> `Path` of an empty delivery shell with the head, theme, logo, chrome, empty `<main>` and scripts. |
+| `new_composition(brief_path, page_file, brand_path, out, theme=None, force=False)` | -> `Path` of one BRIEF page assembled from its blocks. |
+| `--out` | An `.html`/`.htm` file, or a directory where `<fmt>.html` is written; with `--brief`, a directory where the page's `file` path is written. |
+| `--brief` / `--page` | `--brief` loads the page map; `--page` selects a page file and is required when the map has more than one page. `--format`/`--title` are optional and, if passed, must match the page. `--format brand-kit` rejects `--brief`; `--format manual --brief` summarizes the whole map and takes no `--page`. |
+| `--starter` | Renders the full starter page, with demo copy in demo mode (old behavior). It is opt-in, incompatible with `--brief`, and ignored by `manual`/`brand-kit`. |
 | `--theme` | `light`, `dark`, `system`, `light-only` or `dark-only`; `None` follows `design.theme.default`. Single-mode brands are locked and render no toggle. |
 | `--force` | Required to replace an existing file; nothing is overwritten silently. |
 
@@ -32,15 +45,81 @@ Fonts link, the generated `theme.css` + `tailwind-theme.css`, the no-flash theme
 script, the logo lockup and the theme toggle (when the brand has both modes).
 Iconify loads only on `manual`, `onepage`, `report`, `app` and `brand-kit`;
 Chart.js only on `report`, `app` and `brand-kit`; `placehold.co` appears only
-where the composition needs an image. Every page has one `<main>`, one `<h1>`,
-semantic tokens only, and must pass `check_page.py` with zero ERROR before
-delivery.
+where the composition needs an image. Every finished page has one `<main>`, one
+`<h1>`, semantic tokens only, and must pass `check_page.py` with zero ERROR
+before delivery. An empty shell is unfinished and is expected to report the
+missing `<h1>` until it is composed.
+
+## Starter vs shell vs blocks
+
+| Layer | What it is | Marker |
+|---|---|---|
+| **Shell** | `<head>`, theme, Tailwind, fonts, logo, sprite, header/footer/toggle, empty `<main>` and scripts. It guarantees tokens, a11y and CDNs but contains no page argument. | `data-composition="shell"` |
+| **Blocks** | Reusable section fragments in `assets/blocks/*.html`, named in the BRIEF. Each uses semantic tokens and primitives, carries `data-block`, and gets `data-scaffold="<slots>"` while a content slot is missing. | `data-block`, `data-scaffold` |
+| **Composed page** | Shell + the blocks the BRIEF selected, with `content[block][slot]` copy and the format's recipe. The default delivery. | `data-composition="composed"` |
+| **Starter page** | The old full-page renderer: a skeleton with every default section and, in demo mode, demo copy from `## Demo`. It is opt-in through `--starter`. | `data-composition="starter"` |
+
+`manual` and `brand-kit` are system artifacts, not delivery compositions: they
+stay full pages and ignore `--starter`. A composed page without blocks leaves
+`<!-- compose: ... -->` and `data-scaffold="blocks"` in `<main>`, which the
+checker fails. A block name outside the catalog fails with the list of available
+blocks; the `custom` sentinel is not a catalog block and only leaves
+`<!-- compose: custom section -->` for handwritten HTML. The catalog is
+vocabulary, not a checklist: a page may replace a block with its own section as
+long as it keeps the anatomy and the signature.
+
+## The BRIEF — the experience plan
+
+`BRIEF.md` is Markdown with the human plan (audience, jobs, proposition,
+signature, flows, content, acceptance) plus a fenced ````yaml` block that the
+generator reads. The first YAML block is the contract:
+
+```yaml
+type: application          # formats | surface | application
+pages:
+  - role: landing          # landing | app | deck | report | social | surface
+    format: onepage        # onepage | app | deck | report | social | blank
+    file: index.html       # normalized relative path, no `..`
+    title: "Despacho sem planilha"
+    nav: Início
+    blocks: [hero-split, proof, steps, cta]
+    interactions: []       # optional; the page's flows/actions
+    content:               # optional: content[block][slot] strings
+      hero-split:
+        eyebrow: "Operação de campo"
+        body: "A operação inteira em uma tela."
+  - role: app
+    format: app
+    file: app/index.html
+    title: "Despacho do dia"
+    nav: Despacho
+    blocks: [app-board, app-states]
+    interactions: [assign-crew, change-status, filter-turn]
+```
+
+- `role` is required on every page and chooses the shell, chrome, container and
+  scripts. `format` chooses the base grammar. An optional page `recipe` records
+  intent in the BRIEF and manual; generation resolves the format's recipe from
+  the `DESIGN.md` `Receitas` map, so change that map to change a delivered
+  page's frame.
+- `file` is unique, relative and normalized; `title` is the `<title>`, and
+  `nav` is the short link label in shared chrome.
+- `blocks` is the ordered section list. Empty or absent means the shell with a
+  composition comment plus a scaffold marker.
+- `content` is a nested block → slot map. A flat map is rejected instead of
+  silently degrading into a scaffold; missing slots become empty and mark the
+  block with `data-scaffold`. Without content, the agent writes the copy; the
+  generator does not invent it.
+- `surface` has exactly one page with role `surface`. `application` has at least
+  one page with role `app`, and every application page is still self-contained.
+- The BRIEF never duplicates tokens: `DESIGN.md` remains the brand state. Start
+  from [brief-template.md](../assets/brief-template.md).
 
 ## Starter page, not mold
 
-- The skeleton is ponto de partida: keep, cut, merge or add sections until the
-  argument is right. A page that only fills the default slots usually looks like
-  every other page.
+- The shell and the selected blocks are ponto de partida: keep, cut, merge or
+  add sections until the argument is right. A page that only fills the default
+  slots usually looks like every other page.
 - Sections give the vocabulary; `components.md` gives the markup; this file
   gives the format's job. The composition direction (direção de composição)
   gives the hierarchy: `editorial` (large headline, reading column, images with
@@ -55,7 +134,7 @@ delivery.
 
 ## Format map
 
-| Format | Job | Default starter |
+| Format | Job | Default sections |
 |---|---|---|
 | `manual` | Governs: approval artifact and source of truth. | Purpose, voice, colors, type, logo, grid, icons, imagery, components, composition, applications, signature. |
 | `brand-kit` | Proves: the living proof and format menu. | Logo, colors, feedback, charts, type, icons, imagery, components, mini cases. |
@@ -63,39 +142,53 @@ delivery.
 | `report` | **Explica**: conclusion first, evidence next. | Cover, executive summary, data, trend, findings, recommendations. |
 | `deck` | **Apresenta**: one idea per slide. | Cover, divider, assertion, big number, quote, closing. |
 | `social` | **Interrompe**: one idea per frame. | 1080×1080 feed, 1080×1920 story, 1080×1350 image mockups. |
-| `app` | **Opera**: the product surface. | Topbar, sidebar, page header, stats, list, states, chart, dialog form. |
+| `app` | **Opera**: one `surface` screen or one page of an application. | Topbar, sidebar, page header, stats, list, states, chart, dialog form. |
 | `blank` | Hosts: cartaz, convite, menu, cheatsheet or any custom page. | Logo, `h1`, purpose, attribute chips, theme toggle. |
 
 In one line: **onepage vende, report explica, deck apresenta, social interrompe,
 app opera, brand-kit prova; manual governa.** The manual sets the rules; the
 brand-kit is the proof; the other formats apply them. The delivery is 2–3
-formats chosen for the context, not every file.
+formats chosen for the context, not every file. The format map describes the
+job, not a fixed anatomy: the BRIEF and blocks decide the sections.
 
-## Format vs application
+## Format vs experience
 
-A **format** is one page with one job. An **application** is a multi-page
-presence that proves the brand in the category it actually lives in: a
-developer's personal site with notes, projects and mini apps; a photographer's
-portfolio by series; a marketplace brand's institutional page, catalog and
-product detail; a restaurant's menu, story and reservations; a museum's
-exhibitions and visit page; or a product's navigable app.
+Three terms stop being confused:
 
-Do not assume every brand ends in a product or dashboard. After the route and
-the manual, when the niche calls for a multi-page presence, propose **one**
-application with 2–3 candidates and a one-line “why”; the user reacts to it. It
-is not a mandatory gate and not a new script:
+| Term | What it is | Example |
+|---|---|---|
+| **Format** | One page with one job. | `onepage`, `deck`, `report`, `social`, `blank`, `app` |
+| **Surface** | One product screen: a dashboard or operational panel. | Queue, trend, exceptions, states |
+| **Application** | A product experience with flows and multiple pages/views. | An ATS with jobs, candidate, schedule and first day |
 
-1. The agent writes a short `BRIEF.md` for the chosen application: audience,
-   jobs, page map, fictional data, interactions and acceptance.
-2. It generates each page with the existing `new_page.py` (`app` or `blank`).
-3. It composes the shell and pages with the brand tokens/components; the script
-   only assembles the head, theme, logo and validation.
-4. It runs `check_page.py` on every page and checks internal links, demo labels
-   and consistency across the set.
+- `formats`: the delivery is 2–3 independent pieces; no app is forced.
+- `surface`: one `app` screen is a complete delivery, not a failed application.
+- `application`: the brand lives in a product flow (create, triage, schedule,
+  track); it is multi-page (`app/index.html`, `app/ordem.html`, …) or
+  single-file multi-view (`[data-view]` + switcher).
 
-If the context only needs a landing, report or deck, skip the application and
-say so. The manual governs, the brand-kit proves the components, and the
-application proves the brand in its own category.
+Do not assume every brand ends in a product or dashboard. Propose the
+experience from P1/P2/P7 and the job, with one line of “why”; the user reacts
+to it. It is not a mandatory gate, but an application requires a complete
+`BRIEF.md` and never proceeds without one:
+
+1. Write the `BRIEF.md` page map for the chosen experience: audience, jobs,
+   pages, blocks, interactions, signature, content and acceptance.
+2. Generate each page with `new_page.py --brief BRIEF.md --page <file>` (`app`
+   or `blank`); the app shell builds topbar/sidebar links from the `app` pages.
+3. Compose the blocks with the brand tokens/components; the script assembles
+   the head, theme, logo and validation but does not invent copy.
+4. Run `check_page.py --brief BRIEF.md --root <dir>` on every page, resolve
+   internal links, and exercise the flows over a local server; then confirm each
+   page also opens via `file://`.
+
+Application quality bar: at least 3 views/pages and 2 real flows; the checker
+warns below two views/internal `.html` links combined. Actions change content (assign,
+move, create, schedule, filter), states empty/loading/error are reachable, and a
+dialog open is not a flow by itself. If the context only needs a landing,
+report or deck, choose `formats` and say so. The manual governs, the brand-kit
+proves the components, and the application proves the brand in its own
+category.
 
 ## Format → recipe map
 
@@ -118,8 +211,9 @@ route proposes one recipe per delivered format with a line of why. See
 To customize a format's recipe, sobrescreva o mapa no `DESIGN.md` (metadata row
 `Receitas`, as `onepage=showcase`) or set `design.composition.recipes[fmt]`.
 `recipe_for` prefers the per-format entry, then the brand-wide `receita`, then
-the default above. The recipe changes the chrome and the container, not the
-skeleton: keep composing the sections for the argument.
+the default above. The recipe changes the chrome, the container and the density,
+not the composition: the BRIEF and blocks keep choosing the sections for the
+argument.
 
 ## Copy that inherits the voice
 
@@ -177,10 +271,12 @@ family and usage; imagery treatment; components; composition rules; applications
 - The checker requires the misuse terms recolor/rotate/stretch/replace and a
   breathing-area comment.
 
-The manual is the mandatory approval gate. Present its path and a short
-checklist, ask for an explicit `ok`, and only then set `| Aceite | true |` in the
-`DESIGN.md` `## Overview` metadata table. No script blocks the next phase, so you
-are the enforcement.
+Pass `--brief BRIEF.md` to render the **Composição e aplicação** summary: the
+experience type, page map, per-page signature and interactions. The manual is
+the mandatory approval gate and approves the brandbook and the experience plan
+together. Present its path and a short checklist, ask for an explicit `ok`, and
+only then set `| Aceite | true |` in the `DESIGN.md` `## Overview` metadata
+table. No script blocks the next phase, so you are the enforcement.
 
 ## brand-kit — the proof
 
@@ -278,12 +374,26 @@ Example: **“A mostra fecha domingo.”** · [placeholder — horário] · [pla
 Default shell: topbar with mobile disclosure, sidebar on desktop, page header,
 stats, table/list with filters, empty/loading/error states, a chart with a table
 fallback, a native `<dialog>` modal and a form. Same tokens, more compact rhythm
-for the context; **no product flavor** and no fake product name.
+for the context; **no product flavor** and no fake product name. The default
+delivery is this shell composed with blocks (`app-board`, `app-detail`,
+`app-schedule`, `app-form`, `app-states`) or with your own markup; `--starter`
+renders the full single-screen dashboard.
 
+- `surface`: one screen is the whole delivery. Its default section nav is
+  acceptable; `data-experience="surface"` and a single `h1` keep it honest.
+- `application`: the BRIEF's `app` pages, or one page holding several
+  `[data-view]` views. The shell builds the topbar and sidebar links from the
+  page map and marks the current page with `aria-current`; every page carries
+  `data-experience="application"`. Multi-page and single-file multi-view are
+  both valid; navigation changes the page or `[data-view]`, not just a fragment.
+- Application actions change content: assign, move, create, schedule, filter.
+  Empty/loading/error states are reachable; forms validate and confirm; a dialog
+  opening is not a flow. The checker warns when an application has fewer than
+  two views/internal `.html` links combined.
 - A11y: landmarks, a skip link, keyboard access, visible focus, `<dialog>` for
   modal focus trapping, labels on every control.
-- The layout is a starter: a settings page may drop stats and the chart; a
-  dashboard may promote the trend. Keep the operational job and the states.
+- The layout is a starting point: a settings page may drop stats and the chart;
+  a dashboard may promote the trend. Keep the operational job and the states.
 - `app` is exempt from the sprite/breathing-area checker rule; the generated page
   still injects the sprite, and its visible lockup is inline in the topbar.
 
@@ -298,9 +408,17 @@ semantic tokens, compose from the section catalog and run the checker.
 
 - [ ] The format job is respected: vende / explica / apresenta / interrompe /
       opera / prova / governa.
-- [ ] The skeleton was treated as a starting point, not a mold; sections were
-      composed for this argument.
+- [ ] The skeleton, shell or blocks were treated as a starting point, not a
+      mold; sections were composed for this argument.
+- [ ] The BRIEF page map matches the delivered files; every page has `role`,
+      `format`, `file`, `title` and `nav`, with `blocks`/`interactions` where
+      the plan needs them; an application has 3+ views/pages and 2 real flows.
 - [ ] Composition direction, measure and grid guided the layout.
+- [ ] No delivery page is left as `data-composition="starter"` or `"shell"`;
+      no `[data-scaffold]` remains.
+- [ ] `data-experience` matches the role (`formats`, `surface`,
+      `application`); internal `.html` links resolve and `aria-current` marks
+      the current application page.
 - [ ] Copy is not duplicated across formats; the angle changes with the job.
 - [ ] In demo mode the page carries `data-content="demo"`, `data-demo-label="demo"`
       and the visible localized demo note, has no `[placeholder]`, and every
@@ -309,7 +427,10 @@ semantic tokens, compose from the section catalog and run the checker.
       base/date `[placeholder]`.
 - [ ] Every real-mode placeholder is listed in the delivery **Nota**; demo
       content is listed as fiction with “substitua antes de publicar”.
-- [ ] `check_page.py` reports zero ERROR on the file.
+- [ ] `check_page.py` reports zero ERROR on the file; composed pages were
+      checked with `--brief BRIEF.md --root <dir>`.
 - [ ] 375px has no horizontal scroll; light/dark and keyboard were checked.
+- [ ] Surface/application flows were exercised over a local server and every
+      page also opens via `file://`.
 - [ ] Deck overflow and social safe zones were checked; social is described as a
       mockup, not an export.

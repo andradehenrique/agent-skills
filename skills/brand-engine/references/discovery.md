@@ -16,8 +16,9 @@ user can react to.
 - **Granularidade sob demanda:** the default flow does not ask about radius,
   spacing or scale. If the user asks to control it ("quero ajustar o radius"),
   open the control and record the choice in `brand/DESIGN.md`.
-- The route already carries the proposed system. Keep one short summary (palette,
-  type, shape, composition, recipe per format) next to it; there is no third
+- The route already carries the proposed system, the experience, the anatomy
+  and the interactions. Keep one short summary (palette, type, shape,
+  composition, experience, recipe per format) next to it; there is no third
   gate. The manual gate remains the only mandatory gate.
 - `DESIGN.md` is the state. "Ajusta X" updates the manual and the brand-kit,
   restyles the delivered formats in place (theme blocks only, copy preserved),
@@ -27,8 +28,8 @@ user can react to.
   carries the demo note; in `Conteúdo | real` ask once for a missing fact, and
   if it stays missing write `[placeholder]` and keep going.
 
-Do not generate `DESIGN.md`, `theme.css`, `logo.svg` or any HTML before the
-user confirms one route (Gate 1).
+Do not generate `DESIGN.md`, `BRIEF.md`, `theme.css`, `logo.svg` or any HTML
+before the user confirms one route (Gate 1).
 
 ## The closed question list (7)
 
@@ -82,11 +83,14 @@ line. Every route uses the same fields so the user can compare:
 | Field | What it must contain |
 |---|---|
 | **Ideia** | One sentence: the visual and verbal bet. |
+| **Experiência** | `formats` (2–3 independent pieces), `surface` (one operational screen) or `application` (a product with flows and multiple pages/views), with a one-line why. |
+| **Anatomia** | Per page or format, the section sequence and the signature gesture that makes it this brand. |
+| **Interações** | The main flows and actions when there is a surface/application; empty for a pure formats set. |
 | **Paleta** | Named colors with their roles: `canvas`, `surface`, `ink`, `primary`, optional `accent` and `support[]`. |
 | **Tipografia** | Display + body direction, weights and fallback. |
 | **Forma** | Radius profile (`sharp`/`soft`/`round` or custom), unit `4`/`8`, shadows. |
 | **Composição** | Direction (`editorial`/`structured`/`poster`/`minimal`), measure and grid. |
-| **Receita** | The proposed recipe per delivered format (`launch`/`showcase`/`catalog`/`app`/`document`/`editorial`/`poster`) with a one-line why. |
+| **Receita** | The proposed recipe per delivered format (`launch`/`showcase`/`catalog`/`app`/`document`/`editorial`/`poster`) with a one-line why. The recipe is chrome, container and density; the composition comes from the BRIEF and blocks. |
 | **Chrome** | The header/footer the recipe implies (bar, minimal, band, shell, columns, utility, none). |
 | **Container** | The width policy the recipe implies (contained, full, catalog, shell, reading). |
 | **Ícones** | Family (`fluent`/`lucide`/`phosphor`/`tabler`) and size. |
@@ -98,22 +102,42 @@ line. Every route uses the same fields so the user can compare:
 A route is not a mood board and not a final theme. It is a defensible choice the
 user can approve or reject before any file is generated.
 
-## Application proof (optional)
+## Experience — formats, surface or application
 
-The 2–3 formats are the delivery. When the brand's category clearly calls for a
-multi-page presence, also propose **one application** with 2–3 candidates and one
-line of why: personal site with notes/projects/mini apps, portfolio by series,
-institutional + catalog + product detail, menu + story + reservations,
-exhibitions + visit, or a navigable product. Do not force a product/dashboard on
-a photographer or a storefront on a consultant. The user reacts to the proposal;
-this is not a mandatory gate. The chosen application is built with the existing
-`new_page.py` (one page at a time, `app` or `blank`), a short `BRIEF.md`, and the
-same tokens/components; no new application script is required.
+The route proposes one experience from P1/P2/P7 and the job, not from a new
+question:
+
+| Experience | When it fits | Delivery |
+|---|---|---|
+| `formats` | The job is a site, deck, report or social set; no product screen is needed. | 2–3 independent pieces. |
+| `surface` | "I need an internal dashboard/panel": one screen for a queue, trend, exceptions or status. | One `app` page; multi-page is not forced. |
+| `application` | The brand lives in a product with flows: create, triage, schedule, track. | A navigable set of pages/views with interactions. |
+
+Application contract when it is proposed:
+
+- An application requires a complete `BRIEF.md`; a short BRIEF is recommended
+  for `formats` and `surface`. `DESIGN.md` remains the only token source.
+- At least 3 views/pages and 2 real flows. The checker warns below two
+  views/internal `.html` links combined; the quality bar is the higher one.
+- Persistent navigation with `aria-current`; links resolve to files that exist.
+  A single-file multi-view product uses `[data-view]` and a switcher; every page
+  stays self-contained.
+- Actions change content (assign, move, create, schedule, filter), not just open
+  a dialog. Empty, loading and error states are reachable; forms validate and
+  confirm; state persists when it makes sense.
+- `data-experience="application"` only on the app pages. A landing that links to
+  the app stays `formats`; a one-screen dashboard is `surface`.
+
+Do not force a product/dashboard on a photographer or a storefront on a
+consultant. If the category only needs a landing, report or deck, choose
+`formats`. Application pages are built with `new_page.py --brief`; no new
+application script exists.
 
 **Proponha a receita, o chrome e o container na rota.** They are proposals, not
 questions: the user reacts to "proponho `launch` para a landing e `document`
 para o relatório, com bar e leitura de 896px". Never ask the user to pick a
-container width or a chrome variant; granularity stays on demand.
+container width or a chrome variant; granularity stays on demand. A recipe
+never chooses the anatomy: composition comes from the BRIEF and blocks.
 
 ## Worked routes — Omnia Labs
 
@@ -124,6 +148,9 @@ P7 landing + report.
 
 ### Rota A — Método Aberto (recomendada)
 **Ideia:** papel e tinta para explicar um método técnico sem hype.
+**Experiência:** `formats` — landing e relatório independentes, sem app.
+**Anatomia:** landing hero → prova → mecanismo → CTA; relatório resumo → dados → achados → recomendações.
+**Interações:** uma CTA na landing; nenhum fluxo de produto.
 **Paleta:** Papel `#FBF8F1` (canvas), Giz `#FFFFFF` (surface), Tinta `#1E1C17` (ink), Petróleo `#0F5A6B` (primary), Areia `#E8DFCE` (accent), Oliva `#7C8363` (support).
 **Tipografia:** Newsreader 600 + Source Sans 3 400; escala 16/1.25, fallback Georgia/system-ui.
 **Forma:** radius `soft` (4/8/12/16/24), unit `8`, shadows `soft`.
@@ -139,6 +166,9 @@ P7 landing + report.
 
 ### Rota B — Sinal Técnico
 **Ideia:** a marca se comporta como um painel de sinais: contraste alto, dados primeiro.
+**Experiência:** `surface` — um painel operacional de uma tela; o relatório é peça separada.
+**Anatomia:** relatório resumo → indicadores → tabela → achados; app topbar → indicadores → tabela → estados.
+**Interações:** filtrar por status e abrir o detalhe de um sinal.
 **Paleta:** Grafite `#15181C` (canvas), Carvão `#20252B` (surface), Gelo `#F2F5F7` (ink), Ciano `#1B7F8C` (primary), Âmbar `#D99A2B` (accent).
 **Tipografia:** display sans condensada 700 + corpo mono 400; escala 16/1.2.
 **Forma:** radius `sharp` (0/0/2/4/4), unit `4`, shadows `none`.
@@ -154,6 +184,9 @@ P7 landing + report.
 
 ### Rota C — Caderno de Campo
 **Ideia:** a marca é um caderno de anotações: próximo, datado, com margem para comentário.
+**Experiência:** `formats` — landing e social, sem app.
+**Anatomia:** landing hero → prova → história → CTA; social um quadro por ideia.
+**Interações:** nenhuma além da CTA e do tema; o social é mockup.
 **Paleta:** Papel `#F7F3E8` (canvas), Branco `#FFFFFF` (surface), Tinta `#232019` (ink), Musgo `#4F6248` (primary), Ocre `#C58B3C` (accent), Azul `#3D5A80` (support).
 **Tipografia:** display serifada 500 + corpo humanista 400; escala 16/1.3.
 **Forma:** radius `round` (8/12/16/24/9999), unit `8`, shadows `soft`.
@@ -184,6 +217,15 @@ does not answer, stop; do not guess a route.
       field.
 - [ ] Proposed system summarized (palette roles, type, shape, composition);
       fine-grained controls only on demand.
-- [ ] Recipe, chrome and container proposed per format with a one-line why.
-- [ ] A multi-page application proposed only when the brand's category calls for it, with 2–3 candidates and one line of why.
+- [ ] Experience proposed (`formats`, `surface` or `application`) with one line
+      of why; `application` carries its flows, `surface` is not forced to
+      multi-page.
+- [ ] Anatomy and interactions proposed per page/format, including the signature.
+- [ ] Recipe, chrome and container proposed per format with a one-line why; the
+      recipe is the frame, not the composition.
+- [ ] A multi-page application proposed only when the brand's category calls for
+      it, with 2–3 candidates and one line of why.
+- [ ] After Gate 1, an application has a complete `BRIEF.md` page map;
+      `formats`/`surface` may use a short one but never proceed with an
+      invented application.
 - [ ] One route explicitly approved before Phase 2.

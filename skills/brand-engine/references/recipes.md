@@ -1,9 +1,10 @@
-# Recipes — the composition grammar
+# Recipes — the frame grammar
 
-A recipe is not a format and not a new skeleton. It is the grammar that wraps a
-skeleton: which header and footer chrome, which theme toggle, which main
-container and which density the page uses. The format decides the content; the
-recipe decides the frame around it.
+A recipe is not a format, a new skeleton or a composition plan. It is the
+grammar of the frame: which header and footer chrome, which theme toggle, which
+main container and which density the page uses. The composition comes from the
+BRIEF and blocks; the recipe supplies only chrome, container and density around
+it. The format decides the content job; the recipe decides the frame.
 
 `scripts/recipes.py` owns the binding tables (`HEADER`, `FOOTER`, `TOGGLE`,
 `CONTAINER`, `DENSITY`) and the layout widths in `build_theme.LAYOUT_RECIPES`.
@@ -18,7 +19,8 @@ Formats (`onepage`, `report`, `deck`, `social`, `app`, `manual`, `brand-kit`,
 `editorial`, `poster`) are page grammars. `catalog` and `editorial` prove variety
 inside `onepage` and `blank`; the skill never creates a `store` or `article`
 skeleton. The route proposes a recipe per delivered format with one line of
-"why"; the user reacts to it instead of answering a questionnaire.
+"why"; the user reacts to it instead of answering a questionnaire. A recipe
+never chooses the page anatomy: the BRIEF's page map and blocks do.
 
 Selection precedence in `recipe_for(fmt, design)`:
 
@@ -27,6 +29,24 @@ Selection precedence in `recipe_for(fmt, design)`:
 3. `DEFAULT_RECIPE[fmt]` — the starter for that format.
 
 An unknown recipe name fails loudly. Never guess or silently fall back.
+
+## Recipe vs composition
+
+| Layer | Decides | Does not decide |
+|---|---|---|
+| `BRIEF.md` | Experience type, page map, roles, blocks, interactions, signature, acceptance. | Tokens, chrome or container width. |
+| Blocks | The sections inside `<main>` and their internal hierarchy. | Header, footer, toggle or page count. |
+| Recipe | Header/footer/toggle variant, container width and density. | Page anatomy, block list or number of pages. |
+| `--starter` | The full demo copy and default sections of the old renderer. | The composition of a delivery page. |
+
+A recipe change is a frame change, not a recomposition: it swaps chrome,
+container and density while the blocks and copy stay. Point the `Receitas` row
+at the new name and regenerate explicitly with `--force`; `--restyle` keeps the
+current `data-recipe` on purpose. A page-level `recipe` in the BRIEF is recorded
+in the manual, but `recipe_for` reads `design.composition` (the `Receitas` map),
+so the generated frame comes from there. Changing the page map, the block order
+or the flows is recomposition and updates the BRIEF, the manual and the affected
+pages.
 
 ## The seven recipes
 
@@ -179,8 +199,9 @@ priority.
 - The recipe is a starting point with **named deviations**. A `launch` may use
   a `document` section for a proof block; a `showcase` may contain a `catalog`
   strip. The manual records the deviation.
-- Changing the recipe is a composition change, not a restyle of the palette.
-  `--restyle` keeps the page's `data-recipe` on purpose.
+- Changing the recipe is a frame change, not a restyle of the palette and not a
+  recomposition of the page. `--restyle` keeps the page's `data-recipe` on
+  purpose; pass a new recipe only with an explicit regeneration.
 - A recipe that repeats the same container for every section is being used as a
   template, not as grammar. Vary the width by section: bleed, contained, then
   reading.
@@ -198,8 +219,10 @@ priority.
 ## Checklist
 
 - [ ] Every delivered format has a proposed recipe and a one-line why.
+- [ ] The BRIEF and blocks define the composition; the recipe only frames it.
 - [ ] The recipe names come from the seven; an unknown name was rejected.
-- [ ] The starter uses the recipe's container and chrome, not a global width.
+- [ ] The shell/page uses the recipe's container and chrome, not a global width.
+- [ ] `--starter` was not used for a delivery unless the user asked to prototype.
 - [ ] Wide blocks bleed while the reading column stays at the measure.
 - [ ] Any deviation from the recipe is named in the manual.
 - [ ] The manual's Receitas table shows the effective recipe per format.

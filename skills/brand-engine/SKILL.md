@@ -2,7 +2,7 @@
 name: brand-engine
 description: Use when someone has a vague brand idea, a loose color, a missing logo, or reference screenshots and needs a defensible, flexible identity turned into a valid DESIGN.md, an approved HTML brand manual, a brand-kit, and 2–3 HTML formats (landing, deck, report, social, app) built with Tailwind v4, Iconify, Chart.js and placehold.co. Also use when asked to "create a brand", "build a brand guide", "make a one-pager with my brand", "turn this into slides", or to restyle a page for a new brand. Not for .pptx, PDF, Word or e-mail export, social image export, production React/Vue components, or a complete e-commerce build.
 metadata:
-  version: "0.4.0"
+  version: "0.5.0"
 ---
 
 # Brand Engine
@@ -15,9 +15,9 @@ Brand Engine takes the material a small team actually has — a loose color, a l
 
 The state is `brand/DESIGN.md`: normative tokens in YAML front matter, the discovery decisions in a readable metadata table, and the brandbook in prose. It is a valid `@google/design.md` document, so `npx lint` can check it and an agent can read it without a parser. The other artifacts are projections of that document: `theme.css`, `tailwind-theme.css`, the component sheet, the manual and the brand-kit.
 
-The manual is the source of truth for approval. The brand-kit is the proof of the system. The other formats apply it. Every HTML file is single-file, mobile-first (375px), light/dark with a switch, and styled only through semantic tokens. The target is WCAG 2.2 AA.
+The manual is the source of truth for approval. The brand-kit is the proof of the system. Delivery is planned in `BRIEF.md` and composed page by page: a shell (head, theme, logo, chrome, scripts) plus section blocks, following the route's anatomy. The format names the job; the experience type — `formats`, `surface` or `application` — decides whether the delivery is independent pieces, one product screen, or a navigable multi-page/multi-view product. `--starter` keeps the old full-page demo renderer for quick prototypes. Every HTML file is single-file, mobile-first (375px), light/dark with a switch, and styled only through semantic tokens. Internal `.html` navigation links between sibling pages are allowed; runtime assets (CSS, JS, images, fonts) stay inline or remote. The target is WCAG 2.2 AA.
 
-The skill is flexible by design: the route carries the visual system (color roles, type, shape, composition, icons, imagery) and proposes a **composition recipe** per delivered format. Recipes and chrome variants decide container, header, footer and toggle; the skeletons are starting points and the agent composes from the reference catalog. The skill is self-contained and vendored: scripts, assets and references live here, and generated brand artifacts live in the user's working directory, never inside this skill.
+The skill is flexible by design: the route carries the visual system (color roles, type, shape, composition, icons, imagery), the experience, per-page anatomy and interactions, and proposes a **composition recipe** per delivered format. A recipe decides chrome, container and density; the composition comes from the BRIEF's page map and blocks. The skill is self-contained and vendored: scripts, assets and references live here, and generated brand artifacts live in the user's working directory, never inside this skill.
 
 ## Hard Gates
 
@@ -30,7 +30,7 @@ The skill is flexible by design: the route carries the visual system (color role
 </HARD-GATE>
 
 <HARD-GATE>
-**Pages are single-file.** Every delivered page inlines its CSS and scripts and links nothing local; it never references `brand/theme.css` at runtime. `brand/theme.css` is a portable artifact for a real Tailwind project, not a page dependency.
+**Pages are single-file.** Every delivered page inlines its CSS and scripts and loads no local runtime asset; it never references `brand/theme.css` at runtime. Internal `.html` navigation links to sibling pages are allowed: an application is a set of self-contained pages, not a runtime bundle. Runtime assets (CSS, JS, images, fonts) are inline or remote; `brand/theme.css` is a portable artifact for a real Tailwind project, not a page dependency.
 </HARD-GATE>
 
 <HARD-GATE>
@@ -61,11 +61,11 @@ The skill is flexible by design: the route carries the visual system (color role
 
 **Propose, don't interrogate.** The skill returns a system the user can react to; it does not collect decisions. Ask only the unanswered discovery questions, then propose the visual system with the route. The user accepts, swaps the route or adjusts one point.
 
-- **Recommended first.** Propose 2–3 routes and mark exactly one as recommended, with the "why" in one line. The same applies to formats: propose the 2–3 that fit the context.
-- **Granularity on demand.** The default flow does not ask about radius, spacing, scale, icon family, recipe, chrome or chart colors. If the user asks ("quero ajustar o radius"), open the control and record the choice in `DESIGN.md`.
-- **Post-delivery adjustments.** `DESIGN.md` is the state. Token changes (color, type, radius, spacing, shadow, dark) recompile `DESIGN.md` + `theme.css` and restyle each page in place, preserving the composed copy. Recipe, chrome or container changes are a markup change: they need an explicit recomposition with `--force` and a copy diff, not a silent swap of header or footer.
-- **A new piece on an existing brand** resolves `brand/DESIGN.md`, picks a recipe (`poster` or `blank`), and composes from the primitives without restarting discovery.
-- **The delivery note lists assumptions and content mode.** The user sees what the skill decided for them, which demo content is fictional, and which facts are still missing.
+- **Recommended first.** Propose 2–3 routes and mark exactly one as recommended, with the "why" in one line. The same applies to formats: propose the 2–3 that fit the context, and name the experience (`formats`, `surface` or `application`) with one line of why.
+- **Granularity on demand.** The default flow does not ask about radius, spacing, scale, icon family, recipe, chrome, blocks or chart colors. If the user asks ("quero ajustar o radius"), open the control and record the choice in `DESIGN.md`.
+- **Post-delivery adjustments.** `DESIGN.md` is the state. Token changes (color, type, radius, spacing, shadow, dark) recompile `DESIGN.md` + `theme.css` and restyle each page in place, preserving the composed copy. Recipe, chrome, container or anatomy changes are a recomposition: they need an explicit update of the BRIEF, the manual and the affected pages with `--force` and a copy diff, not a silent swap of header, footer or sections.
+- **A new piece on an existing brand** resolves `brand/DESIGN.md`, picks a recipe (`poster` or `blank`), and composes from the primitives without restarting discovery; an application page also follows the existing `BRIEF.md`.
+- **The delivery note lists assumptions, content mode and experience.** The user sees what the skill decided for them, which demo content is fictional, which facts are still missing, and what was starter versus composed.
 
 ## Execution Flow
 
@@ -91,15 +91,15 @@ The script writes `brand/DESIGN.md`, seeds the format → recipe map from the di
 
 Ask 5–8 short questions, only the ones the user has not already answered. Cover purpose in one sentence, persona, visual territory, archetype, two visual references, productive vs. expressive register, and where the brand will live first (landing, deck, report, social, app). Text is enough; images in the working directory are optional input. A corrupt or unreadable image is ignored with one line of explanation — never a crash, never a retry loop.
 
-Propose 2–3 routes. Mark exactly one as recommended and say why in one line. Each route carries the visual system: named palette roles (`canvas`, `surface`, `ink`, `primary`, optional `accent`/`support[]`), display and body type direction, shape (radius profile, unit 4/8, shadows), icon family, imagery treatment and the 2–3 formats that fit.
+Propose 2–3 routes. Mark exactly one as recommended and say why in one line. Each route carries the visual system: named palette roles (`canvas`, `surface`, `ink`, `primary`, optional `accent`/`support[]`), display and body type direction, shape (radius profile, unit 4/8, shadows), icon family, imagery treatment and the 2–3 formats that fit. It also carries the **experience** — `formats` (2–3 independent pieces), `surface` (one operational screen) or `application` (a product with flows and multiple pages/views) — with one line of why, the **anatomy** of each page and, for an application, its **interactions**.
 
-The route also proposes, **per delivered format**, a composition recipe plus the chrome and container it implies: "landing `launch`, header bar, conteúdo 1120; report `document`, banda, 896; app `app`, shell". Show that in the summary. Use `references/discovery.md` for the closed question list and the route template; the recipes are in `references/recipes.md`.
+The route also proposes, **per delivered format**, a composition recipe plus the chrome and container it implies: "landing `launch`, header bar, conteúdo 1120; report `document`, banda, 896; app `app`, shell". Show that in the summary. The recipe is chrome, container and density; the BRIEF written after approval carries the page map and blocks. Use `references/discovery.md` for the closed question list and the route template; the recipes are in `references/recipes.md`.
 
 #### Gate 1 — Route confirmation
 
-**Prompt-only.** Generate nothing — no `DESIGN.md`, no theme, no logo, no HTML — until the user confirms one route. If the user rejects every route, ask one discriminating question and propose a new set. If the user does not answer, stop and wait; do not guess a route.
+**Prompt-only.** Generate nothing — no `DESIGN.md`, no `BRIEF.md`, no theme, no logo, no HTML — until the user confirms one route. If the user rejects every route, ask one discriminating question and propose a new set. If the user does not answer, stop and wait; do not guess a route.
 
-### Phase 2: Write DESIGN.md and build the theme
+### Phase 2: Write DESIGN.md, the BRIEF and build the theme
 
 Create the brand folder and write `brand/DESIGN.md` from the approved route, starting from `<skill>/assets/design-md-template.md`:
 
@@ -129,6 +129,8 @@ All variants share one grid and angle, stay legible at 16px on light and dark, a
 
 The header and footer logo height comes from `--b-logo-header` (32px default); the symbol crop uses `--b-logo-mark` (28px default). Both are legibility floors, not a header recipe: keep the header compact with padding, but never shrink the wordmark below the token or make the header logo smaller than the footer. A brand may override the token, not add an inline `height:24px` to one placement.
 
+**Write the experience brief.** Before the manual, write `BRIEF.md` beside `brand/`, starting from `<skill>/assets/brief-template.md`. It records the experience type (`formats`, `surface` or `application`), audience, jobs, proposition, signature, flows, content mode and acceptance criteria, plus a machine-readable ````yaml` block with `type` and the page map: `role` (`landing`, `app`, `deck`, `report`, `social`, `surface`), `format`, `file`, `title`, `nav`, `blocks`, `interactions`, optional `recipe` and `content`. `role` chooses the shell, chrome, container and scripts; `format` chooses the base grammar; an optional page `recipe` records intent in the plan and manual, while generation resolves the format's recipe from `DESIGN.md`. `content` is a block → slot map; without it a block renders as a scaffold for you to fill. A block name outside the catalog fails with the list; the `custom` sentinel leaves a composition comment for handwritten HTML. The BRIEF is required for an application, recommended for formats and surface, and never carries tokens: `DESIGN.md` remains the only source of them. The manual renders a summary of this plan.
+
 ### No third gate
 
 The approved route already carries the proposed visual system and recipes. There is no third gate between the route and the manual: show a short summary (palette, type, shape, composition, recipe per format), let the user adjust a point there or at the manual gate, and keep moving. The manual gate is the only mandatory gate.
@@ -138,14 +140,14 @@ The approved route already carries the proposed visual system and recipes. There
 Generate the manual inside the brand folder:
 
 ```bash
-python3 <skill>/scripts/new_page.py --brand brand/DESIGN.md --format manual --title "Manual de Marca" --out brand/manual.html
+python3 <skill>/scripts/new_page.py --brand brand/DESIGN.md --format manual [--brief BRIEF.md] --title "Manual de Marca" --out brand/manual.html
 ```
 
-The manual contains: purpose and positioning; voice with SOMOS / NÃO SOMOS and right/wrong examples; colors with roles, hex/RGB, feedback, charts, pairs and the optional gradient; display and body type with the scale equation and line-heights; logo construction, approved variant, breathing area and misuses; grid and spacing; icon family and usage; imagery treatment; a short components section that links to the canonical sheet and the brand-kit; composition and recipes; applications as a link to the kit; and signature. It reads the brand's own Grid, Iconography, Imagery, Logo and Recipes prose from `DESIGN.md`. "NÃO SOMOS" is proposed from the route and attributes and confirmed at the gate. Use `references/formats.md`.
+The manual contains: purpose and positioning; voice with SOMOS / NÃO SOMOS and right/wrong examples; colors with roles, hex/RGB, feedback, charts, pairs and the optional gradient; display and body type with the scale equation and line-heights; logo construction, approved variant, breathing area and misuses; grid and spacing; icon family and usage; imagery treatment; a short components section that links to the canonical sheet and the brand-kit; composition and application — the BRIEF's experience type, page map, signature and interactions, plus the effective recipe per format; applications as a link to the kit; and signature. It reads the brand's own Grid, Iconography, Imagery, Logo, Recipes and composition prose from `DESIGN.md`. "NÃO SOMOS" is proposed from the route and attributes and confirmed at the gate. Use `references/formats.md`.
 
 #### Gate 2 — Manual approval (mandatory, prompt-only)
 
-**Prompt-only.** Present the manual path and a short checklist, then ask for an explicit `ok`. The gate is wording, not enforcement: no script reads the acceptance flag or blocks the next phase. Do not generate any template — not the brand-kit, not a landing — until the user says ok. If the user requests changes, revise the manual and repeat this gate. If the user does not answer, stop; the job stays at the manual. Record the approval as `| Aceite | true |` in the `DESIGN.md` metadata table only after the explicit ok.
+**Prompt-only.** Present the manual path and a short checklist, then ask for an explicit `ok`. The manual gate approves the brandbook and the experience plan together. The gate is wording, not enforcement: no script reads the acceptance flag or blocks the next phase. Do not generate any template — not the brand-kit, not a landing — until the user says ok. If the user requests changes, revise the manual and repeat this gate. If the user does not answer, stop; the job stays at the manual. Record the approval as `| Aceite | true |` in the `DESIGN.md` metadata table only after the explicit ok.
 
 ### Phase 4: Brand-kit and formats
 
@@ -157,15 +159,29 @@ python3 <skill>/scripts/new_page.py --brand brand/DESIGN.md --format brand-kit -
 
 The brand-kit is the living proof of the system and the menu of formats: logo, colors, feedback, charts, type, icons, imagery, components and mini cases. It uses the `showcase` recipe by default, so it does not share the manual's reading chrome; the manual keeps `document`. It is not one of the 2–3 delivery formats. If the user asked for a single artifact ("só o relatório", "sem kit"), skip the brand-kit and say so in the delivery note.
 
-Then propose the 2–3 formats that fit the context and confirm the set — a lightweight choice, not a gate. Each format carries the recipe the route proposed; the generator renders `data-recipe` on `<body>`, chooses the header/footer/toggle variant and gives `<main>` the container class of that recipe:
+Then confirm the 2–3 delivery formats (a lightweight choice, not a gate) and compose each page from the approved BRIEF. The default CLI path is composition: the shell supplies the head, theme, logo, chrome and scripts, and the page map supplies the blocks. Use `--page` whenever the BRIEF has more than one page:
+
+```bash
+python3 <skill>/scripts/new_page.py --brand brand/DESIGN.md --brief BRIEF.md --page <page-file> --out <dir> [--theme light|dark|system|light-only|dark-only] [--force]
+```
+
+Without `--brief`, a delivery format renders the empty shell with an empty `<main>`; compose it by hand from the catalog:
 
 ```bash
 python3 <skill>/scripts/new_page.py --brand brand/DESIGN.md --format <fmt> --title "..." --out <name>.html [--theme light|dark|system|light-only|dark-only] [--force]
 ```
 
-The format → recipe map lives in the `Receitas` row of `DESIGN.md`; a one-off format overrides it, and a named deviation is recorded in the manual. Recipes, chrome and container policy are in `references/recipes.md`; primitives and component patterns are in `references/components.md`.
+`--starter` is the explicit opt-in to the old full-page renderer, which in demo mode fills every default slot from `## Demo`. It is for quick prototypes, not the delivery default, and cannot be combined with `--brief`; `manual` and `brand-kit` are always complete and ignore `--starter`.
 
-When the brand's category calls for a multi-page presence, propose **one application** with 2–3 candidates and a one-line why — a personal site with notes/projects/mini apps, a portfolio by series, an institutional + catalog + product detail, a menu + story + reservations, or a navigable product. It is not a mandatory gate and it is not a new script: write a short `BRIEF.md`, generate each page with `new_page.py` (`app` or `blank`), compose the shell in each single-file page, and validate every page. If the context only needs a landing, report or deck, skip it and say so. The manual governs, the brand-kit proves the components, and the application proves the brand in its own category.
+Each page uses the recipe the route proposed in the `Receitas` row of `DESIGN.md`; the generator renders `data-recipe` on `<body>`, chooses the header/footer/toggle variant and gives `<main>` the container class of that recipe. A per-format entry overrides the brand-wide recipe, and a named deviation is recorded in the manual. Recipes, chrome and container policy are in `references/recipes.md`; primitives and component patterns are in `references/components.md`.
+
+Build the experience the BRIEF declares:
+
+- `formats`: the 2–3 independent pieces, each from its page entry; no app is forced.
+- `surface`: one `app` screen — a dashboard or operational panel is a valid delivery, not a failed application.
+- `application`: a navigable product; the BRIEF needs at least one `app` role. Compose the pages/views and the flows it describes. The checker requires at least two `[data-view]`/internal `.html` links combined; the quality bar is 3+ pages/views and 2 real flows with navigation, state changes and reachable empty/loading/error states. The app shell builds its topbar and sidebar links from the BRIEF's `app` pages. Every page stays single-file.
+
+An application requires a complete BRIEF: if the user asks for one, write the map or downgrade the delivery to `surface`; never invent an application silently. If the context only needs a landing, report or deck, skip the app and say so. The manual governs, the brand-kit proves the components, and the application proves the brand in its own category.
 
 To adjust a delivered page after approval (palette, type, spacing, radius, shadow, gradient) without losing composed copy, restyle only its generated theme blocks:
 
@@ -183,22 +199,22 @@ Use `--force` for a full regeneration only when the user explicitly asks to repl
 | `report` | Explains: conclusion first, evidence next. |
 | `deck` | Presents: one idea per slide, at 1280×720. |
 | `social` | Interrupts: 1080×1080, 1080×1920 and 1080×1350 mockups. |
-| `app` | Operates: the product surface, without a product flavor. |
+| `app` | Operates: the product surface, as a single `surface` or as an application page. |
 | `blank` | Hosts: cartaz, convite, menu, cheatsheet or any custom page. |
 
-Each generator output is a **starter page**, not a mold: keep, cut, merge or add sections until the argument is right, guided by the recipe and `composition.direction`. Compose from `references/components.md`, `references/sections.md` and `references/grid.md`; use `references/formats.md` for each format's job and `references/voice.md` for tone. Copy inherits the manual's voice but is never pasted unchanged across formats.
+Every delivery page is a starting point, not a mold: the shell, the catalog blocks and the starter copy are vocabulary; keep, cut, merge or add sections until the argument is right, guided by the recipe and `composition.direction`. Compose from `references/components.md`, `references/sections.md` and `references/grid.md`; use `references/formats.md` for each format's job, the block names and the BRIEF contract; use `references/voice.md` for tone. Copy inherits the manual's voice but is never pasted unchanged across formats.
 
-The manual, the brand-kit and every format take their demo copy from the `## Demo` block. In demo mode (the default) the generator fills every material, the page carries `data-content="demo"`, the stable `data-demo-label="demo"` marker and the visible demo note in the brand language (images are the inline SVG or themed `placehold.co` demo asset, captioned in the same language), and no `[placeholder]` remains. In `Conteúdo | real`, missing numbers, dates, names, claims and quotes stay `[placeholder]`, the demo note is absent, and every gap is listed in the delivery note.
+The manual, the brand-kit and the `--starter` path take their demo copy from the `## Demo` block. In demo mode (the default) the generator fills those materials; a composed block without `content` stays a scaffold for you to fill from the same `## Demo` values. Every delivered demo page carries `data-content="demo"`, the stable `data-demo-label="demo"` marker and the visible demo note in the brand language (images are the inline SVG or themed `placehold.co` demo asset, captioned in the same language), and no `[placeholder]` remains. In `Conteúdo | real`, missing numbers, dates, names, claims and quotes stay `[placeholder]`, the demo note is absent, and every gap is listed in the delivery note.
 
 ### Phase 5: Validate and deliver
 
 Run the checker on every generated HTML file:
 
 ```bash
-python3 <skill>/scripts/check_page.py <file> [<file> ...] [--strict] [--brand brand/DESIGN.md]
+python3 <skill>/scripts/check_page.py <file> [<file> ...] [--strict] [--brand brand/DESIGN.md] [--brief BRIEF.md] [--root .]
 ```
 
-Fix every **ERROR**. Fix **WARN** unless there is a written reason not to; the consistency warnings (raw control height, icon without a size class) are usually real. The content rule follows the mode the page declares: a demo page (`data-content="demo"`) must carry the stable `[data-demo-label="demo"]` marker (also `[data-demo-note]`) with non-empty text in the brand language and must not contain `[placeholder`; a real page (`data-content="real"`) must not carry the demo note and may keep placeholders. A page without `data-content` gets a WARN (ERROR under `--strict`), and `--brand` rejects a page whose declared mode disagrees with the brand `Conteúdo`. Then lint the state:
+Fix every **ERROR**. Fix **WARN** unless there is a written reason not to; the consistency warnings (raw control height, icon without a size class) are usually real. The composition rules: `[data-scaffold]` is an ERROR (a block still lacks content); `data-composition="starter"` or `"shell"` is a WARN (an unfinished delivery); `data-experience="application"` with fewer than two `[data-view]`/internal `.html` links combined is a WARN (ERROR under `--strict`); a broken internal `.html` link is an ERROR. `--brief` checks that every passed page is in the page map, that an `app` role carries `data-experience="application"`, and that a `formats` landing/deck does not; `--root` resolves links relative to the project root. The content rule follows the mode the page declares: a demo page (`data-content="demo"`) must carry the stable `[data-demo-label="demo"]` marker (also `[data-demo-note]`) with non-empty text in the brand language and must not contain `[placeholder`; a real page (`data-content="real"`) must not carry the demo note and may keep placeholders. A page without `data-content` gets a WARN (ERROR under `--strict`), and `--brand` rejects a page whose declared mode disagrees with the brand `Conteúdo`. Then lint the state:
 
 ```bash
 npx -y @google/design.md@0.4.0 lint brand/DESIGN.md
@@ -212,19 +228,21 @@ npx -y @google/design.md@0.4.0 diff brand/DESIGN.md brand/DESIGN-anterior.md
 
 Then check at 375px width, in light and dark, with keyboard navigation. For `deck`, confirm no slide overflows 1280×720; for `social`, respect the safe zones.
 
+For a `surface` or `application`, exercise the flows from the BRIEF in a browser: navigation and `aria-current`, filters, dialogs (focus trap, Esc, focus return), forms (validation and confirmation), state changes, and reachable empty/loading/error states. Serve the folder with `python3 -m http.server` (or Playwright `webServer`); a local server is allowed and recommended for flows, internal links and dialogs. `file://` is the final portability check: every page must also open directly without a server. CDNs still need internet.
+
 If a browser is available, run the optional rendered audit and inspect the pages:
 
 ```bash
 python3 <skill>/scripts/axe_copy.py <file>
 ```
 
-Open the `.axe.html` copy directly in the browser (`file://` is fine), read `#axe-out`, then delete the copy. No local server is needed. If no browser is available, say the visual check was not performed.
+Open the `.axe.html` copy in the browser (local server or `file://`), read `#axe-out`, then delete the copy. If no browser is available, say the behavioral and visual checks were not performed.
 
-Deliver with the path and a 1–2 line note: what is inside, how to use it (deck keys, theme switch), the recipe and chrome chosen per format, what was assumed, the lint result, the content mode, which demo content is fictional (“substitua antes de publicar”) and which placeholders remain in real mode. Do not paste the full content of the files into chat.
+Deliver with the path and a 1–2 line note: what is inside, how to use it (deck keys, theme switch), the experience type, the recipe and chrome chosen per format, which pages are starter versus composed, the flows tested, what was assumed, the lint result, the content mode, which demo content is fictional (“substitua antes de publicar”) and which placeholders remain in real mode. Do not paste the full content of the files into chat.
 
 ## Dependencies
 
-All pages need internet for CDN assets (Tailwind, fonts, icons, charts). No local server is needed: every page is single-file and opens directly with `file://`. Offline they lose styling, icons and charts even though the HTML is local; there is no offline mode and no service worker.
+All pages need internet for CDN assets (Tailwind, fonts, icons, charts). Every page is self-contained: runtime assets are inline or remote, and internal `.html` links connect sibling pages. Validation may use a local server (`python3 -m http.server`) for flows, links and dialogs; `file://` is the final portability check, not the only method. Offline they lose styling, icons and charts even though the HTML is local; there is no offline mode and no service worker.
 
 - **PyYAML.** `scripts/design_md.py` reads the `DESIGN.md` front matter with PyYAML. If it is missing, the CLI stops with one actionable line (`python3 -m pip install pyyaml`) or falls back to `npx export --format dtcg`; it never generates HTML with empty tokens.
 - **Node / npx.** The `@google/design.md@0.4.0` CLI is the lint gate and the `diff` tool for post-delivery adjustments. The build itself stays offline and does not need Node.
@@ -243,6 +261,7 @@ See `references/integrations.md` for the pinned URLs and limits.
 The brand system lives in one folder; the site deliverables stay outside it. All paths are relative to the user's working directory, and nothing is written inside the skill.
 
 ```text
+BRIEF.md                 # experience plan: type, page map, blocks, interactions, acceptance
 brand/
   DESIGN.md              # canonical state: YAML tokens, metadata table, ## Demo, prose
   theme.css              # compiled --b-* tokens (light/dark)
@@ -259,12 +278,13 @@ brand/
 index.html               # delivered formats, at the root or in --out
 report.html
 app/
-  index.html
-  assets/
+  index.html             # application pages, each single-file
+  ordem.html
 ```
 
 | File | Contents |
 |---|---|
+| `BRIEF.md` | The experience plan: type (`formats`, `surface` or `application`), audience, jobs, proposition, signature, flows, content and acceptance, plus the machine-readable page map (`role`, `format`, `file`, `title`, `nav`, `blocks`, `interactions`, optional `recipe`/`content`). It references `DESIGN.md` and duplicates no tokens. |
 | `brand/DESIGN.md` | The approved state: normative YAML tokens (palette, dark overrides, type, shape, spacing), the `## Overview` metadata table (content mode, purpose, persona, territory, archetype, attributes, language, theme, scale, unit, shadows, gradient, feedback, charts, icons, imagery, logo, tone, measure, grid, recipes, `Aceite`), the demo-mode `## Demo` table (fictional company, offer, people, metrics, quote, contact, legal data, images and case), the compiled semantic/spacing/components block and the brandbook prose. |
 | `brand/theme.css` | `--b-*` custom properties for colors, surfaces, text, feedback, charts, focus, type, spacing, layout, controls, icons, tiles, stacks, radius, shadows, optional gradient, light and optional dark. |
 | `brand/tailwind-theme.css` | Maps the `--b-*` variables to Tailwind v4 semantic utilities such as `bg-surface`, `text-fg-muted`, `border-line`. |
@@ -274,17 +294,21 @@ app/
 | `brand/logo.svg` | The chosen logo variant: symbol in one color via `currentColor`, a monogram tile as a single solid brand fill, with viewBox and accessible title. |
 | `brand/manual.html` | The single-file manual; the approval artifact and source of truth. |
 | `brand/brand-kit.html` | The living proof of the system and the format menu; generated by default. |
-| Format HTML files | One file per confirmed format (`onepage`, `report`, `deck`, `social`, `app`, `blank`), single-file, mobile-first, light/dark, tokens only, semantic and composed from the catalog. |
+| Format HTML files | One file per confirmed format (`onepage`, `report`, `deck`, `social`, `app`, `blank`), composed from the BRIEF or the shell + block catalog, single-file, mobile-first, light/dark, tokens only and semantic. |
+| `app/*.html` | Application pages, one single-file page per BRIEF entry; the shared shell builds topbar and sidebar navigation from the `app` page roles. |
 
-File names for templates are chosen with the user in kebab-case. Every generated page embeds the logo sprite at the top of `<body>` (`app` uses an inline topbar lockup) and keeps the theme toggle when the brand has both modes. Pages inline their CSS and do not link `brand/theme.css`.
+File names for templates are chosen with the user in kebab-case. Every generated page embeds the logo sprite at the top of `<body>` (`app` uses an inline topbar lockup) and keeps the theme toggle when the brand has both modes. Pages inline their CSS and runtime assets; internal `.html` links between sibling pages are navigation, not a dependency on a local runtime.
 
 ## Validation
 
 Before delivering, confirm:
 
+- [ ] `BRIEF.md` exists and matches the delivered files: experience type, and one page entry per page (`role`, `format`, `file`, `title`, `nav`); an `application` has at least two views/internal links and the planned flows were exercised.
 - [ ] `brand/DESIGN.md` parses, its metadata table is complete, and `Aceite` is `true` only after the explicit ok.
 - [ ] `npx -y @google/design.md@0.4.0 lint brand/DESIGN.md` reports 0 errors; warnings are triaged and the tolerated ones are named in the note.
-- [ ] `check_page.py` reports zero ERROR on every generated HTML file.
+- [ ] `check_page.py` reports zero ERROR on every generated HTML file; run it with `--brief BRIEF.md --root <dir>` for composed pages.
+- [ ] Every delivery page is composed: no `[data-scaffold]`, `data-composition` is not `starter`/`shell`, and `data-experience` matches the BRIEF role (`formats`, `surface`, `application`).
+- [ ] Internal `.html` links resolve to files that exist; an application has persistent navigation and `aria-current`; `[data-view]` switchers change content without reloading.
 - [ ] Demo materials (the default) carry `data-content="demo"`, the stable `data-demo-label="demo"` marker, the visible demo label in the brand language, and no `[placeholder]`; real materials carry `data-content="real"`, no demo label, and every missing fact stays `[placeholder]` in the note.
 - [ ] One `<main>`, one `h1`, heading order intact, accessible names on controls, tables with `caption` and scoped `th`.
 - [ ] Only semantic tokens: no bare hex, no palette utilities, no product flavor.
@@ -296,13 +320,14 @@ Before delivering, confirm:
 - [ ] The `## Demo` table is complete in demo mode (the default), every value is fiction with `example.com` contact and the reserved CNPJ, and `Conteúdo | real` omits the section.
 - [ ] Language matches the user; `Idioma` is set (default pt-BR) and matches `<html lang>`; the starter copy was translated when needed.
 - [ ] 375px has no horizontal scroll; keyboard reaches all controls; the theme switch works; deck overflow and social safe zones were checked.
+- [ ] For `surface`/`application`, the flows were tested over a local server (navigation, filters, dialogs, forms, state changes, empty/loading/error); every page also opens via `file://`.
 - [ ] The delivery note says the page needs internet and whether the browser check was performed.
 
 ## Boundaries
 
 Do not use this skill for:
 
-- **`brand.json` as state.** The v0.4 contract reads and writes `DESIGN.md` only. A v2 JSON is converted once by `scripts/migrate_brand_json.py`, never parsed at runtime.
+- **`brand.json` as state.** The v0.5 contract reads and writes `DESIGN.md` only. A v2 JSON is converted once by `scripts/migrate_brand_json.py`, never parsed at runtime.
 - **Product flavor.** No flavor flag, no flavor attribute, no fixed palette or tokens borrowed from another product.
 - **Stock imagery.** No random stock and no unDraw. Licensed photography is allowed only through `brand/assets/images.json`, labeled as demonstration with a credit.
 - **`.pptx`, Google Slides, PDF, Word or e-mail HTML export.** This skill produces **HTML** only.
@@ -318,9 +343,10 @@ Other limits: Tailwind loads from a pinned CDN and every page needs internet. Th
 | Reference | Use it for |
 |---|---|
 | [design-md.md](references/design-md.md) | The `DESIGN.md` state contract: YAML tokens, metadata and `## Demo` tables, sections, compiled block, lint, diff and the demo/real migration. |
-| [discovery.md](references/discovery.md) | The 5–8 questions, route template, optional images and Gate 1. |
+| [discovery.md](references/discovery.md) | The 5–8 questions, route template with experience/anatomy/interactions, optional images and Gate 1. |
 | [tokens.md](references/tokens.md) | The normalized token model, `theme.css`, `tailwind-theme.css`, layout tokens and contrast. |
-| [formats.md](references/formats.md) | The eight formats, their jobs, starter sections, recipes and copy rules. |
+| [formats.md](references/formats.md) | The eight formats, the experience types, the `BRIEF.md` contract, shell/blocks/`--starter`, recipes and copy rules. |
+| [brief-template.md](assets/brief-template.md) | The `BRIEF.md` template: experience type, page map YAML, signature, flows and acceptance. |
 | [voice.md](references/voice.md) | Brand-agnostic tone derived from attributes, SOMOS / NÃO SOMOS, examples. |
 | [logo.md](references/logo.md) | The C → B → A cascade, the 16px test, breathing area and misuses. |
 | [recipes.md](references/recipes.md) | The seven composition recipes, their chrome/container/density and the format → recipe map. |

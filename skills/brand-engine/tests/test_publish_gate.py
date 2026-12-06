@@ -1,4 +1,4 @@
-"""Publication gate for the brand-engine v0.4 skill.
+"""Publication gate for the brand-engine v0.5 skill.
 
 The gate is the release contract: the evals exist and describe the six v0.4
 scenarios (brand/DESIGN.md as state, demo/real content modes, a recipe per
@@ -224,8 +224,8 @@ def skill_authoring_checklist_passes() -> None:
     assert meta.get("description", "").startswith("Use when"), (
         "description must start with 'Use when'"
     )
-    assert re.search(r'(?m)^\s*version:\s*["\']?0\.4\.0["\']?\s*$', skill), (
-        "frontmatter version must be 0.4.0"
+    assert re.search(r'(?m)^\s*version:\s*["\']?0\.5\.0["\']?\s*$', skill), (
+        "frontmatter version must be 0.5.0"
     )
     assert len(skill.splitlines()) < 500, "SKILL.md must stay under 500 lines"
 
@@ -251,7 +251,7 @@ def skill_authoring_checklist_passes() -> None:
     )
     assert "Do not use this skill for" in skill, "missing the Boundaries list"
 
-    # v0.4 contract: eight formats, DESIGN.md as state, the lint gate, the
+    # v0.5 contract: eight formats, DESIGN.md as state, the lint gate, the
     # online dependencies, no legacy JSON or flavor.
     for fmt in FORMATS:
         assert fmt in skill, f"SKILL.md must document the {fmt} format"
