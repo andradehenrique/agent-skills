@@ -1514,6 +1514,12 @@ def test_render_blueprint_sets_experience(tmp_path):
     assert 'data-experience="application"' not in surface_html
 
 
+def _render_application_page(tmp_path, file="app/ordem.html"):
+    brief = composition.load_brief(write_brief(tmp_path, APPLICATION_YAML))
+    page = composition.page_for(brief, file)
+    return npg.render_blueprint(page, brief, brand("forno-e-brasa"))
+
+
 def test_app_nav_links_sibling_pages(tmp_path):
     brief = composition.load_brief(write_brief(tmp_path, APPLICATION_YAML))
     page = composition.page_for(brief, "app/index.html")
@@ -1522,6 +1528,72 @@ def test_app_nav_links_sibling_pages(tmp_path):
     assert 'href="equipe.html"' in html
     assert 'aria-current="page"' in html
     assert 'data-experience="application"' in html
+
+
+def test_app_topbar_uses_brief_links(tmp_path):
+    html = _render_application_page(tmp_path)
+    header = re.search(r"<header\b.*?</header>", html, re.S)
+    assert header is not None
+    navs = re.findall(r"<nav\b.*?</nav>", header.group(0), re.S)
+    assert len(navs) == 2, "the shell header renders desktop and mobile navs"
+    for nav in navs:
+        # Both topbar navs list the same app pages as the sidebar, with hrefs
+        # relative to the page being rendered (app/ordem.html).
+        assert 'href="index.html"' in nav
+        assert 'href="ordem.html"' in nav
+        assert 'href="equipe.html"' in nav
+        assert ">Despacho</a>" in nav
+        assert ">Ordem</a>" in nav
+        assert ">Equipe</a>" in nav
+        # No stale static APP_NAV fragments in the topbar.
+        assert 'href="#conteudo"' not in nav
+        assert 'href="#lista"' not in nav
+
+
+def test_app_topbar_marks_only_current_page(tmp_path):
+    html = _render_application_page(tmp_path)
+    header = re.search(r"<header\b.*?</header>", html, re.S)
+    assert header is not None
+    navs = re.findall(r"<nav\b.*?</nav>", header.group(0), re.S)
+    assert len(navs) == 2, "the shell header renders desktop and mobile navs"
+    for nav in navs:
+        assert nav.count('aria-current="page"') == 1
+        assert re.search(r'<a href="ordem\.html"[^>]*aria-current="page"', nav)
+        assert not re.search(r'<a href="index\.html"[^>]*aria-current', nav)
+        assert not re.search(r'<a href="equipe\.html"[^>]*aria-current', nav)
+        # The current link is the current file, not always the first item.
+        assert nav.index('href="ordem.html"') > nav.index('href="index.html"')
+
+    aside = re.search(r"<aside\b.*?</aside>", html, re.S)
+    assert aside is not None
+    assert aside.group(0).count('aria-current="page"') == 1
+    assert re.search(r'<a href="ordem\.html"[^>]*aria-current="page"', aside.group(0))
+
+    # Desktop topbar, mobile disclosure and sidebar each mark the current page.
+    assert html.count('aria-current="page"') == 3
+
+
+def test_app_topbar_default_without_brief():
+    html = npg.render_shell("app", brand("forno-e-brasa"), "Prumo")
+    header = re.search(r"<header\b.*?</header>", html, re.S)
+    assert header is not None
+    navs = re.findall(r"<nav\b.*?</nav>", header.group(0), re.S)
+    assert len(navs) == 2
+    for nav in navs:
+        assert 'href="#conteudo"' in nav
+        assert 'href="#lista"' in nav
+        assert 'aria-current="page"' in nav
+
+
+def test_app_topbar_surface_keeps_default_nav(tmp_path):
+    brief = composition.load_brief(write_brief(tmp_path, SURFACE_YAML))
+    page = composition.page_for(brief, "app/index.html")
+    html = npg.render_blueprint(page, brief, brand("forno-e-brasa"))
+    header = re.search(r"<header\b.*?</header>", html, re.S)
+    assert header is not None
+    assert 'href="#conteudo"' in header.group(0)
+    assert 'href="#lista"' in header.group(0)
+    assert 'href="index.html"' not in header.group(0)
 
 
 def test_app_nav_links_are_relative_to_the_current_page(tmp_path):

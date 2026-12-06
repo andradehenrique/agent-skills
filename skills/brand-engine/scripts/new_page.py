@@ -1581,40 +1581,69 @@ def _nav_entries(sections: dict[str, str] | None) -> dict[str, str] | None:
     return nav
 
 
+def _nav_item(href: str, label: str, current: bool) -> str:
+    """One nav link, shared by the topbar and the app sidebar."""
+
+    classes = "block rounded-md px-2 py-1 no-underline "
+    if current:
+        classes += "bg-primary-soft text-on-primary-soft"
+        current_attr = ' aria-current="page"'
+    else:
+        classes += "be-nav-link"
+        current_attr = ""
+    return (
+        f'<li><a href="{_esc(href)}" class="{classes}"{current_attr}>'
+        f"{_esc(label)}</a></li>"
+    )
+
+
+def _app_nav_links(
+    brief: composition.Brief, current_page: str
+) -> list[tuple[str, str, bool]]:
+    """``(href, label, current)`` for every ``role: app`` page.
+
+    Hrefs are relative to ``current_page`` so the same links work in the
+    sidebar and in the topbar, including the mobile disclosure.
+    """
+
+    current_dir = os.path.dirname(current_page) or "."
+    links: list[tuple[str, str, bool]] = []
+    for page in brief.pages:
+        if page.role != "app":
+            continue
+        href = os.path.relpath(page.file, current_dir).replace(os.sep, "/")
+        links.append((href, page.nav, page.file == current_page))
+    return links
+
+
 def _nav_and_cta(
     sections: dict[str, str] | None,
     recipe: str | None = None,
+    app_nav: list[tuple[str, str, bool]] | None = None,
 ) -> tuple[str, str]:
     """Nav items and the header CTA, both anchored to real page sections.
 
-    Formats without explicit sections keep their default nav. The app recipe
-    gets the shell navigation (same destinations as the sidebar) and marks the
-    current page, so the topbar is usable below the sidebar breakpoint.
+    Formats without explicit sections keep their default nav. An app page of
+    an application brief passes ``app_nav``, so the topbar and mobile
+    disclosure list the same relative page links as the sidebar.
     """
 
     if sections is not None and not isinstance(sections, dict):
         raise ValueError("sections must map a section id to a label")
     sections = _nav_entries(sections)
-    if sections:
-        entries = dict(sections)
-    elif recipe == "app":
-        entries = dict(APP_NAV)
+    if app_nav:
+        items = [_nav_item(*link) for link in app_nav]
     else:
-        entries = dict(DEFAULT_NAV)
-    items: list[str] = []
-    for index, (slug, label) in enumerate(entries.items()):
-        current = recipe == "app" and index == 0
-        classes = "block rounded-md px-2 py-1 no-underline "
-        if current:
-            classes += "bg-primary-soft text-on-primary-soft"
-            current_attr = ' aria-current="page"'
+        if sections:
+            entries = dict(sections)
+        elif recipe == "app":
+            entries = dict(APP_NAV)
         else:
-            classes += "be-nav-link"
-            current_attr = ""
-        items.append(
-            f'<li><a href="#{_esc(slug)}" class="{classes}"{current_attr}>'
-            f"{_esc(label)}</a></li>"
-        )
+            entries = dict(DEFAULT_NAV)
+        items = [
+            _nav_item(f"#{slug}", label, recipe == "app" and index == 0)
+            for index, (slug, label) in enumerate(entries.items())
+        ]
     nav = "\n            ".join(items)
     cta = ""
     if sections and "contato" in sections:
@@ -1632,12 +1661,13 @@ def _fill_chrome(
     brand: dict,
     sections: dict[str, str] | None,
     logo_svg: str | None = None,
+    app_nav: list[tuple[str, str, bool]] | None = None,
 ) -> str:
     design = brand.get("design") or {}
     name = str(brand.get("name") or "Brand")
     logo_variant = str((design.get("logo") or {}).get("variant") or "C")
     logo = _inline_logo(logo_svg, "be-logo")
-    nav, cta = _nav_and_cta(sections, recipe)
+    nav, cta = _nav_and_cta(sections, recipe, app_nav)
     mapping = {
         "LOGO_HEADER": (
             _brand_lockup(name, logo) if logo else _lockup(logo_variant, name)
@@ -1674,6 +1704,7 @@ def render_header(
     brand: dict,
     sections: dict[str, str] | None = None,
     logo_svg: str | None = None,
+    app_nav: list[tuple[str, str, bool]] | None = None,
 ) -> str:
     """Render the header partial the recipe selects (``""`` for ``none``)."""
 
@@ -1686,6 +1717,7 @@ def render_header(
         brand,
         sections,
         logo_svg,
+        app_nav,
     )
 
 
@@ -2787,23 +2819,7 @@ def render_app_nav(brief: composition.Brief, current_page: str) -> str:
     default one-link navigation.
     """
 
-    current_dir = os.path.dirname(current_page) or "."
-    items: list[str] = []
-    for page in brief.pages:
-        if page.role != "app":
-            continue
-        href = os.path.relpath(page.file, current_dir)
-        classes = "block rounded-md px-2 py-1 no-underline "
-        if page.file == current_page:
-            classes += "bg-primary-soft text-on-primary-soft"
-            current_attr = ' aria-current="page"'
-        else:
-            classes += "be-nav-link"
-            current_attr = ""
-        items.append(
-            f'<li><a href="{_esc(href)}" class="{classes}"{current_attr}>'
-            f"{_esc(page.nav)}</a></li>"
-        )
+    items = [_nav_item(*link) for link in _app_nav_links(brief, current_page)]
     if not items:
         return _default_app_nav()
     return (
@@ -2852,6 +2868,8 @@ def _page_mapping(
     logo_svg: str | None = None,
     logo_mark_svg: str | None = None,
     images: dict[str, dict[str, str]] | None = None,
+    brief: composition.Brief | None = None,
+    current_page: str | None = None,
 ) -> tuple[dict[str, str], str, dict, str | None, str]:
     """Build the shared page mapping without changing starter values."""
 
@@ -2894,7 +2912,15 @@ def _page_mapping(
     safe_title = _esc(title)
     placement = "floating" if fmt in ("blank", "deck", "social") else "header"
     toggle = render_toggle(recipe, brand, placement) if wants_toggle else ""
-    header = render_header(recipe, brand, sections, logo_svg)
+    app_nav = None
+    if (
+        fmt == "app"
+        and brief is not None
+        and brief.type == "application"
+        and current_page
+    ):
+        app_nav = _app_nav_links(brief, current_page)
+    header = render_header(recipe, brand, sections, logo_svg, app_nav)
     if not wants_toggle:
         header = _strip_theme_toggle(header)
     footer = render_footer(recipe, brand, sections, logo_svg)
@@ -3105,11 +3131,20 @@ def render_shell(
         raise ValueError(f"unknown format {fmt!r} (choose from {', '.join(FORMATS)})")
 
     mapping, recipe, brand, initial, sprite_mark = _page_mapping(
-        fmt, brand, title, theme, sections, logo_svg, logo_mark_svg, images
+        fmt,
+        brand,
+        title,
+        theme,
+        sections,
+        logo_svg,
+        logo_mark_svg,
+        images,
+        brief=brief,
+        current_page=current_page,
     )
 
-    # Applications get the sidebar built from the brief's app pages. Surface,
-    # formats and the no-brief path keep the shell's default one-link nav.
+    # Applications get the sidebar and topbar built from the brief's app pages.
+    # Surface, formats and the no-brief path keep the shell's default nav.
     if brief is not None and brief.type == "application" and current_page:
         mapping["APP_NAV"] = render_app_nav(brief, current_page)
 
@@ -3150,6 +3185,7 @@ def render_blueprint(
     mapping, _, _, _, _ = _page_mapping(
         page.format, brand, page.title, theme, sections,
         logo_svg, logo_mark_svg, images,
+        brief=brief, current_page=page.file,
     )
 
     if not page.blocks:
