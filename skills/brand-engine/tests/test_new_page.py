@@ -1256,7 +1256,9 @@ pages:
         eyebrow: Operação de campo
         body: A operação inteira em uma tela.
         primary: Abrir o app
+        primary_href: "app/index.html"
         secondary: Ver o método
+        secondary_href: "#como-funciona"
       proof:
         title: O dia inteiro em números
         body: Números do caso com base e período.
@@ -1298,7 +1300,9 @@ pages:
         eyebrow: Operação de campo
         body: A operação inteira em uma tela.
         primary: Abrir o app
+        primary_href: "app/index.html"
         secondary: Ver o método
+        secondary_href: "#como-funciona"
       proof:
         title: O dia inteiro em números
         body: Números do caso com base e período.
@@ -1319,7 +1323,9 @@ pages:
         eyebrow: Operação de campo
         body: A operação inteira em uma tela.
         primary: Abrir o app
+        primary_href: "app/index.html"
         secondary: Ver o método
+        secondary_href: "#como-funciona"
       proof:
         title: O dia inteiro em números
         body: Números do caso com base e período.
@@ -1339,7 +1345,9 @@ pages:
         eyebrow: Operação
         body: Corpo
         primary: Abrir
+        primary_href: "ordem.html"
         secondary: Ver
+        secondary_href: "equipe.html"
   - role: app
     format: app
     file: app/index.html
@@ -1353,6 +1361,7 @@ pages:
 
 MANUAL_BRIEF_YAML = """
 type: application
+signature: "Board de quadras <turno> & conflito visível"
 pages:
   - role: landing
     format: onepage
@@ -1384,7 +1393,9 @@ pages:
         eyebrow: Operação
         body: Corpo
         primary: Abrir
+        primary_href: "ordem.html"
         secondary: Ver
+        secondary_href: "equipe.html"
   - role: app
     format: app
     file: app/index.html
@@ -1423,6 +1434,42 @@ pages:
     title: Fila do dia
     nav: Fila
     blocks: [app-board]
+"""
+
+SINGLE_APPLICATION_YAML = """
+type: application
+pages:
+  - role: app
+    format: app
+    file: app/index.html
+    title: Despacho
+    nav: Despacho
+"""
+
+CUSTOM_APPLICATION_YAML = """
+type: application
+pages:
+  - role: app
+    format: app
+    file: app/index.html
+    title: Despacho
+    nav: Despacho
+    blocks: [custom]
+"""
+
+WHITESPACE_DECK_YAML = """
+type: formats
+pages:
+  - role: deck
+    format: deck
+    file: deck.html
+    title: Prumo
+    nav: Deck
+    blocks: [deck-quote]
+    content:
+      deck-quote:
+        quote: "   "
+        author: Prumo
 """
 
 APPLICATION_WITHOUT_APP_YAML = """
@@ -1537,6 +1584,29 @@ pages:
         raise AssertionError("unknown block must raise BlockError")
 
 
+def test_blueprint_duplicate_block_names_raise_with_custom_route(tmp_path):
+    duplicate_yaml = """
+type: formats
+pages:
+  - role: landing
+    format: onepage
+    file: index.html
+    title: Prumo
+    nav: Início
+    blocks: [hero-split, hero-split]
+"""
+    brief = composition.load_brief(write_brief(tmp_path, duplicate_yaml))
+    page = composition.page_for(brief, "index.html")
+    try:
+        npg.render_blueprint(page, brief, brand("forno-e-brasa"))
+    except blocks.BlockError as exc:
+        assert "hero-split" in str(exc)
+        assert "duplicate" in str(exc).lower()
+        assert "custom" in str(exc)
+    else:
+        raise AssertionError("duplicate block names must raise BlockError")
+
+
 def test_cli_brief_format_mismatch_exits_2(tmp_path):
     brief = write_brief(tmp_path, LANDING_YAML)
     design = FIXTURES / "forno-e-brasa.design.md"
@@ -1563,7 +1633,7 @@ def test_cli_brief_application_without_app_exits_2(tmp_path):
 def test_cli_brief_page_selects_right_page(tmp_path):
     brief = write_brief(tmp_path, MULTI_YAML)
     design = FIXTURES / "forno-e-brasa.design.md"
-    out = tmp_path / "despacho.html"
+    out = tmp_path / "app" / "index.html"
     stderr = io.StringIO()
     with contextlib.redirect_stderr(stderr):
         code = npg.main(["--brand", str(design), "--brief", str(brief),
@@ -1574,10 +1644,25 @@ def test_cli_brief_page_selects_right_page(tmp_path):
     assert 'data-block="app-board"' in html
 
 
+def test_cli_brief_rejects_a_renamed_file_destination(tmp_path):
+    brief = write_brief(tmp_path, MULTI_YAML)
+    design = FIXTURES / "forno-e-brasa.design.md"
+    out = tmp_path / "despacho.html"
+    stderr = io.StringIO()
+    with contextlib.redirect_stderr(stderr):
+        code = npg.main([
+            "--brand", str(design), "--brief", str(brief),
+            "--page", "app/index.html", "--out", str(out), "--force",
+        ])
+    assert code == 2
+    assert "app/index.html" in stderr.getvalue()
+    assert not out.exists()
+
+
 def test_cli_brief_out_writes(tmp_path):
     brief = write_brief(tmp_path, LANDING_YAML)
     design = FIXTURES / "forno-e-brasa.design.md"
-    out = tmp_path / "landing.html"
+    out = tmp_path / "index.html"
     stderr = io.StringIO()
     with contextlib.redirect_stderr(stderr):
         code = npg.main(["--brand", str(design), "--brief", str(brief),
@@ -1711,6 +1796,10 @@ def test_manual_composition_summary_lists_interactions_and_escapes(tmp_path):
     assert "open-app" in html
     assert "Despacho &lt;script&gt;" in html
     assert "Despacho <script>" not in html
+    assert "Board de quadras &lt;turno&gt; &amp; conflito visível" in html
+    assert "Board de quadras <turno>" not in html
+    assert "Enquadramento: formato app" in html
+    assert "Assinatura: formato app" not in html
 
 
 def test_manual_composition_section_without_brief_names_route_and_formats():
@@ -1725,11 +1814,13 @@ def test_manual_composition_section_without_brief_names_route_and_formats():
     assert "formatos" in section.group(1)
 
 
-def test_app_shell_without_brief_keeps_default_nav():
+def test_app_shell_without_brief_keeps_default_nav_and_marks_surface():
     html = npg.render_shell("app", brand("forno-e-brasa"), "Prumo")
     aside = re.search(r"<aside\b.*?</aside>", html, re.S)
     assert aside is not None
     assert 'href="#conteudo"' in aside.group(0)
+    assert 'data-experience="surface"' in html
+    assert 'data-experience="formats"' not in html
 
 
 def test_new_shell_writes_shell_marker(tmp_path):
@@ -1752,6 +1843,20 @@ def test_cli_default_is_shell_without_starter(tmp_path):
     assert 'data-composition="shell"' in out.read_text(encoding="utf-8")
 
 
+def test_cli_no_brief_app_is_a_surface_with_default_nav(tmp_path):
+    design = FIXTURES / "forno-e-brasa.design.md"
+    out = tmp_path / "app.html"
+    code = npg.main([
+        "--brand", str(design), "--format", "app", "--title", "Prumo",
+        "--out", str(out),
+    ])
+    assert code == 0
+    html = out.read_text(encoding="utf-8")
+    assert 'data-experience="surface"' in html
+    assert 'data-composition="shell"' in html
+    assert 'href="#conteudo"' in html
+
+
 def test_cli_brief_with_manual_renders_summary(tmp_path):
     brief = write_brief(tmp_path, APPLICATION_YAML)
     design = FIXTURES / "forno-e-brasa.design.md"
@@ -1771,7 +1876,7 @@ def test_cli_brief_with_manual_renders_summary(tmp_path):
 def test_new_composition_refuses_overwrite_without_force(tmp_path):
     brief = write_brief(tmp_path, LANDING_YAML)
     design = FIXTURES / "forno-e-brasa.design.md"
-    out = tmp_path / "landing.html"
+    out = tmp_path / "index.html"
     first = npg.new_composition(brief, "index.html", design, out)
     assert first.is_file()
     try:
@@ -1780,6 +1885,74 @@ def test_new_composition_refuses_overwrite_without_force(tmp_path):
         assert "--force" in str(exc)
     else:
         raise AssertionError("expected FileExistsError without force")
+
+
+def test_generated_one_page_application_with_duplicate_self_links_fails(tmp_path):
+    brief_path = write_brief(tmp_path, SINGLE_APPLICATION_YAML)
+    design = FIXTURES / "forno-e-brasa.design.md"
+    out = npg.new_composition(
+        brief_path, "app/index.html", design, tmp_path
+    )
+
+    findings = checking.check_page(
+        out, strict=True, brief=brief_path, root=tmp_path
+    )
+
+    assert any(
+        item.startswith("ERROR") and "[application]" in item
+        for item in findings
+    ), findings
+
+
+def test_generated_application_with_two_distinct_sibling_targets_passes(tmp_path):
+    brief_path = write_brief(tmp_path, APPLICATION_YAML)
+    design = FIXTURES / "forno-e-brasa.design.md"
+    brief = composition.load_brief(brief_path)
+    for planned in brief.pages:
+        if planned.role != "app":
+            continue
+        out = npg.new_composition(brief_path, planned.file, design, tmp_path)
+        findings = checking.check_page(out, brief=brief_path, root=tmp_path)
+        assert not any("[application]" in item for item in findings), findings
+
+
+def test_whitespace_only_block_content_fails_generator_to_checker(tmp_path):
+    brief_path = write_brief(tmp_path, WHITESPACE_DECK_YAML)
+    design = FIXTURES / "forno-e-brasa.design.md"
+    out = npg.new_composition(brief_path, "deck.html", design, tmp_path)
+
+    findings = checking.check_page(out, brief=brief_path, root=tmp_path)
+
+    assert any(
+        item.startswith("ERROR") and "[scaffold]" in item and "quote" in item
+        for item in findings
+    ), findings
+
+
+def test_custom_only_application_fails_generator_to_checker(tmp_path):
+    brief_path = write_brief(tmp_path, CUSTOM_APPLICATION_YAML)
+    design = FIXTURES / "forno-e-brasa.design.md"
+    out = npg.new_composition(brief_path, "app/index.html", design, tmp_path)
+
+    findings = checking.check_page(out, brief=brief_path, root=tmp_path)
+
+    assert any(
+        item.startswith("ERROR") and "[scaffold]" in item and "custom" in item
+        for item in findings
+    ), findings
+
+
+def test_render_blueprint_preserves_literal_placeholders_in_copy(tmp_path):
+    yaml_text = LANDING_YAML.replace(
+        "body: A operação inteira em uma tela.",
+        'body: "Manter {{TITLE}} e {{C_BODY}} literais."',
+    )
+    brief = composition.load_brief(write_brief(tmp_path, yaml_text))
+    planned = composition.page_for(brief, "index.html")
+
+    html = npg.render_blueprint(planned, brief, brand("forno-e-brasa"))
+
+    assert "Manter {{TITLE}} e {{C_BODY}} literais." in html
 
 
 if __name__ == "__main__":

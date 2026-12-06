@@ -11,13 +11,14 @@ inputs:
 - ``content`` — the per-block slots from the BRIEF. The renderer escapes them
   with :func:`html.escape` before insertion.
 
-A missing ``{{C_KEY}}`` slot becomes an empty string; the block's first opening
-tag receives ``data-scaffold="key1 key2"`` so ``check_page.py`` can fail the
-unfinished page without placing markup inside an attribute. Any other
-unreplaced ``{{...}}`` is a caller bug and raises :class:`BlockError`.
+A missing or whitespace-only ``{{C_KEY}}`` slot becomes an empty string; the
+block's first opening tag receives ``data-scaffold="key1 key2"`` so
+``check_page.py`` can fail the unfinished page without placing markup inside an
+attribute. Any other unreplaced ``{{...}}`` in the template is a caller bug and
+raises :class:`BlockError`; literal placeholder braces in copy are preserved.
 
-``custom`` is a sentinel, not a catalog block: it renders
-``<!-- compose: custom section -->`` and never reads a file.
+``custom`` is a sentinel, not a catalog block: it renders a composition comment
+inside ``data-scaffold="custom"`` until handwritten HTML replaces it.
 
 Run the tests directly::
 
@@ -27,6 +28,7 @@ Run the tests directly::
 from __future__ import annotations
 
 import html
+import json
 import re
 from pathlib import Path
 
@@ -69,6 +71,11 @@ BLOCK_NAMES: tuple[str, ...] = (
 
 CUSTOM_BLOCK = "custom"
 CUSTOM_COMMENT = "<!-- compose: custom section -->"
+CUSTOM_SCAFFOLD = (
+    '<div data-block="custom" data-scaffold="custom">'
+    + CUSTOM_COMMENT
+    + "</div>"
+)
 
 _BLOCK_DIR = Path(__file__).resolve().parents[1] / "assets" / "blocks"
 _CONTENT_TOKEN = re.compile(r"\{\{C_([A-Z0-9_]+)\}\}")
@@ -94,13 +101,14 @@ def render_block(
 ) -> str:
     """Render block ``name`` with already-escaped ``mapping`` and raw ``content``.
 
-    ``content`` values are escaped here, because they come from the BRIEF prose.
-    Missing content slots are replaced with an empty string and reported on the
-    block's first opening tag via ``data-scaffold``.
+    Content is escaped here because it comes from BRIEF prose. Empty and
+    whitespace-only values are missing, exactly like absent slots. Substitution
+    is a single pass over the original template, so literal ``{{...}}`` text in
+    copy is preserved instead of being interpreted by a second pass.
     """
 
     if name == CUSTOM_BLOCK:
-        return CUSTOM_COMMENT
+        return CUSTOM_SCAFFOLD
 
     path = block_path(name)
     try:
@@ -110,27 +118,40 @@ def render_block(
             f"cannot read block {name!r} at {path}: {exc}"
         ) from exc
 
-    escaped_content: dict[str, str] = {}
-    for key, value in (content or {}).items():
-        escaped_content[str(key).upper()] = html.escape(str(value), quote=True)
+    raw_content = {
+        str(key).upper(): str(value) for key, value in (content or {}).items()
+    }
+    escaped_content = {
+        key: html.escape(value, quote=True)
+        for key, value in raw_content.items()
+        if value.strip()
+    }
+    values = dict(mapping)
+    if name == "report-chart":
+        values["REPORT_CHART_CONFIG"] = _report_chart_config(raw_content)
 
     missing: list[str] = []
+    unknown: list[str] = []
 
-    def fill_content(match: re.Match[str]) -> str:
+    def fill_token(match: re.Match[str]) -> str:
+        token = match.group(0)
+        content_match = _CONTENT_TOKEN.fullmatch(token)
+        if content_match is not None:
+            key = content_match.group(1)
+            if key in escaped_content:
+                return escaped_content[key]
+            missing.append(key)
+            return ""
+
         key = match.group(1)
-        if key in escaped_content:
-            return escaped_content[key]
-        missing.append(key)
-        return ""
+        if key in values:
+            return str(values[key])
+        unknown.append(key)
+        return token
 
-    text = _CONTENT_TOKEN.sub(fill_content, template)
-
-    for key, value in mapping.items():
-        text = text.replace("{{" + str(key) + "}}", str(value))
-
-    leftovers = _unique(_ANY_TOKEN.findall(text))
-    if leftovers:
-        names = ", ".join(leftovers)
+    text = _ANY_TOKEN.sub(fill_token, template)
+    if unknown:
+        names = ", ".join(_unique(unknown))
         raise BlockError(
             f"block {name!r} has unreplaced placeholder(s): {names}"
         )
@@ -145,6 +166,52 @@ def render_block(
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
+
+def _chart_value(value: str) -> int | float | str:
+    """Keep chart labels/data faithful while normalizing simple numeric strings."""
+
+    stripped = value.strip()
+    if re.fullmatch(r"[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)", stripped):
+        normalized = stripped.replace(",", ".")
+        number = float(normalized)
+        return int(number) if number.is_integer() else number
+    return value
+
+
+def _report_chart_config(content: dict[str, str]) -> str:
+    """Build safe JSON chart config from the same four rows as the fallback."""
+
+    labels = [content.get(f"ROW_{index}_PERIOD", "") for index in range(1, 5)]
+    data = [
+        _chart_value(content.get(f"ROW_{index}_VALUE", ""))
+        for index in range(1, 5)
+    ]
+    config = {
+        "type": "line",
+        "data": {
+            "labels": labels,
+            "datasets": [
+                {
+                    "label": content.get("TITLE", ""),
+                    "data": data,
+                    "tension": 0.3,
+                }
+            ],
+        },
+        "options": {
+            "plugins": {"legend": {"display": False}},
+            "scales": {"y": {"beginAtZero": True}},
+        },
+    }
+    # JSON remains valid after escaping HTML-significant characters, and no
+    # content string can close the application/json script element early.
+    return (
+        json.dumps(config, ensure_ascii=True, separators=(",", ":"))
+        .replace("&", "\\u0026")
+        .replace("<", "\\u003c")
+        .replace(">", "\\u003e")
+    )
 
 
 def _unique(values: list[str]) -> list[str]:

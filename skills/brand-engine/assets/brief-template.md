@@ -30,7 +30,12 @@ Para cada página, informe `role`, `format`, `file`, `title`, `nav`, `blocks`,
 o chrome, o container e os scripts; o `format` decide a gramática base; o
 `recipe` só sobrescreve o default do formato. `content` é um mapa bloco → textos
 (`content[bloco][slot]`); sem ele, o bloco sai como scaffold de tokens para o
-agente preencher.
+agente preencher. Use cada nome de bloco no máximo uma vez por página: blocos
+possuem IDs estáveis e nomes duplicados são rejeitados. Para uma variação
+handwritten, use o sentinela `custom`; ele gera um wrapper com
+`data-scaffold="custom"` até você substituir o HTML. O campo opcional
+`signature`, no nível superior do YAML, carrega a assinatura real que o manual
+renderiza; formato e receita são apenas informações de enquadramento.
 
 - `role`: `landing`, `app`, `deck`, `report`, `social` ou `surface`.
 - `format`: `onepage`, `app`, `deck`, `report`, `social` ou `blank`.
@@ -41,6 +46,7 @@ agente preencher.
 
 ```yaml
 type: application
+signature: "Board de quadras com faixas de turno e conflito visível"
 pages:
   - role: landing
     format: onepage
@@ -53,6 +59,9 @@ pages:
         eyebrow: "Operação de campo"
         body: "A operação inteira em uma tela."
         primary: "Abrir o app"
+        primary_href: "app/index.html"
+        secondary: "Ver o método"
+        secondary_href: "#como-funciona"
       proof:
         title: "O dia inteiro em números"
   - role: app
@@ -76,7 +85,7 @@ decoração. A assinatura precisa aparecer na página, não só aqui.]
 ## Fluxos
 
 [placeholder — passos de cada fluxo principal, com estado inicial e resultado.
-Uma application exige pelo menos um fluxo navegável.]
+Uma application exige pelo menos dois fluxos reais e três páginas/views.]
 
 ## Conteúdo
 

@@ -2175,9 +2175,10 @@ def _composition_section(brief: composition.Brief | None = None) -> str:
     """The manual's composition summary: the route rule or the brief's map.
 
     Without a brief the manual states the rule (route and formats). With a
-    brief it lists the experience type, every page's role/file/title/nav, its
-    signature (format and optional recipe) and its declared interactions. Every
-    brief value is escaped; a page without interactions simply omits the list.
+    brief it lists the experience type, the actual top-level signature, every
+    page's role/file/title/nav, its frame (format and optional recipe) and its
+    declared interactions. Every brief value is escaped; a page without
+    interactions simply omits the list.
     """
 
     if brief is None:
@@ -2194,16 +2195,21 @@ def _composition_section(brief: composition.Brief | None = None) -> str:
         '<p class="mt-2 max-w-3xl text-fg-muted">Experiência '
         f'<strong class="font-semibold text-fg">{_esc(brief.type)}</strong> '
         f"com {count} página{plural}. Papel, arquivo, título e navegação vêm do "
-        "BRIEF.md; a assinatura combina formato e receita, e as interações "
+        "BRIEF.md; formato e receita descrevem o enquadramento, e as interações "
         "listam o que cada página precisa responder.</p>",
-        '<dl class="mt-6 grid gap-4 md:grid-cols-2">',
     ]
+    if brief.signature:
+        parts.append(
+            '<p class="mt-4 max-w-3xl text-fg"><strong class="font-semibold">'
+            f"Assinatura:</strong> {_esc(brief.signature)}</p>"
+        )
+    parts.append('<dl class="mt-6 grid gap-4 md:grid-cols-2">')
     for page in brief.pages:
-        signature = f"formato {page.format}"
+        frame = f"formato {page.format}"
         if page.recipe:
-            signature += f" · receita {page.recipe}"
+            frame += f" · receita {page.recipe}"
         else:
-            signature += " · receita padrão do formato"
+            frame += " · receita padrão do formato"
         rows = (
             ("Papel", page.role),
             ("Formato", page.format),
@@ -2229,7 +2235,7 @@ def _composition_section(brief: composition.Brief | None = None) -> str:
         lines.extend(
             (
                 "    </dl>",
-                f'    <p class="mt-3 text-sm text-fg-muted">Assinatura: {_esc(signature)}</p>',
+                f'    <p class="mt-3 text-sm text-fg-muted">Enquadramento: {_esc(frame)}</p>',
             )
         )
         if page.interactions:
@@ -3145,16 +3151,18 @@ def _finish_page(
     )
 
     page = _read("base.html")
+    known_tokens = {"{{BODY}}", *("{{" + key + "}}" for key in mapping)}
+    leftover = sorted(set(re.findall(r"\{\{[A-Z0-9_]+\}\}", page)) - known_tokens)
+    if leftover:
+        raise RuntimeError(f"unreplaced placeholders in {fmt}: {leftover}")
     for key, value in mapping.items():
         page = page.replace("{{" + key + "}}", value)
+    # Check the trusted base template above, before inserting authored copy:
+    # literal {{...}} text in a BRIEF slot is content, not a second template.
     page = page.replace("{{BODY}}", body.strip())
     if fmt == "deck":
         page = page.replace("</body>", "<script>\n" + _inline_script(DECK_JS) + "\n</script>\n</body>")
     page = _set_initial_theme(page, initial)
-
-    leftover = re.findall(r"\{\{[A-Z0-9_]+\}\}", page)
-    if leftover:
-        raise RuntimeError(f"unreplaced placeholders in {fmt}: {sorted(set(leftover))}")
 
     # Belt and braces: the demo label promises fictional copy, so a leaked
     # placeholder must fail the render instead of reaching the checker.
@@ -3236,6 +3244,11 @@ def render_shell(
     if fmt not in FORMATS:
         raise ValueError(f"unknown format {fmt!r} (choose from {', '.join(FORMATS)})")
 
+    # A no-BRIEF app is a single operational surface, not an application and
+    # not a generic formats delivery. Explicit non-default markers stay intact.
+    if fmt == "app" and brief is None and experience == "formats":
+        experience = "surface"
+
     mapping, recipe, brand, initial, sprite_mark = _page_mapping(
         fmt,
         brand,
@@ -3294,6 +3307,20 @@ def render_blueprint(
     ``ValueError``; ``None`` keeps the format default.
     """
 
+    seen_blocks: set[str] = set()
+    duplicates: list[str] = []
+    for name in page.blocks:
+        if name in seen_blocks and name not in duplicates:
+            duplicates.append(name)
+        seen_blocks.add(name)
+    if duplicates:
+        names = ", ".join(duplicates)
+        raise blocks.BlockError(
+            f"page {page.file!r} has duplicate block name(s): {names}; "
+            "use each catalog block once and use 'custom' for a handwritten "
+            "variant (the custom wrapper remains a scaffold until replaced)"
+        )
+
     mapping, _, _, _, _ = _page_mapping(
         page.format, brand, page.title, theme, sections,
         logo_svg, logo_mark_svg, images,
@@ -3310,12 +3337,7 @@ def render_blueprint(
             )
         main = "\n".join(parts)
 
-    if page.role == "app" and brief.type == "application":
-        experience = "application"
-    elif brief.type == "surface":
-        experience = "surface"
-    else:
-        experience = "formats"
+    experience = composition.expected_experience(brief.type, page.role)
 
     return render_shell(
         page.format,
@@ -3336,10 +3358,17 @@ def render_blueprint(
 
 
 def _destination_for_page(out: str | Path, page_file: str) -> Path:
-    """Resolve ``--out`` for a brief page: file path or directory + page file."""
+    """Resolve ``--out`` without letting a renamed file invalidate the map."""
 
     path = Path(out).expanduser()
     if path.suffix.lower() in (".html", ".htm"):
+        path_text = path.as_posix()
+        if path_text != page_file and not path_text.endswith("/" + page_file):
+            raise ValueError(
+                f"{path}: composition --out file must match the BRIEF page "
+                f"path suffix {page_file!r}; pass that destination or use a "
+                "directory so the generator can preserve the page map/nav"
+            )
         return path
     if path.suffix:
         raise ValueError(f"{path}: --out must be a directory or an .html file")
@@ -3406,7 +3435,7 @@ def new_shell(
         doc.brand,
         title,
         theme=theme,
-        experience="formats",
+        experience="surface" if fmt == "app" else "formats",
         composition_state="shell",
         logo_svg=logo_svg,
         logo_mark_svg=logo_mark_svg,

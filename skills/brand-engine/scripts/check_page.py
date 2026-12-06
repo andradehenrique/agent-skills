@@ -2031,21 +2031,42 @@ def _internal_html_targets(doc: _Document) -> list[tuple[str, _Element, str]]:
     return targets
 
 
-def _check_application(doc: _Document, strict: bool = False) -> list[str]:
-    """Flag an inert ``data-experience="application"`` page.
+def _check_application(
+    doc: _Document,
+    strict: bool = False,
+    base_dir: str | Path | None = None,
+    root: str | Path | None = None,
+    page_file: str | Path | None = None,
+) -> list[str]:
+    """Require two distinct sibling pages OR two distinct non-empty views.
 
-    Formats and surface pages are exempt: only the application experience must
-    prove navigation with at least two views/pages. WARN, ERROR under
+    Links resolve like browser navigation, duplicates and the current document
+    do not count, and categories are never summed. WARN, ERROR under
     ``--strict`` so unfinished composition stays visible without breaking
     legacy pages that carry no marker.
     """
 
     if _body_experience(doc) != "application":
         return []
-    views = [element for element in doc.elements if "data-view" in element.attrs]
-    links = _internal_html_targets(doc)
-    total = len(views) + len(links)
-    if total >= 2:
+
+    views = {
+        element.get("data-view").strip()
+        for element in doc.elements
+        if "data-view" in element.attrs and element.get("data-view").strip()
+    }
+    base_path = Path(base_dir) if base_dir is not None else None
+    root_path = Path(root) if root is not None else None
+    current = Path(page_file).resolve() if page_file is not None else None
+    pages: set[str] = set()
+    for _href, _element, path_part in _internal_html_targets(doc):
+        candidates = _link_candidates(path_part, base_path, root_path)
+        target = candidates[0] if candidates else Path(path_part.lstrip("/"))
+        resolved = target.resolve()
+        if current is not None and resolved == current:
+            continue
+        pages.add(str(resolved))
+
+    if len(pages) >= 2 or len(views) >= 2:
         return []
     severity = "ERROR" if strict else "WARN"
     line = doc.body.line if doc.body is not None else None
@@ -2053,9 +2074,10 @@ def _check_application(doc: _Document, strict: bool = False) -> list[str]:
         _finding(
             severity,
             "application",
-            "inert application: data-experience=\"application\" needs >= 2 "
-            f"[data-view] or internal .html links (found {total}); "
-            "add views or sibling pages",
+            "inert application: data-experience=\"application\" needs either "
+            ">= 2 distinct sibling .html targets or >= 2 distinct non-empty "
+            f"[data-view] IDs (found {len(pages)} pages, {len(views)} views); "
+            "duplicate/self links and mixed one-of-each do not count",
             line,
         )
     ]
@@ -2102,25 +2124,26 @@ def _check_scaffold(doc: _Document) -> list[str]:
 def _link_candidates(
     path_part: str, base_dir: Path | None, root: Path | None
 ) -> list[Path]:
-    """Candidate files for an internal href (page dir and ``--root``)."""
+    """Resolve one browser-faithful target for an internal href.
 
-    candidates: list[Path] = []
+    Relative links belong only to the containing page directory. ``--root``
+    never provides a fallback that could mask an ``app/app/...`` browser error;
+    it resolves root-relative links, or relative links when no page directory
+    exists (the ``check_html`` string API).
+    """
+
     if path_part.startswith("/"):
         stripped = path_part.lstrip("/")
         if root is not None:
-            candidates.append(Path(root) / stripped)
-        elif base_dir is not None:
-            candidates.append(Path(base_dir) / stripped)
-        else:
-            candidates.append(Path(stripped))
-        return candidates
+            return [Path(root) / stripped]
+        if base_dir is not None:
+            return [Path(base_dir) / stripped]
+        return [Path(stripped)]
     if base_dir is not None:
-        candidates.append(Path(base_dir) / path_part)
+        return [Path(base_dir) / path_part]
     if root is not None:
-        candidate = Path(root) / path_part
-        if not candidates or str(candidate) != str(candidates[0]):
-            candidates.append(candidate)
-    return candidates
+        return [Path(root) / path_part]
+    return []
 
 
 def _check_internal_links(
@@ -2128,9 +2151,10 @@ def _check_internal_links(
 ) -> list[str]:
     """Fail internal ``.html`` links that resolve to no file.
 
-    Resolution is relative to the page (``base_dir``) or ``--root``; a link
-    counts as found when any candidate exists. Without a base directory the
-    check is skipped so ``check_html`` on a bare string stays side-effect free.
+    Resolution is browser-faithful: relative hrefs use only the containing
+    page directory; ``--root`` is for root-relative hrefs or a bare string
+    without a page directory. Without a base directory the check is skipped so
+    ``check_html`` on a bare string stays side-effect free.
     Legacy single-file pages without composition markers (no
     ``data-experience``/``data-composition``/``data-scaffold``) skip the
     existence check when neither ``--brief`` nor ``--root`` was requested: the
@@ -2213,10 +2237,20 @@ def _brief_key_for_page(
                 if entry.file == relative:
                     return entry
     page_text = str(page_file).replace("\\", "/")
-    for entry in brief_pages:
-        if page_text == entry.file or page_text.endswith("/" + entry.file):
-            return entry
-    return None
+    exact = [entry for entry in brief_pages if page_text == entry.file]
+    if len(exact) == 1:
+        return exact[0]
+
+    suffixes = [
+        entry for entry in brief_pages if page_text.endswith("/" + entry.file)
+    ]
+    if not suffixes:
+        return None
+    longest = max(len(entry.file) for entry in suffixes)
+    winners = [entry for entry in suffixes if len(entry.file) == longest]
+    # Equally long matches are ambiguous: silently choosing the first BRIEF
+    # entry can assign the wrong role/experience to the checked document.
+    return winners[0] if len(winners) == 1 else None
 
 
 def _check_brief(
@@ -2252,8 +2286,8 @@ def _check_brief(
             _finding(
                 "ERROR",
                 "brief",
-                f"page {label} is not listed in the BRIEF; add it or fix "
-                "--brief/--root",
+                f"page {label} is not listed in the BRIEF or has an ambiguous "
+                "suffix match; add it, disambiguate the map, or fix --brief/--root",
                 line,
             )
         ]
@@ -2262,24 +2296,15 @@ def _check_brief(
     line = doc.body.line if doc.body is not None else None
     role = str(getattr(matched, "role", "") or "")
     entry_file = str(getattr(matched, "file", "") or label)
-    if brief_type == "application" and role == "app" and experience != "application":
+    expected = composition.expected_experience(brief_type, role)
+    if experience != expected:
         findings.append(
             _finding(
                 "ERROR",
                 "brief",
-                f'BRIEF role "app" ({entry_file}) needs '
-                f'data-experience="application" (found "{experience or "missing"}"); '
-                "fix the shell application marker",
-                line,
-            )
-        )
-    if brief_type == "formats" and role in ("landing", "deck") and experience == "application":
-        findings.append(
-            _finding(
-                "ERROR",
-                "brief",
-                f'BRIEF formats {role} ({entry_file}) must not carry '
-                'data-experience="application"; use data-experience="formats"',
+                f'BRIEF {brief_type} role "{role}" ({entry_file}) needs '
+                f'data-experience="{expected}" '
+                f'(found "{experience or "missing"}"); fix the shell marker',
                 line,
             )
         )
@@ -2457,7 +2482,10 @@ def _check_content(doc: _Document, html: str, strict: bool = False) -> list[str]
 
 
 def check_html(
-    html: str, strict: bool = False, root: Path | None = None
+    html: str,
+    strict: bool = False,
+    root: Path | None = None,
+    page_file: str | Path | None = None,
 ) -> list[str]:
     """Check an HTML string and return the findings (strings, ERROR/WARN).
 
@@ -2465,7 +2493,9 @@ def check_html(
     ``data-experience="application"`` warning to errors, matching the CLI
     ``--strict`` contract. ``root`` resolves internal ``.html`` links when the
     bare string has no page directory; without it the link-existence check is
-    skipped.
+    skipped. ``page_file`` identifies the current document for application
+    self-link exclusion and browser-faithful target resolution; file-based
+    callers perform the separate link-existence pass in :func:`check_page`.
     """
 
     doc = _parse(html)
@@ -2492,10 +2522,20 @@ def check_html(
         findings.extend(_check_sprite(doc))
         findings.extend(_check_logo_rules(doc))
     findings.extend(_check_semantic_tokens(doc))
-    findings.extend(_check_application(doc, strict))
+    application_base = Path(page_file).parent if page_file is not None else root
+    findings.extend(
+        _check_application(
+            doc,
+            strict,
+            base_dir=application_base,
+            root=root,
+            page_file=page_file,
+        )
+    )
     findings.extend(_check_composition_state(doc))
     findings.extend(_check_scaffold(doc))
-    findings.extend(_check_internal_links(doc, base_dir=root, root=None))
+    if page_file is None:
+        findings.extend(_check_internal_links(doc, base_dir=root, root=None))
     return _finalize(findings)
 
 
@@ -2516,12 +2556,12 @@ def check_page(
     the absent ``data-content`` warning and the inert-application warning to
     errors. ``brief`` is an optional BRIEF.md path validated with
     ``composition.load_brief``: every passed delivery page must be listed,
-    ``app`` pages of an ``application`` BRIEF must carry
-    ``data-experience="application"`` and ``formats`` landing/deck pages must
-    not. Manual and brand-kit pages are brand artifacts checked from
+    every matched delivery page must carry the experience derived from its
+    BRIEF type and role (application app, application sibling formats, surface,
+    or formats). Manual and brand-kit pages are brand artifacts checked from
     ``DESIGN.md``, not BRIEF entries, so they are exempt from that check.
-    ``root`` resolves internal ``.html`` links (default: each page's
-    directory). All BRIEF pages need not be passed in one call.
+    Relative links resolve only from each page's directory; ``root`` resolves
+    root-relative links. All BRIEF pages need not be passed in one call.
     """
 
     single = not isinstance(paths, (list, tuple))
@@ -2536,7 +2576,9 @@ def check_page(
     if single:
         path = Path(files[0])
         html = path.read_text(encoding="utf-8")
-        findings = check_html(html, strict, root=None)
+        findings = check_html(
+            html, strict, root=root_path, page_file=path
+        )
         doc = _parse(html)
         if _should_check_links(doc, brief_obj, root_path):
             findings.extend(_check_internal_links(doc, base_dir=path.parent, root=root_path))
@@ -2555,7 +2597,9 @@ def check_page(
     for name in files:
         path = Path(name)
         html = path.read_text(encoding="utf-8")
-        findings = check_html(html, strict, root=None)
+        findings = check_html(
+            html, strict, root=root_path, page_file=path
+        )
         doc = _parse(html)
         if _should_check_links(doc, brief_obj, root_path):
             findings.extend(_check_internal_links(doc, base_dir=path.parent, root=root_path))
@@ -2599,7 +2643,7 @@ def main(argv: list[str] | None = None) -> int:
         "--root",
         default=None,
         metavar="DIR",
-        help="resolve internal .html links relative to DIR (default: each page's directory)",
+        help="resolve root-relative /... links from DIR; relative links always use each page's directory",
     )
     args = parser.parse_args(argv)
 

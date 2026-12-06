@@ -117,8 +117,10 @@ Application contract when it is proposed:
 
 - An application requires a complete `BRIEF.md`; a short BRIEF is recommended
   for `formats` and `surface`. `DESIGN.md` remains the only token source.
-- At least 3 views/pages and 2 real flows. The checker warns below two
-  views/internal `.html` links combined; the quality bar is the higher one.
+- At least 3 views/pages and 2 real flows. The checker warns unless there are
+  either two distinct non-empty `[data-view]` IDs or two distinct sibling
+  `.html` targets; duplicates/self links do not count and categories are not
+  summed. The quality bar is the higher one.
 - Persistent navigation with `aria-current`; links resolve to files that exist.
   A single-file multi-view product uses `[data-view]` and a switcher; every page
   stays self-contained.

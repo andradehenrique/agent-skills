@@ -63,8 +63,10 @@ missing `<h1>` until it is composed.
 stay full pages and ignore `--starter`. A composed page without blocks leaves
 `<!-- compose: ... -->` and `data-scaffold="blocks"` in `<main>`, which the
 checker fails. A block name outside the catalog fails with the list of available
-blocks; the `custom` sentinel is not a catalog block and only leaves
-`<!-- compose: custom section -->` for handwritten HTML. The catalog is
+blocks. Duplicate block names are rejected because their IDs and content slots
+must stay unique. The `custom` sentinel is the temporary route for handwritten
+HTML: it leaves `<!-- compose: custom section -->` inside a wrapper with
+`data-scaffold="custom"`, which the checker fails until replaced. The catalog is
 vocabulary, not a checklist: a page may replace a block with its own section as
 long as it keeps the anatomy and the signature.
 
@@ -76,6 +78,7 @@ generator reads. The first YAML block is the contract:
 
 ```yaml
 type: application          # formats | surface | application
+signature: "Board de quadras com conflito visível"  # optional real prose for the manual
 pages:
   - role: landing          # landing | app | deck | report | social | surface
     format: onepage        # onepage | app | deck | report | social | blank
@@ -88,6 +91,10 @@ pages:
       hero-split:
         eyebrow: "Operação de campo"
         body: "A operação inteira em uma tela."
+        primary: "Abrir o app"
+        primary_href: "app/index.html"
+        secondary: "Ver o método"
+        secondary_href: "#como-funciona"
   - role: app
     format: app
     file: app/index.html
@@ -106,11 +113,13 @@ pages:
 - `file` is unique, relative and normalized; `title` is the `<title>`, and
   `nav` is the short link label in shared chrome.
 - `blocks` is the ordered section list. Empty or absent means the shell with a
-  composition comment plus a scaffold marker.
+  composition comment plus a scaffold marker. Each name may occur only once;
+  use `custom` for a handwritten variation.
 - `content` is a nested block → slot map. A flat map is rejected instead of
-  silently degrading into a scaffold; missing slots become empty and mark the
-  block with `data-scaffold`. Without content, the agent writes the copy; the
-  generator does not invent it.
+  silently degrading into a scaffold; missing or whitespace-only slots become
+  empty and mark the block with `data-scaffold`. Hero actions take both labels
+  and `primary_href`/`secondary_href` from this map. Without content, the agent
+  writes the copy; the generator does not invent it.
 - `surface` has exactly one page with role `surface`. `application` has at least
   one page with role `app`, and every application page is still self-contained.
 - The BRIEF maps delivery pages only. `manual` and `brand-kit` are brand
@@ -186,7 +195,8 @@ to it. It is not a mandatory gate, but an application requires a complete
    confirm each page also opens via `file://`.
 
 Application quality bar: at least 3 views/pages and 2 real flows; the checker
-warns below two views/internal `.html` links combined. Actions change content (assign,
+warns unless there are either two distinct non-empty views or two distinct
+sibling `.html` targets (never a sum of categories). Actions change content (assign,
 move, create, schedule, filter), states empty/loading/error are reachable, and a
 dialog open is not a flow by itself. If the context only needs a landing,
 report or deck, choose `formats` and say so. The manual governs, the brand-kit
@@ -391,8 +401,9 @@ renders the full single-screen dashboard.
   both valid; navigation changes the page or `[data-view]`, not just a fragment.
 - Application actions change content: assign, move, create, schedule, filter.
   Empty/loading/error states are reachable; forms validate and confirm; a dialog
-  opening is not a flow. The checker warns when an application has fewer than
-  two views/internal `.html` links combined.
+  opening is not a flow. The checker warns unless an application has either two
+  distinct non-empty views or two distinct sibling `.html` targets; duplicate
+  and current-page links do not count, and one view plus one link is not enough.
 - A11y: landmarks, a skip link, keyboard access, visible focus, `<dialog>` for
   modal focus trapping, labels on every control.
 - The layout is a starting point: a settings page may drop stats and the chart;

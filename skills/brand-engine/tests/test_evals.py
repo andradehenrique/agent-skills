@@ -64,6 +64,7 @@ FORMAT_FILES = {
     "app.html",
     "blank.html",
 }
+EXPERIENCE_FILES = {"BRIEF.md"}
 BRAND_FILES = {
     "brand/DESIGN.md",
     "brand/theme.css",
@@ -128,7 +129,7 @@ def test_evals_json_has_six_scenarios() -> None:
         assert all(isinstance(name, str) and name for name in files), (
             f"eval {item.get('id')} has an empty file name"
         )
-        unknown = set(files) - FORMAT_FILES - BRAND_FILES
+        unknown = set(files) - FORMAT_FILES - BRAND_FILES - EXPERIENCE_FILES
         assert not unknown, f"eval {item.get('id')} lists unknown files: {sorted(unknown)}"
         assert "brand/manual.html" in files, (
             f"eval {item.get('id')} must deliver the manual inside brand/"
@@ -141,6 +142,20 @@ def test_evals_json_has_six_scenarios() -> None:
                 f"eval {item.get('id')} must list brand artifacts under brand/, "
                 f"not {retired!r}"
             )
+
+def test_expected_artifacts_align_with_expected_output() -> None:
+    for item in scenarios():
+        expected = str(item["expected_output"])
+        files = set(item["files"])
+        for name in files:
+            assert name in expected or Path(name).name in expected, (
+                f"eval {item['id']} lists {name} without promising it in expected_output"
+            )
+        if "brief.md" in expected.lower():
+            assert "BRIEF.md" in files, (
+                f"eval {item['id']} promises BRIEF.md but omits the expected artifact"
+            )
+
 
 def test_evals_cover_varied_brands() -> None:
     evals = scenarios()

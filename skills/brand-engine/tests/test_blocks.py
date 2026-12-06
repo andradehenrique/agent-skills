@@ -5,7 +5,8 @@ escaped ``mapping`` (page title, purpose and the fixed ``DEMO_*`` tokens) plus
 the per-block ``content`` slots from the BRIEF. Every ``{{C_KEY}}`` that has no
 content value becomes an empty string and the block's first opening tag carries
 ``data-scaffold="key1 key2"`` so the checker can fail the unfinished page.
-``custom`` is a sentinel comment, not a block file.
+Whitespace-only slots are missing too. ``custom`` is a scaffolded sentinel
+wrapper, not a block file.
 
 Run directly with Python (pytest is unavailable in this repo)::
 
@@ -14,6 +15,7 @@ Run directly with Python (pytest is unavailable in this repo)::
 
 from __future__ import annotations
 
+import json
 import re
 import sys
 from contextlib import contextmanager
@@ -99,12 +101,17 @@ def test_render_block_replaces_mapping_and_content():
             "eyebrow": "Operação",
             "body": "Toda a operação em uma tela.",
             "primary": "Abrir o app",
+            "primary_href": "app/index.html",
             "secondary": "Ver o método",
+            "secondary_href": "#como-funciona",
         },
     )
     assert "Prumo" in html
     assert "Despacho sem planilha." in html
     assert "Operação" in html
+    assert 'href="app/index.html"' in html
+    assert 'href="#como-funciona"' in html
+    assert 'href="#contato"' not in html
     assert "data-scaffold" not in html
 
 
@@ -120,9 +127,11 @@ def test_unknown_block_raises_with_available_names():
     assert "hero-split" in str(err.value)
 
 
-def test_custom_block_returns_a_composition_comment():
+def test_custom_block_returns_a_scaffolded_composition_wrapper():
     html = blocks.render_block("custom", {}, {})
     assert "compose" in html.lower()
+    assert 'data-block="custom"' in html
+    assert 'data-scaffold="custom"' in html
 
 
 def test_every_block_file_has_a_marker():
@@ -139,7 +148,36 @@ def test_every_block_file_has_a_marker():
 
 def test_custom_is_a_sentinel_not_a_catalog_block():
     assert "custom" not in blocks.BLOCK_NAMES
-    assert blocks.render_block("custom", {}, {}) == "<!-- compose: custom section -->"
+    html = blocks.render_block("custom", {}, {})
+    assert "<!-- compose: custom section -->" in html
+    assert 'data-scaffold="custom"' in html
+
+
+def test_whitespace_only_content_is_missing():
+    html = blocks.render_block(
+        "deck-quote", base_mapping(), {"quote": " \n\t ", "author": "Prumo"}
+    )
+    match = re.search(r'data-scaffold="([^"]+)"', html)
+    assert match is not None
+    assert "quote" in match.group(1).split()
+    assert "author" not in match.group(1).split()
+
+
+def test_literal_placeholders_in_copy_are_not_substituted_twice():
+    html = blocks.render_block(
+        "hero-split",
+        {"TITLE": "Prumo", "PURPOSE": "Despacho sem planilha."},
+        {
+            "eyebrow": "Operação",
+            "body": "Manter {{TITLE}} e {{C_BODY}} literais.",
+            "primary": "Abrir o app",
+            "primary_href": "app/index.html",
+            "secondary": "Ver o método",
+            "secondary_href": "#como-funciona",
+        },
+    )
+    assert "Manter {{TITLE}} e {{C_BODY}} literais." in html
+    assert html.count("<h1") == 1
 
 
 def test_content_values_are_html_escaped():
@@ -150,7 +188,9 @@ def test_content_values_are_html_escaped():
             "eyebrow": "Operação",
             "body": '<b>toda</b> a operação & "o resto"',
             "primary": "Abrir o app",
+            "primary_href": "app/index.html",
             "secondary": "Ver o método",
+            "secondary_href": "#como-funciona",
         },
     )
     assert "&lt;b&gt;toda&lt;/b&gt;" in html
@@ -167,7 +207,9 @@ def test_missing_mapping_value_raises_with_the_missing_key():
                 "eyebrow": "Operação",
                 "body": "Toda a operação em uma tela.",
                 "primary": "Abrir o app",
+                "primary_href": "app/index.html",
                 "secondary": "Ver o método",
+                "secondary_href": "#como-funciona",
             },
         )
     assert "PURPOSE" in str(err.value)
@@ -289,6 +331,37 @@ def test_report_chart_has_canvas_and_a_fallback_table():
     html = blocks.render_block("report-chart", base_mapping(), {})
     assert "<canvas" in html
     assert "<table" in html
+
+
+def test_report_chart_initializes_brand_charts_with_json_content_data():
+    content = {
+        "title": "Registros por semana",
+        "body": "A série acompanha a operação.",
+        "alt": "Quatro semanas de registros.",
+        "caption": "A tabela contém os mesmos dados.",
+        "table_caption": "Registros por semana",
+    }
+    for index, (period, value) in enumerate(
+        (("Sem 1", "12"), ("Sem 2", "18"), ("Sem 3", "15"), ("Sem 4", "24")),
+        start=1,
+    ):
+        content[f"row_{index}_period"] = period
+        content[f"row_{index}_value"] = value
+
+    html = blocks.render_block("report-chart", base_mapping(), content)
+    match = re.search(
+        r'<script type="application/json" id="report-chart-data">(.*?)</script>',
+        html,
+        re.S,
+    )
+    assert match is not None, "chart config must be JSON-serialized in the block"
+    config = json.loads(match.group(1))
+    assert config["data"]["labels"] == ["Sem 1", "Sem 2", "Sem 3", "Sem 4"]
+    assert config["data"]["datasets"][0]["label"] == "Registros por semana"
+    assert config["data"]["datasets"][0]["data"] == [12, 18, 15, 24]
+    assert 'document.addEventListener("DOMContentLoaded"' in html
+    assert "JSON.parse" in html
+    assert 'BrandCharts.create("report-chart-canvas"' in html
 
 
 def test_social_blocks_use_the_bounded_board_and_render_frames_only():

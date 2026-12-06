@@ -6,6 +6,15 @@
     <canvas id="report-chart-canvas" height="240" role="img" aria-label="{{C_ALT}}" data-chart="report"></canvas>
     <figcaption class="mt-3 text-xs text-fg-subtle">{{C_CAPTION}}</figcaption>
   </figure>
+  <script type="application/json" id="report-chart-data">{{REPORT_CHART_CONFIG}}</script>
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      if (!window.BrandCharts) return;
+      var source = document.getElementById("report-chart-data");
+      if (!source) return;
+      BrandCharts.create("report-chart-canvas", JSON.parse(source.textContent));
+    });
+  </script>
   <p class="mt-6 text-sm font-semibold">Dados da série</p>
   <div class="be-scroll-x mt-2 rounded-lg border border-line bg-surface">
     <table class="be-table min-w-[480px]">

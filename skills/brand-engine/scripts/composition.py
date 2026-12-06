@@ -8,7 +8,7 @@ acceptance criteria.
 
 The model is intentionally small::
 
-    Brief(type, pages)
+    Brief(type, pages, signature=None)
     PagePlan(role, format, file, title, nav, blocks=(), interactions=(), content={}, recipe=None)
 
 ``content`` is nested per block: ``content[block_name][slot]`` holds strings.
@@ -74,10 +74,11 @@ class PagePlan:
 
 @dataclass(frozen=True)
 class Brief:
-    """The parsed BRIEF: experience type plus its ordered page map."""
+    """The parsed BRIEF: experience type, page map and real signature prose."""
 
     type: str
     pages: tuple[PagePlan, ...]
+    signature: str | None = None
 
 
 BRIEF_TYPES: tuple[str, ...] = ("formats", "surface", "application")
@@ -97,6 +98,25 @@ PAGE_FORMATS: tuple[str, ...] = (
     "social",
     "blank",
 )
+
+
+def expected_experience(brief_type: str, role: str) -> str:
+    """Return the required ``data-experience`` for a mapped delivery page.
+
+    Only an ``app`` role inside an application is itself an application. The
+    landing and other delivery pieces around it remain formats, while every
+    page in a surface brief is a surface. Keeping this rule beside the parser
+    lets both the generator and checker apply exactly the same contract.
+    """
+
+    if brief_type == "application":
+        return "application" if role == "app" else "formats"
+    if brief_type == "surface":
+        return "surface"
+    if brief_type == "formats":
+        return "formats"
+    raise ValueError(f"unknown BRIEF type {brief_type!r}")
+
 
 _OPEN_YAML = re.compile(r"^[ \t]*```yaml[ \t]*$", re.MULTILINE)
 _CLOSE_FENCE = re.compile(r"^[ \t]*```[ \t]*$", re.MULTILINE)
@@ -193,6 +213,16 @@ def _parse_brief(data: dict[str, Any], path: Path) -> Brief:
             f"got {brief_type!r}"
         )
 
+    signature = data.get("signature")
+    if signature is not None and (
+        not isinstance(signature, str) or not signature.strip()
+    ):
+        raise BriefError(
+            f"{path}: `signature` must be a non-empty string when present"
+        )
+    if isinstance(signature, str):
+        signature = signature.strip()
+
     raw_pages = data.get("pages")
     if not isinstance(raw_pages, list):
         raise BriefError(f"{path}: `pages` must be a list")
@@ -225,7 +255,7 @@ def _parse_brief(data: dict[str, Any], path: Path) -> Brief:
             "role 'app'"
         )
 
-    return Brief(type=brief_type, pages=tuple(pages))
+    return Brief(type=brief_type, pages=tuple(pages), signature=signature)
 
 
 def _parse_page(raw: Any, index: int, path: Path) -> PagePlan:

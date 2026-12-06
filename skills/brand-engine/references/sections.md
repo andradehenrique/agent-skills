@@ -42,8 +42,11 @@ and `social-post`. Every block composes the primitives in
 [components.md](components.md), carries `data-block`, and keeps `data-scaffold`
 while a slot is missing; a block that hosts sibling views marks each with
 `data-view`. A section outside the block catalog is written by hand; the BRIEF's
-`custom` sentinel only leaves a composition comment, not markup. The catalog is
-vocabulary, not a checklist.
+`custom` sentinel leaves a composition comment inside a
+`data-scaffold="custom"` wrapper until the handwritten HTML replaces it. Use
+each catalog block name only once per page; duplicate names are rejected, and
+`custom` is the temporary route for a variation. The catalog is vocabulary, not
+a checklist.
 
 ## Hero
 

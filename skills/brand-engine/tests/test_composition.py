@@ -128,12 +128,14 @@ def test_load_brief_defaults_blocks_interactions_content_and_recipe(tmp_path):
         f"type: formats\npages:\n{page(extra='')}",
     )
 
-    planned = composition.load_brief(path).pages[0]
+    brief = composition.load_brief(path)
+    planned = brief.pages[0]
 
     assert planned.blocks == ()
     assert planned.interactions == ()
     assert planned.content == {}
     assert planned.recipe is None
+    assert brief.signature is None
 
 
 def test_load_brief_reads_recipe_and_plain_content(tmp_path):
@@ -159,6 +161,27 @@ def test_load_brief_reads_recipe_and_plain_content(tmp_path):
         "eyebrow": "Operação de campo",
         "body": "A operação inteira em uma tela.",
     }
+
+
+def test_load_brief_reads_the_actual_signature(tmp_path):
+    path = write_brief(
+        tmp_path,
+        'type: formats\nsignature: "Board de quadras <turno> & conflito"\npages:\n'
+        + page(),
+    )
+
+    brief = composition.load_brief(path)
+
+    assert brief.signature == "Board de quadras <turno> & conflito"
+
+
+def test_load_brief_rejects_a_blank_signature(tmp_path):
+    path = write_brief(
+        tmp_path,
+        'type: formats\nsignature: "  "\npages:\n' + page(),
+    )
+
+    assert "signature" in error_message(path)
 
 
 def test_load_brief_strips_interaction_names(tmp_path):
@@ -613,6 +636,9 @@ def test_template_documents_the_contract_and_parses():
     brief = composition.load_brief(path)
 
     assert brief.type == "application"
+    assert brief.signature
+    assert "dois fluxos reais" in text
+    assert "três páginas/views" in text
     assert [planned.file for planned in brief.pages] == [
         "index.html",
         "app/index.html",

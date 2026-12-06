@@ -16,6 +16,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
@@ -970,6 +971,58 @@ def test_application_with_two_page_links_is_ok() -> None:
     assert not any("application" in item for item in checker().check_html(html))
 
 
+def test_application_deduplicates_links_and_excludes_the_current_page() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / "app").mkdir()
+        current = root / "app" / "index.html"
+        (root / "app" / "ordem.html").write_text(
+            page('data-experience="formats"', "<p>Ordem</p>"), encoding="utf-8"
+        )
+        current.write_text(
+            page(
+                'data-experience="application"',
+                '<a href="index.html">Self</a>'
+                '<a href="./index.html#again">Self again</a>'
+                '<a href="ordem.html">Ordem</a>'
+                '<a href="./ordem.html?x=1">Ordem duplicate</a>',
+            ),
+            encoding="utf-8",
+        )
+
+        findings = checker().check_page(current, strict=True, root=root)
+
+        assert any("[application]" in item for item in findings), findings
+
+
+def test_application_with_two_distinct_nonempty_views_is_ok() -> None:
+    html = page(
+        'data-experience="application"',
+        '<section data-view="board"><h2>Board</h2></section>'
+        '<section data-view="detail"><h2>Detail</h2></section>',
+    )
+    assert not any("application" in item for item in checker().check_html(html, strict=True))
+
+
+def test_application_rejects_empty_and_duplicate_views() -> None:
+    html = page(
+        'data-experience="application"',
+        '<section data-view=""><h2>Empty</h2></section>'
+        '<section data-view="board"><h2>Board</h2></section>'
+        '<section data-view="board"><h2>Duplicate</h2></section>',
+    )
+    assert any("application" in item for item in checker().check_html(html, strict=True))
+
+
+def test_application_does_not_sum_one_view_and_one_page_link() -> None:
+    html = page(
+        'data-experience="application"',
+        '<section data-view="board"><h2>Board</h2></section>'
+        '<a href="ordem.html">Ordem</a>',
+    )
+    assert any("application" in item for item in checker().check_html(html, strict=True))
+
+
 def test_landing_with_one_app_link_is_not_application() -> None:
     html = page('data-experience="formats"', '<a href="app/index.html">Abrir app</a>')
     assert not any("application" in item for item in checker().check_html(html, strict=True))
@@ -1019,6 +1072,48 @@ def test_existing_internal_link_is_ok() -> None:
         assert not [
             item for item in results if "internal-link" in item
         ], results
+
+
+def test_relative_link_does_not_fall_back_to_root_for_a_nested_page() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / "app").mkdir()
+        nested = root / "app" / "index.html"
+        (root / "app" / "ordem.html").write_text(
+            page('data-experience="formats"', "<p>Ordem</p>"), encoding="utf-8"
+        )
+        nested.write_text(
+            page(
+                'data-experience="formats"',
+                '<a href="app/ordem.html">Browser looks in app/app</a>',
+            ),
+            encoding="utf-8",
+        )
+
+        findings = checker().check_page(nested, root=root)
+
+        assert any("internal-link" in item for item in findings), findings
+
+
+def test_root_relative_link_uses_the_explicit_root() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / "app").mkdir()
+        nested = root / "app" / "index.html"
+        (root / "app" / "ordem.html").write_text(
+            page('data-experience="formats"', "<p>Ordem</p>"), encoding="utf-8"
+        )
+        nested.write_text(
+            page(
+                'data-experience="formats"',
+                '<a href="/app/ordem.html">Ordem</a>',
+            ),
+            encoding="utf-8",
+        )
+
+        findings = checker().check_page(nested, root=root)
+
+        assert not any("internal-link" in item for item in findings), findings
 
 
 def test_brief_absent_page_is_error() -> None:
@@ -1100,6 +1195,96 @@ pages:
         assert any(
             item.startswith("ERROR") and "brief" in item for item in second
         ), second
+
+
+def test_expected_experience_matches_every_brief_role() -> None:
+    expected = checker().composition.expected_experience
+    assert expected("application", "app") == "application"
+    for role in ("landing", "deck", "report", "social", "surface"):
+        assert expected("application", role) == "formats"
+    assert expected("surface", "surface") == "surface"
+    for role in ("landing", "app", "deck", "report", "social", "surface"):
+        assert expected("formats", role) == "formats"
+
+
+def test_brief_checks_correct_missing_and_wrong_experience_for_every_type() -> None:
+    cases = (
+        ("application", "app", "application"),
+        ("application", "landing", "formats"),
+        ("surface", "surface", "surface"),
+        ("formats", "landing", "formats"),
+        ("formats", "deck", "formats"),
+    )
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        for index, (brief_type, role, expected) in enumerate(cases):
+            page_file = f"case-{index}.html"
+            extra_app = ""
+            if brief_type == "application" and role != "app":
+                extra_app = (
+                    "  - role: app\n"
+                    "    format: app\n"
+                    "    file: app/index.html\n"
+                    "    title: Despacho\n"
+                    "    nav: Despacho\n"
+                )
+            brief = write_brief(
+                root,
+                f"""
+type: {brief_type}
+pages:
+  - role: {role}
+    format: {'app' if role in ('app', 'surface') else 'onepage'}
+    file: {page_file}
+    title: Prumo
+    nav: Prumo
+{extra_app}""",
+                name=f"BRIEF-{index}.md",
+            )
+            target = root / page_file
+
+            target.write_text(
+                page(f'data-experience="{expected}"', "<p>Prumo</p>"),
+                encoding="utf-8",
+            )
+            correct = checker().check_page(target, brief=brief, root=root)
+            assert not any("[brief]" in item for item in correct), correct
+
+            target.write_text(page("", "<p>Prumo</p>"), encoding="utf-8")
+            missing = checker().check_page(target, brief=brief, root=root)
+            assert any(
+                item.startswith("ERROR") and "[brief]" in item
+                and expected in item and "missing" in item
+                for item in missing
+            ), missing
+
+            wrong = "application" if expected != "application" else "formats"
+            target.write_text(
+                page(f'data-experience="{wrong}"', "<p>Prumo</p>"),
+                encoding="utf-8",
+            )
+            mismatch = checker().check_page(target, brief=brief, root=root)
+            assert any(
+                item.startswith("ERROR") and "[brief]" in item
+                and expected in item and wrong in item
+                for item in mismatch
+            ), mismatch
+
+
+def test_brief_suffix_match_prefers_longest_and_rejects_ambiguity() -> None:
+    entries = (
+        SimpleNamespace(file="index.html"),
+        SimpleNamespace(file="app/index.html"),
+    )
+    nested = Path("/tmp/project/app/index.html")
+    assert checker()._brief_key_for_page(nested, entries, None) is entries[1]
+
+    ambiguous = (
+        SimpleNamespace(file="a/index.html"),
+        SimpleNamespace(file="a/index.html"),
+    )
+    ambiguous_page = Path("/tmp/project/a/index.html")
+    assert checker()._brief_key_for_page(ambiguous_page, ambiguous, None) is None
 
 
 def test_brief_ignores_manual_and_brand_kit_pages() -> None:
