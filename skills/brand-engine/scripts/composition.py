@@ -9,11 +9,12 @@ acceptance criteria.
 The model is intentionally small::
 
     Brief(type, pages)
-    PagePlan(role, format, file, title, nav, blocks=(), content={}, recipe=None)
+    PagePlan(role, format, file, title, nav, blocks=(), interactions=(), content={}, recipe=None)
 
 ``content`` is nested per block: ``content[block_name][slot]`` holds strings.
 A flat mapping (``content: {block: "text"}``) is rejected instead of silently
-degrading into a scaffold.
+degrading into a scaffold. ``interactions`` carries the named interactions the
+manual summary and the page plan document.
 
 Validation fails loudly with :class:`BriefError`:
 
@@ -55,8 +56,9 @@ class PagePlan:
 
     ``role`` decides the shell, chrome, container and scripts; ``format``
     decides the base grammar; ``recipe`` (when present) overrides the format
-    default. ``blocks`` names catalog blocks and ``content`` carries their
-    slot values, keyed by block name.
+    default. ``blocks`` names catalog blocks, ``interactions`` names the page's
+    interactions and ``content`` carries block slot values, keyed by block
+    name.
     """
 
     role: str
@@ -65,6 +67,7 @@ class PagePlan:
     title: str
     nav: str
     blocks: tuple[str, ...] = ()
+    interactions: tuple[str, ...] = ()
     content: dict[str, dict[str, str]] = field(default_factory=dict)
     recipe: str | None = None
 
@@ -98,6 +101,13 @@ PAGE_FORMATS: tuple[str, ...] = (
 _OPEN_YAML = re.compile(r"^[ \t]*```yaml[ \t]*$", re.MULTILINE)
 _CLOSE_FENCE = re.compile(r"^[ \t]*```[ \t]*$", re.MULTILINE)
 _REQUIRED_PAGE_KEYS: tuple[str, ...] = ("role", "format", "file", "title", "nav")
+_ALLOWED_PAGE_KEYS: tuple[str, ...] = (
+    *_REQUIRED_PAGE_KEYS,
+    "blocks",
+    "interactions",
+    "content",
+    "recipe",
+)
 
 
 # ---------------------------------------------------------------------------
@@ -223,6 +233,14 @@ def _parse_page(raw: Any, index: int, path: Path) -> PagePlan:
     if not isinstance(raw, dict):
         raise BriefError(f"{path}: {label} must be a mapping")
 
+    unknown = [key for key in raw if key not in _ALLOWED_PAGE_KEYS]
+    if unknown:
+        names = ", ".join(repr(key) for key in unknown)
+        raise BriefError(
+            f"{path}: {label} has unknown page key(s) {names}; "
+            f"allowed keys: {_choices(_ALLOWED_PAGE_KEYS)}"
+        )
+
     for key in _REQUIRED_PAGE_KEYS:
         value = raw.get(key)
         if not isinstance(value, str) or not value.strip():
@@ -250,6 +268,12 @@ def _parse_page(raw: Any, index: int, path: Path) -> PagePlan:
             f"{path}: {label} `recipe` must be a non-empty string"
         )
 
+    interactions = (
+        _page_interactions(raw["interactions"], label, path)
+        if "interactions" in raw
+        else ()
+    )
+
     return PagePlan(
         role=role,
         format=fmt,
@@ -257,6 +281,7 @@ def _parse_page(raw: Any, index: int, path: Path) -> PagePlan:
         title=raw["title"],
         nav=raw["nav"],
         blocks=_page_blocks(raw.get("blocks"), label, path),
+        interactions=interactions,
         content=_page_content(raw.get("content"), label, path),
         recipe=recipe,
     )
@@ -292,6 +317,24 @@ def _page_blocks(value: Any, label: str, path: Path) -> tuple[str, ...]:
                 f"{path}: {label} `blocks` must contain non-empty block names"
             )
         names.append(item)
+    return tuple(names)
+
+
+def _page_interactions(
+    value: Any, label: str, path: Path
+) -> tuple[str, ...]:
+    if not isinstance(value, (list, tuple)):
+        raise BriefError(
+            f"{path}: {label} `interactions` must be a list of names"
+        )
+
+    names: list[str] = []
+    for item in value:
+        if not isinstance(item, str) or not item.strip():
+            raise BriefError(
+                f"{path}: {label} `interactions` must contain non-empty names"
+            )
+        names.append(item.strip())
     return tuple(names)
 
 

@@ -27,6 +27,7 @@ pages:
     title: Despacho
     nav: Despacho
     blocks: [app-board, app-states]
+    interactions: [assign-crew, change-status]
     content:
       app-board:
         title: "Ordens de hoje"
@@ -116,11 +117,12 @@ def test_load_brief_parses_application_pages(tmp_path):
     assert planned.title == "Despacho"
     assert planned.nav == "Despacho"
     assert planned.blocks == ("app-board", "app-states")
+    assert planned.interactions == ("assign-crew", "change-status")
     assert planned.content["app-board"]["title"] == "Ordens de hoje"
     assert planned.recipe is None
 
 
-def test_load_brief_defaults_blocks_content_and_recipe(tmp_path):
+def test_load_brief_defaults_blocks_interactions_content_and_recipe(tmp_path):
     path = write_brief(
         tmp_path,
         f"type: formats\npages:\n{page(extra='')}",
@@ -129,6 +131,7 @@ def test_load_brief_defaults_blocks_content_and_recipe(tmp_path):
     planned = composition.load_brief(path).pages[0]
 
     assert planned.blocks == ()
+    assert planned.interactions == ()
     assert planned.content == {}
     assert planned.recipe is None
 
@@ -158,9 +161,7 @@ def test_load_brief_reads_recipe_and_plain_content(tmp_path):
     }
 
 
-def test_load_brief_ignores_unknown_page_keys(tmp_path):
-    """The spec example carries `interactions`; the v0.5 model does not consume it."""
-
+def test_load_brief_strips_interaction_names(tmp_path):
     path = write_brief(
         tmp_path,
         "type: application\n"
@@ -168,14 +169,75 @@ def test_load_brief_ignores_unknown_page_keys(tmp_path):
         + page(
             role="app",
             fmt="app",
-            extra="    interactions: [assign-crew, change-status]\n",
+            extra='    interactions: [" assign-crew ", "change-status"]\n',
         ),
     )
 
     planned = composition.load_brief(path).pages[0]
 
-    assert planned.role == "app"
-    assert not hasattr(planned, "interactions")
+    assert planned.interactions == ("assign-crew", "change-status")
+
+
+def test_load_brief_rejects_non_list_interactions(tmp_path):
+    path = write_brief(
+        tmp_path,
+        "type: application\npages:\n"
+        + page(role="app", fmt="app", extra="    interactions: assign-crew\n"),
+    )
+
+    message = error_message(path)
+
+    assert "interactions" in message
+    assert "page 1" in message
+
+
+def test_load_brief_rejects_non_string_interactions(tmp_path):
+    path = write_brief(
+        tmp_path,
+        "type: application\npages:\n"
+        + page(
+            role="app",
+            fmt="app",
+            extra="    interactions: [assign-crew, 3]\n",
+        ),
+    )
+
+    message = error_message(path)
+
+    assert "interactions" in message
+    assert "page 1" in message
+
+
+def test_load_brief_rejects_empty_interaction_names(tmp_path):
+    path = write_brief(
+        tmp_path,
+        "type: application\npages:\n"
+        + page(
+            role="app",
+            fmt="app",
+            extra='    interactions: [assign-crew, "  "]\n',
+        ),
+    )
+
+    message = error_message(path)
+
+    assert "interactions" in message
+    assert "page 1" in message
+
+
+def test_load_brief_rejects_unknown_page_keys(tmp_path):
+    path = write_brief(
+        tmp_path,
+        "type: application\npages:\n"
+        + page(role="app", fmt="app", extra="    interaction: [assign-crew]\n"),
+    )
+
+    message = error_message(path)
+
+    assert "unknown" in message.lower()
+    assert "'interaction'" in message
+    assert "interactions" in message
+    assert "page 1" in message
 
 
 # ---------------------------------------------------------------------------
@@ -555,6 +617,12 @@ def test_template_documents_the_contract_and_parses():
         "index.html",
         "app/index.html",
     ]
+    assert brief.pages[0].interactions == ()
+    assert brief.pages[1].interactions == (
+        "assign-crew",
+        "change-status",
+        "filter-turn",
+    )
 
 
 if __name__ == "__main__":

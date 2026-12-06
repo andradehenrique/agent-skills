@@ -25,10 +25,10 @@ múltiplas views/páginas. O bloco YAML abaixo repete o tipo em `type`.]
 
 ## Mapa de páginas
 
-Para cada página, informe `role`, `format`, `file`, `title`, `nav`, `blocks` e,
-opcionalmente, `recipe` e `content`. O `role` decide o shell, o chrome, o
-container e os scripts; o `format` decide a gramática base; o `recipe` só
-sobrescreve o default do formato. `content` é um mapa bloco → textos
+Para cada página, informe `role`, `format`, `file`, `title`, `nav`, `blocks`,
+`interactions` e, opcionalmente, `recipe` e `content`. O `role` decide o shell,
+o chrome, o container e os scripts; o `format` decide a gramática base; o
+`recipe` só sobrescreve o default do formato. `content` é um mapa bloco → textos
 (`content[bloco][slot]`); sem ele, o bloco sai como scaffold de tokens para o
 agente preencher.
 
