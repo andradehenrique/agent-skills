@@ -1,4 +1,4 @@
-"""Tests for the brand-engine v0.4 eval catalog.
+"""Tests for the brand-engine v0.5 eval catalog.
 
 Run with the stdlib runner (pytest is unavailable in this repo)::
 
@@ -14,9 +14,11 @@ label and ``data-content`` marker, ``Conteúdo | real`` preserving
 visual difference across composition, type, shape and color — not just a
 palette or font swap.
 
-The catalog is v0.4-only: `brand/DESIGN.md` as state, demo/real content modes,
-the one-way migration (``--content``), no legacy JSON fields, no product flavor
-and no Gupy tokens.
+The catalog is v0.5-only: `brand/DESIGN.md` as state, demo/real content modes,
+the one-way migration (``--content``), the `formats`/`surface`/`application`
+experience types declared in ``BRIEF.md``, no legacy JSON fields, no product
+flavor and no Gupy tokens. Eval 5 stays a single dashboard, a `surface`, not an
+`application`.
 """
 
 from __future__ import annotations
@@ -244,6 +246,29 @@ def test_evals_cover_the_migration_content_flag() -> None:
     assert "demo is the default" in notes.lower(), (
         "the catalog notes must state that demo is the default content mode"
     )
+
+
+def test_evals_note_surface_application_and_brief() -> None:
+    notes = str(load_evals().get("notes", ""))
+    lowered = notes.lower()
+
+    for term in ("formats", "surface", "application", "brief.md"):
+        assert term in lowered, f"the eval notes must mention {term!r}"
+    assert "single dashboard" in lowered, (
+        "the eval notes must say eval 5 stays a single dashboard"
+    )
+
+    dashboard = next(item for item in scenarios() if item.get("id") == 5)
+    tags = " ".join(str(tag) for tag in dashboard.get("tags", []))
+    assert "surface" in haystack(dashboard), (
+        "eval 5 must be classified as a surface"
+    )
+    assert "application" not in tags.lower(), (
+        "eval 5 must not become an application eval"
+    )
+    assert "single dashboard" in haystack(dashboard) or "single screen" in haystack(
+        dashboard
+    ), "eval 5 must stay a single dashboard"
 
 
 def test_evals_forbid_v1_and_product_flavor() -> None:

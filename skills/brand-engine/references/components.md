@@ -59,6 +59,18 @@ The generated manual and brand-kit now use the primitives above; a fresh
 `check_page.py` run must report **zero WARN** on both. If a new specimen repeats
 raw `h-*` markup, it is a generator bug, not a page-level exception.
 
+### Section blocks
+
+Pages are composed from named section blocks (`assets/blocks/*.html`), not from
+a fixed template. Each block is a `<section>` that composes the primitives above
+and carries `data-block="<name>"`; an unfilled block keeps
+`data-scaffold="<slots>"`, which `check_page.py` reports as an ERROR, and a block
+that hosts sibling views inside one page marks each with `data-view="<name>"`.
+The catalog is optional vocabulary: a block earns its place only when the page's
+job needs it, and a page may replace it with its own section as long as it keeps
+the anatomy and the signature. See [sections.md](sections.md) for the section →
+block map.
+
 ## Actions
 
 **When:** every page; one primary action per view, at most one secondary.

@@ -7,6 +7,11 @@ service worker; never promise that a file works offline. Keep textual labels nex
 to every icon, and treat the CDN dependencies as part of the delivery note when
 it matters.
 
+The output is self-contained: runtime assets are inline or remote, and internal
+`.html` links connect sibling pages. Validation may use a local server
+(`python3 -m http.server`) for flows, links and dialogs; `file://` is a
+portability check, not the only validation. CDNs still need internet.
+
 ## Tailwind v4
 
 The preview pins the browser build:
@@ -140,9 +145,10 @@ CDN and webfonts, then runs WCAG 2.2 A/AA plus best-practice rules
 (`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`, `best-practice`). A page with `data-theme-lock` is audited
 once in the locked theme; a page with both themes is audited in light and dark.
 Results are written to `<pre id="axe-out">` at the top of the copy and to the
-console. Open the copy directly in the browser (`file://` is fine; no local
-server is needed), read `#axe-out`, and delete the copy. The delivered page is
-never modified.
+console. Open the copy in the browser — over a local server or through
+`file://` — read `#axe-out`, and delete the copy. `file://` is a portability
+check, not the only way to inspect the audit. The delivered page is never
+modified.
 
 This is an optional rendered check: it needs a browser and internet. The
 deterministic gate is `check_page.py`, which must report zero ERROR on every

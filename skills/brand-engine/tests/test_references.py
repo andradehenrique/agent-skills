@@ -1,8 +1,9 @@
-"""Contract tests for the brand-engine v0.4 references.
+"""Contract tests for the brand-engine v0.5 references.
 
 The references are the executable documentation the skill points to: they must
-resolve from ``SKILL.md``, stay lean, and describe the v0.4 contract that
-``design_md.py``, ``build_theme.py`` and ``new_page.py`` actually implement.
+resolve from ``SKILL.md``, stay lean, and describe the v0.5 contract that
+``design_md.py``, ``build_theme.py``, ``new_page.py`` and ``check_page.py``
+actually implement.
 Run with the stdlib runner (``python3 skills/brand-engine/tests/test_references.py``).
 """
 
@@ -841,6 +842,23 @@ def test_components_use_icons_charts_placehold() -> None:
         assert fragment in text, f"components.md must document {fragment!r}"
 
 
+def test_components_document_section_blocks() -> None:
+    text = read_ref("components")
+    lowered = text.lower()
+
+    assert "section blocks" in lowered, (
+        "components.md must document the section blocks"
+    )
+    for marker in ("data-block", "data-scaffold", "data-view"):
+        assert marker in text, f"components.md must document {marker}"
+    assert "primitives" in lowered, (
+        "section blocks must be documented as composing the primitives"
+    )
+    assert "optional" in lowered, (
+        "the block catalog must be documented as optional vocabulary"
+    )
+
+
 def test_design_principles_has_composition_directions() -> None:
     text = read_ref("design-principles")
     lowered = text.lower()
@@ -901,6 +919,67 @@ def test_sections_catalog_has_required_sections() -> None:
         )
     assert "not a renderer" in lowered, (
         "sections.md must stay a catalog, not a renderer"
+    )
+
+
+def test_sections_map_the_catalog_to_blocks() -> None:
+    text = read_ref("sections")
+    lowered = text.lower()
+
+    assert "block" in lowered, "sections.md must mention the blocks"
+    for block in (
+        "hero-split",
+        "proof",
+        "steps",
+        "cta",
+        "report-table",
+        "app-board",
+        "app-states",
+        "app-form",
+    ):
+        assert f"`{block}`" in text, f"sections.md must map the catalog to {block}"
+    assert "optional" in lowered, "sections.md must call the blocks optional"
+
+
+def test_integrations_validation_may_use_a_local_server() -> None:
+    text = read_ref("integrations")
+    lowered = text.lower()
+
+    assert "self-contained" in lowered, (
+        "integrations.md must describe the output as self-contained"
+    )
+    assert "local server" in lowered, (
+        "integrations.md must allow a local server for validation"
+    )
+    assert "no local server" not in lowered, (
+        "integrations.md must not claim a local server is never needed"
+    )
+    assert "file://" in text, "integrations.md must keep the file:// check"
+    assert "portability" in lowered, (
+        "integrations.md must call file:// a portability check"
+    )
+
+
+def test_brand_readme_template_documents_delivery_and_app_pages() -> None:
+    path = ROOT / "assets" / "brand-readme-template.md"
+    assert path.is_file(), "missing assets/brand-readme-template.md"
+    text = path.read_text(encoding="utf-8")
+    lowered = text.lower()
+
+    assert "BRIEF.md" in text, "the README template must point at BRIEF.md"
+    assert "app/" in text, "the README template must mention app pages"
+    assert "self-contained" in lowered, (
+        "the README template must describe self-contained output"
+    )
+    assert "local server" in lowered, (
+        "the README template must allow a local server for validation"
+    )
+    assert "file://" in text, "the README template must keep the file:// check"
+    assert "portability" in lowered, (
+        "the README template must call file:// a portability check"
+    )
+    assert "not the only" in lowered, (
+        "file:// must not be presented as the only validation"
     )
 
 

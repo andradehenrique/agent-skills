@@ -5,10 +5,17 @@ the CSS, logo, manual and brand-kit are projections of it. Do not hand-edit the
 generated tokens in `theme.css` or `tailwind-theme.css`; change `DESIGN.md` and
 rebuild.
 
+`BRIEF.md`, beside this folder, is the experience plan: `formats` (2–3
+independent pieces), `surface` (one product screen) or `application` (a
+navigable product). It maps every page to its role, format, file, title, nav,
+blocks and interactions. In an application the pages live under `app/`, each
+one single-file and connected by internal `.html` links.
+
 ## Files
 
 | File | Use |
 |---|---|
+| `../BRIEF.md` | Experience plan: type, page map, blocks and flows. |
 | `DESIGN.md` | Canonical state: tokens, voice, composition and the brand rules. |
 | `theme.css` | `--b-*` CSS variables. Import this in any HTML or app. |
 | `tailwind-theme.css` | Tailwind v4 semantic map (`bg-surface`, `text-fg-muted`, `border-line`). |
@@ -27,11 +34,21 @@ python3 <skill>/scripts/new_page.py --brand brand/DESIGN.md \
 
 Formats: `manual`, `brand-kit`, `onepage`, `report`, `deck`, `social`, `app`,
 `blank`. Use `blank` as the starting point for a slide, poster, invitation or
-any page outside the named formats. For a multi-page application, generate each
-page with `new_page.py` and compose the shell in each single-file page.
+any page outside the named formats.
 
-Open the result directly in a browser (`file://` is fine). CDN assets need
-internet; a local server is never required for delivery or validation.
+For a multi-page or multi-view application, write `BRIEF.md` beside `brand/`
+and generate each page from its plan; every page under `app/` stays single-file
+and the shared shell builds the topbar and sidebar navigation:
+
+```bash
+python3 <skill>/scripts/new_page.py --brand brand/DESIGN.md \
+  --brief BRIEF.md --page app/index.html --out .
+```
+
+Open the result in a browser. The output is self-contained: runtime assets are
+inline or remote, and validation may use a local server
+(`python3 -m http.server`) for links, dialogs and flows; `file://` is a
+portability check, not the only validation. CDN assets need internet.
 
 ## Port to React or Vue
 

@@ -13,6 +13,38 @@ from the `## Demo` block, the page is labeled and no `[placeholder]` remains. In
 `Conteúdo | real`, unresolved facts stay `[placeholder]` and appear in the
 delivery note.
 
+### Blocks — optional vocabulary
+
+The BRIEF names a section with a block from `assets/blocks/*.html`. The block is
+starter markup; using one is optional. The catalog section stays the source of
+the job, and a section without a block is composed by hand.
+
+| Catalog section | Starter block |
+|---|---|
+| Hero | `hero-split` |
+| Proof | `proof`, `report-summary` |
+| Features | `steps` |
+| Timeline | `app-schedule` for an operational schedule, otherwise compose by hand |
+| CTA | `cta`, `deck-closing` |
+| Stats | `report-summary`, `app-board` |
+| Table and list | `report-table`, `app-board`, `app-detail` |
+| Filters | `app-board` |
+| States | `app-states` |
+| Form | `app-form` |
+| Modal | no block; compose a native `<dialog>` |
+| App shell | the shell, not a block |
+| Footer | the shell's footer, not a block |
+
+Report pages also start from `report-cover`, `report-chart`, `report-findings`
+and `report-recommendations`; deck pages from `deck-cover`, `deck-statement`,
+`deck-number` and `deck-quote`; social pages from `social-feed`, `social-story`
+and `social-post`. Every block composes the primitives in
+[components.md](components.md), carries `data-block`, and keeps `data-scaffold`
+while a slot is missing; a block that hosts sibling views marks each with
+`data-view`. A section outside the block catalog is written by hand; the BRIEF's
+`custom` sentinel only leaves a composition comment, not markup. The catalog is
+vocabulary, not a checklist.
+
 ## Hero
 
 **When:** first screen of a landing or a blank page. Variants: split (copy left,
