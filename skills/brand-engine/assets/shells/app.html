@@ -1,0 +1,49 @@
+<body class="min-h-svh bg-canvas font-sans text-fg antialiased" data-format="app" data-content="{{CONTENT}}">
+  <a href="#conteudo" class="be-skip">Pular para o conteúdo</a>
+
+  <!-- app:topbar · navegação persistente; o disclosure móvel vem do header shell.
+       O wrapper é `contents` para não criar uma caixa que prenda o header sticky. -->
+  <!-- logo: breathing area / área de respiro = S (var(--b-space-1)) em todos os lados. -->
+  <div data-region="topbar" class="contents">{{HEADER}}</div>
+
+  <div class="lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
+
+    <!-- app:sidebar · navegação principal; no celular vive no menu acima. -->
+    <aside data-region="sidebar" class="hidden border-r border-line bg-surface lg:block">
+      <nav aria-label="Navegação principal" class="p-3">
+        <p class="px-2 text-xs font-semibold uppercase tracking-widest text-fg-subtle">{{DEMO_APP_AREA}}</p>
+        {{APP_NAV}}
+      </nav>
+    </aside>
+
+    <main id="conteudo" class="be-container min-w-0 py-4">
+
+      <!-- app:page-header · um h1, uma ação principal. -->
+      <div class="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-4">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-widest text-accent">{{DEMO_APP_AREA}}</p>
+          <h1 class="mt-1 text-2xl font-semibold tracking-tight md:text-3xl">{{TITLE}}</h1>
+          <p class="mt-1 max-w-2xl text-sm text-fg-muted">{{PURPOSE}}</p>
+        </div>
+      </div>
+
+      {{MAIN}}
+      {{CHART_SCRIPT}}
+
+    </main>
+  </div>
+
+  {{FOOTER}}
+
+  <script>
+    (function () {
+      var dialog = document.getElementById("app-modal");
+      if (!dialog || typeof dialog.showModal !== "function") return;
+      var open = document.querySelector("[data-app-modal-open]");
+      if (open) open.addEventListener("click", function () { dialog.showModal(); });
+      var close = document.querySelector("[data-app-modal-close]");
+      if (close) close.addEventListener("click", function () { dialog.close(); });
+    })();
+  </script>
+  {{ICONIFY_SCRIPT}}
+</body>

@@ -1,0 +1,24 @@
+<body class="bg-canvas font-sans text-fg antialiased" data-format="deck" data-content="{{CONTENT}}">
+  <a href="#conteudo" class="be-skip">Pular para o conteúdo</a>
+
+  <!-- deck:ui · barra fixa no topo no celular, barra inferior no palco 1280×720. -->
+  <nav class="be-deck-ui" aria-label="Controles da apresentação">
+    <!-- logo: breathing area / área de respiro = S (var(--b-space-1)) em todos os lados. -->
+    {{LOGO_MARK_ONLY}}
+    <p class="min-w-0 flex-1 truncate text-sm font-medium text-fg-muted">{{TITLE}}</p>
+    {{DEMO_NOTE}}
+    <div data-deck-nav class="items-center gap-1">
+      <button type="button" data-deck-prev class="inline-flex size-6 items-center justify-center rounded-full text-fg-muted hover:bg-surface-muted hover:text-fg" aria-label="Slide anterior">
+        <svg class="size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+      </button>
+      <span data-deck-counter class="w-10 text-center text-sm tabular-nums text-fg-muted" aria-live="polite">1 / 1</span>
+      <button type="button" data-deck-next class="inline-flex size-6 items-center justify-center rounded-full text-fg-muted hover:bg-surface-muted hover:text-fg" aria-label="Próximo slide">
+        <svg class="size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+      </button>
+    </div>
+    {{THEME_TOGGLE}}
+    <div data-deck-progress class="absolute inset-x-0 top-0"><div class="be-progress w-0"></div></div>
+  </nav>
+
+  <main id="conteudo" class="be-deck">{{MAIN}}</main>
+</body>

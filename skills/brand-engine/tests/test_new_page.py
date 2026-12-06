@@ -1214,6 +1214,27 @@ def test_cli_warns_when_design_md_has_no_content_row() -> None:
         assert "no `Conteúdo` row" not in stderr.getvalue()
 
 
+def test_render_shell_has_one_main_and_no_starter_sections():
+    html = npg.render_shell("onepage", brand("forno-e-brasa"), "Prumo")
+    assert html.count("<main") == 1
+    assert 'data-composition="composed"' in html
+    assert "hero-title" not in html
+    assert "onepage:proof" not in html
+
+
+def test_render_shell_keeps_deck_chrome_and_js():
+    html = npg.render_shell("deck", brand("forno-e-brasa"), "Prumo")
+    assert "be-deck-ui" in html
+    assert "data-deck-next" in html
+    assert "data-deck-counter" in html
+
+
+def test_render_page_still_renders_the_starter():
+    html = npg.render_page("onepage", brand("forno-e-brasa"), "Prumo")
+    assert "onepage:proof" in html
+    assert "data-composition=\"starter\"" in html
+
+
 if __name__ == "__main__":
     failures = 0
     for name, fn in list(globals().items()):

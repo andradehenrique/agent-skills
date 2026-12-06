@@ -132,6 +132,7 @@ from recipes import (
 HERE = Path(__file__).resolve().parent
 ASSETS = HERE.parent / "assets"
 SKELETONS = ASSETS / "skeletons"
+SHELLS = ASSETS / "shells"
 
 FORMATS = (
     "manual",
@@ -2761,7 +2762,48 @@ def _mark_recipe(body: str, recipe: str, fmt: str) -> str:
     return re.sub(r"<(main)\b([^>]*)>", add_container, body, count=1)
 
 
-def render_page(
+def _default_app_nav() -> str:
+    """One link to ``#conteudo`` so an app shell renders before Task 7."""
+
+    return (
+        '<ul class="mt-2 space-y-1 text-sm">'
+        '<li><a href="#conteudo" aria-current="page" '
+        'class="block rounded-md px-2 py-1 no-underline '
+        'bg-primary-soft text-on-primary-soft">Conteúdo</a></li></ul>'
+    )
+
+
+def _mark_starter(body: str, fmt: str) -> str:
+    """Add ``data-composition="starter"`` for delivery starters only."""
+
+    if fmt in {"manual", "brand-kit"}:
+        return body
+
+    def add_starter(match: re.Match[str]) -> str:
+        tag, attrs = match.group(1), match.group(2)
+        if "data-composition=" in attrs:
+            return match.group(0)
+        return f'<{tag}{attrs} data-composition="starter">'
+
+    return re.sub(r"<(body)\b([^>]*)>", add_starter, body, count=1)
+
+
+def _mark_shell(body: str, experience: str, composition_state: str) -> str:
+    """Set ``data-experience`` and ``data-composition`` on ``<body>``."""
+
+    def add_shell(match: re.Match[str]) -> str:
+        tag, attrs = match.group(1), match.group(2)
+        attrs = re.sub(r'\sdata-experience="[^"]*"', "", attrs)
+        attrs = re.sub(r'\sdata-composition="[^"]*"', "", attrs)
+        return (
+            f'<{tag}{attrs} data-experience="{_esc(experience)}" '
+            f'data-composition="{_esc(composition_state)}">'
+        )
+
+    return re.sub(r"<(body)\b([^>]*)>", add_shell, body, count=1)
+
+
+def _page_mapping(
     fmt: str,
     brand: dict,
     title: str,
@@ -2770,19 +2812,8 @@ def render_page(
     logo_svg: str | None = None,
     logo_mark_svg: str | None = None,
     images: dict[str, dict[str, str]] | None = None,
-) -> str:
-    """Render one format from a v2 brand object (raw or normalized).
-
-    ``sections`` carries two shapes. Anchor-id → label entries feed the chrome
-    nav (``{"contato": "Contato"}``); DESIGN.md heading → prose entries feed the
-    manual's brandbook placeholders (``{{GRID_SECTION}}``, ``{{LOGO_SECTION}}``,
-    ``{{ICONOGRAPHY_SECTION}}``, ``{{IMAGERY_SECTION}}``, ``{{RECIPES_SECTION}}``),
-    falling back to brand-derived defaults when a section is absent or still a
-    ``[placeholder — …]`` stub. The default nav links to ``#conteudo``.
-    """
-
-    if fmt not in FORMATS:
-        raise ValueError(f"unknown format {fmt!r} (choose from {', '.join(FORMATS)})")
+) -> tuple[dict[str, str], str, dict, str | None, str]:
+    """Build the shared page mapping without changing starter values."""
 
     brand = normalize_brand(brand)
     design = brand["design"]
@@ -2900,6 +2931,7 @@ def render_page(
         "THEME_TOGGLE": toggle,
         "HEADER": header,
         "FOOTER": footer,
+        "APP_NAV": _default_app_nav(),
         "COVER_SECTION_CLASS": cover_section,
         "COVER_KICKER_CLASS": cover_kicker,
         "COVER_MUTED_CLASS": cover_muted,
@@ -2914,11 +2946,23 @@ def render_page(
         **_content_mapping(brand),
     }
 
-    body = _read(f"skeletons/{fmt}.html")
-    body = _mark_recipe(body, recipe, fmt)
-    for key, value in mapping.items():
-        body = body.replace("{{" + key + "}}", value)
-    body = _resolve_icon_family(body, brand)
+    return mapping, recipe, brand, initial, sprite_mark
+
+
+def _finish_page(
+    body: str,
+    fmt: str,
+    mapping: dict[str, str],
+    initial: str | None,
+    brand: dict | None = None,
+    sprite_mark: str | None = None,
+) -> str:
+    """Finish the body: sprite, demo note, base wrapper, deck JS and checks."""
+
+    if brand is None:
+        raise ValueError("_finish_page needs the normalized brand")
+    if sprite_mark is None:
+        sprite_mark = PLACEHOLDER_MARK
 
     # Every demo material carries the visible label. Footers render it for the
     # formats that have one; a recipe without a footer still gets the line.
@@ -2961,6 +3005,80 @@ def render_page(
             "demo copy must be fictional (use Conteúdo | real for gaps)"
         )
     return page
+
+
+def render_page(
+    fmt: str,
+    brand: dict,
+    title: str,
+    theme: str | None = None,
+    sections: dict[str, str] | None = None,
+    logo_svg: str | None = None,
+    logo_mark_svg: str | None = None,
+    images: dict[str, dict[str, str]] | None = None,
+) -> str:
+    """Render one format from a v2 brand object (raw or normalized).
+
+    ``sections`` carries two shapes. Anchor-id → label entries feed the chrome
+    nav (``{"contato": "Contato"}``); DESIGN.md heading → prose entries feed the
+    manual's brandbook placeholders (``{{GRID_SECTION}}``, ``{{LOGO_SECTION}}``,
+    ``{{ICONOGRAPHY_SECTION}}``, ``{{IMAGERY_SECTION}}``, ``{{RECIPES_SECTION}}``),
+    falling back to brand-derived defaults when a section is absent or still a
+    ``[placeholder — …]`` stub. The default nav links to ``#conteudo``.
+    """
+
+    if fmt not in FORMATS:
+        raise ValueError(f"unknown format {fmt!r} (choose from {', '.join(FORMATS)})")
+
+    mapping, recipe, brand, initial, sprite_mark = _page_mapping(
+        fmt, brand, title, theme, sections, logo_svg, logo_mark_svg, images
+    )
+
+    body = _read(f"skeletons/{fmt}.html")
+    body = _mark_recipe(body, recipe, fmt)
+    body = _mark_starter(body, fmt)
+    for key, value in mapping.items():
+        body = body.replace("{{" + key + "}}", value)
+    body = _resolve_icon_family(body, brand)
+
+    return _finish_page(body, fmt, mapping, initial, brand, sprite_mark)
+
+
+def render_shell(
+    fmt: str,
+    brand: dict,
+    title: str,
+    theme: str | None = None,
+    experience: str = "formats",
+    composition_state: str = "composed",
+    brief=None,
+    current_page: str | None = None,
+    logo_svg: str | None = None,
+    logo_mark_svg: str | None = None,
+    images=None,
+    main: str = "",
+) -> str:
+    """Render an empty delivery shell that later tasks fill with blocks."""
+
+    if fmt not in FORMATS:
+        raise ValueError(f"unknown format {fmt!r} (choose from {', '.join(FORMATS)})")
+
+    mapping, recipe, brand, initial, sprite_mark = _page_mapping(
+        fmt, brand, title, theme, None, logo_svg, logo_mark_svg, images
+    )
+
+    shell_path = SHELLS / f"{fmt}.html"
+    if not shell_path.exists():
+        raise ValueError(f"no shell for format {fmt!r} (expected {shell_path})")
+    body = shell_path.read_text(encoding="utf-8")
+    body = _mark_recipe(body, recipe, fmt)
+    body = _mark_shell(body, experience, composition_state)
+    for key, value in mapping.items():
+        body = body.replace("{{" + key + "}}", value)
+    body = body.replace("{{MAIN}}", main or "")
+    body = _resolve_icon_family(body, brand)
+
+    return _finish_page(body, fmt, mapping, initial, brand, sprite_mark)
 
 
 def _replace_generated_style(html: str, needle: str, replacement: str) -> str:
