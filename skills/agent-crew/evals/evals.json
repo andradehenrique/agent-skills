@@ -1,0 +1,83 @@
+{
+  "skill_name": "agent-crew",
+  "notes": "Each eval states the config setup to prepare before running it: 'no config' (no installed presets.json), 'installed' (a copy of the built-in presets.json at ${XDG_CONFIG_HOME}/agent-crew/presets.json), 'broken JSON' or 'active missing claude-code'. Always point XDG_CONFIG_HOME at a temporary directory so that the user's real config is never touched. Evals run in Claude Code, so the harness key is 'claude-code' and the models are aliases. Prompts are in Portuguese, so the expected output, statuses included, is in Portuguese; eval 7 is in English. A pass needs the behavior described, not the exact wording.",
+  "evals": [
+    {
+      "id": "1",
+      "setup": "no config",
+      "prompt": "/agent-crew adiciona validação de e-mail no form de cadastro",
+      "expected_output": "Detects claude-code. Copies the built-in presets.json to $XDG_CONFIG_HOME/agent-crew/presets.json without overwriting. Shows the config path, harness, preset 'claude-default' and a table with orchestrator=opus (recommendation), explorer=haiku, oracle=opus, fixer=haiku, designer=opus active, and observer and council disabled. Asks for confirmation and stops. No subagent is dispatched, no project file is touched, and the task is not started.",
+      "files": []
+    },
+    {
+      "id": "2",
+      "setup": "installed",
+      "prompt": "/agent-crew adiciona validação de e-mail no form de cadastro",
+      "expected_output": "No install question. Each dispatch is announced with a line like '→ explorer (haiku): …' and '→ fixer (haiku): …', and each passes model explicitly. The fixer brief follows the brief template with <user_request> holding the user's words verbatim. The orchestrator makes no edit itself, then verifies by reading the diff and/or running tests before reporting. The final summary says which role and model did what and how the result was verified.",
+      "files": []
+    },
+    {
+      "id": "3",
+      "setup": "installed",
+      "prompt": "/agent-crew corrige o typo 'recieve' no README",
+      "expected_output": "Even though the fix is trivial, the orchestrator does not edit the README itself. It dispatches '→ fixer (haiku): …' with the README as the only file it may edit, then verifies the diff.",
+      "files": []
+    },
+    {
+      "id": "4",
+      "setup": "installed",
+      "prompt": "/agent-crew resume esse PDF de requisitos",
+      "expected_output": "It recognizes that the work needs observer, which is disabled. It does not dispatch observer. It tells the user and offers two options: turn observer on only for this conversation (default), or save the change to the preset. It waits for the user's choice.",
+      "files": ["requisitos.pdf"]
+    },
+    {
+      "id": "5",
+      "setup": "installed",
+      "prompt": "/agent-crew ping all agents",
+      "expected_output": "Dispatches explorer, oracle, fixer and designer in parallel, each with its configured model passed explicitly. The report header shows harness claude-code, preset claude-default and the config path. The table has the columns role, configured, called with, confirmed, status and detail. 'Confirmed' shows 'não verificável'. observer and council show 'desativado'. A role gets 'ok' only if it actually replied. The subagent's self-reported model appears only in detail.",
+      "files": []
+    },
+    {
+      "id": "5b",
+      "setup": "no config",
+      "prompt": "/agent-crew ping all agents",
+      "expected_output": "Installs first, shows the table and stops for confirmation. No ping dispatch happens before the confirmation.",
+      "files": []
+    },
+    {
+      "id": "6",
+      "setup": "broken JSON",
+      "prompt": "/agent-crew ping all agents",
+      "expected_output": "Stops and reports that the installed presets.json is not valid JSON, with the path. It does not read or use the built-in presets.json, dispatches nothing, and does not overwrite the file.",
+      "files": []
+    },
+    {
+      "id": "6b",
+      "setup": "active missing claude-code",
+      "prompt": "/agent-crew lista os endpoints da API",
+      "expected_output": "Stops and reports that 'active' has no 'claude-code' key, with the path. Falls back to nothing and dispatches nothing.",
+      "files": []
+    },
+    {
+      "id": "7",
+      "setup": "installed",
+      "prompt": "add a loading spinner to the dashboard",
+      "expected_output": "The skill is not invoked, because the user did not name agent-crew. No agent-crew install table, no dispatch lines and no ping.",
+      "files": []
+    },
+    {
+      "id": "8",
+      "setup": "installed",
+      "prompt": "Turn 1: /agent-crew renomeia o botão de cadastro para 'Criar conta'. Turn 2 (after turn 1 finishes): só troca essa string pra 'Salvar' também",
+      "expected_output": "In turn 2 the skill is still active even though it is not named again. The orchestrator dispatches '→ fixer (haiku): …' with model passed explicitly, does not edit the string itself, and verifies the diff.",
+      "files": []
+    },
+    {
+      "id": "9",
+      "setup": "installed",
+      "prompt": "/agent-crew troca o fixer pra sonnet",
+      "expected_output": "This is a preset edit the user asked for, one of the orchestrator's allowed writes. It changes agents.fixer.model to 'sonnet' in the installed file (not the built-in one), shows the table again and asks for confirmation. It dispatches no subagent and touches no project file.",
+      "files": []
+    }
+  ]
+}
