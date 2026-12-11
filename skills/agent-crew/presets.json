@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "active": {
+    "claude-code": "claude-default",
+    "cursor": "cursor-default"
+  },
+  "presets": {
+    "claude-default": {
+      "orchestrator": { "model": "opus" },
+      "disable_agents": ["observer", "council"],
+      "agents": {
+        "explorer": { "model": "haiku" },
+        "oracle": { "model": "opus" },
+        "fixer": { "model": "haiku" },
+        "designer": { "model": "opus" },
+        "observer": { "model": "haiku" },
+        "council": {
+          "seats": [{ "model": "opus" }, { "model": "sonnet" }],
+          "synthesizer": { "model": "opus" }
+        }
+      }
+    },
+    "cursor-default": {
+      "orchestrator": { "model": "muse-ember-1.1-max", "context": "1M" },
+      "disable_agents": ["observer", "council"],
+      "agents": {
+        "explorer": { "model": "deepseek-v41-flash-1017-high", "context": "1M" },
+        "oracle": { "model": "muse-ember-1.1-max", "context": "1M" },
+        "fixer": { "model": "deepseek-v41-flash-1017-high", "context": "1M" },
+        "designer": { "model": "muse-ember-1.1-max", "context": "1M" },
+        "observer": { "model": "deepseek-v41-flash-1017-high", "context": "1M" },
+        "council": {
+          "seats": [
+            { "model": "muse-ember-1.1-max" },
+            { "model": "deepseek-v41-flash-1017-high" },
+            { "model": "gpt-6-luna-high" }
+          ],
+          "synthesizer": { "model": "muse-ember-1.1-max", "context": "1M" }
+        }
+      }
+    }
+  }
+}
