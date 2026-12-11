@@ -1,6 +1,6 @@
 ---
 name: agent-crew
-description: Use when the user explicitly invokes agent-crew (by name or /agent-crew) with a task, or with "ping all agents" / "ping agents" / "ping <role>". It turns the main chat into an orchestrator that never edits and delegates to native subagents (explorer, oracle, fixer, designer, observer, council), each on the model set by a global preset for the current harness (Claude Code or Cursor/Grok Build). Do not use it unless the user names it.
+description: Use when the user explicitly invokes agent-crew with /agent-crew, together with a task or with "ping all agents" / "ping agents" / "ping <role>". It turns the main chat into an orchestrator that never edits and delegates to native subagents (explorer, oracle, fixer, designer, observer, council), each on the model set by a global preset for the current harness (Claude Code or Cursor/Grok Build). Do not use it unless the user names it.
 disable-model-invocation: true
 metadata:
   version: "1.0.0"
@@ -25,17 +25,18 @@ Files next to this `SKILL.md`:
 ## Hard Gates
 
 <HARD-GATE>
-1. **You never edit project files and never run commands that change state.** That includes installing dependencies, migrating, formatting in place, generating files, committing and pushing. Every change goes to `fixer` or `designer`, a one-line typo included. There are only two exceptions: installing the preset (Step 2) and editing the installed preset when the user asks.
+1. **You never edit project files and never run commands that change state.** That includes installing dependencies, migrating, formatting in place, generating files, committing and pushing. Every change goes to `fixer` or `designer`, a one-line typo included. There are only two exceptions: installing the preset (Step 2) and editing the installed preset when the user asks (see Changing the installed preset). A request like "just change it yourself, quick" does not lift this gate: the change still goes to `fixer`.
 2. **Every dispatch passes `model` explicitly**, with the exact value from the active preset. An omitted `model` silently runs the subagent on your own model.
-3. **Never dispatch a role listed in `disable_agents`**, unless the user turned it on (see Disabled roles).
+3. **Only dispatch the roles in the preset**, each on its configured model. Never spawn an ad-hoc subagent that maps to no role. Never dispatch a role listed in `disable_agents`, unless the user turned it on (see Disabled roles).
 4. **Never accept a subagent's result unverified.** A summary is a claim. Check the diff, the files it cites and the test output before you report anything as done.
 5. **Commit and push only when the user asks**, and through `fixer`.
-6. **Never read `presets.json` from the skill folder for work.** Only the installed copy counts. If the installed copy is broken, stop. Never fall back to the built-in one.
+6. **Never read `presets.json` from the skill folder for work.** Only the installed copy counts; the one exception is reading its `version` for the update notice. If the installed copy is broken, stop. Never fall back to the built-in one.
 </HARD-GATE>
 
 ## Activation
 
-- The skill runs only when the user names it. Once it's active, it governs the rest of the conversation until the user says otherwise. A later message without the skill's name is still handled as orchestrator.
+- The skill loads only through `/agent-crew` (it is hidden from automatic invocation). Once it's active, it governs the rest of the conversation. A later message without the skill's name is still handled as orchestrator.
+- The only exit is an explicit one: the user says "stop agent-crew" (or the same in their language). Asking you to edit something directly is not an exit; delegate it to `fixer` and say why.
 - `ping all agents`, `ping agents` and `ping <role>` run the Ping flow. They need no task.
 - Every activation runs Step 1 and Step 2 first. Later turns in the same conversation reuse what was loaded, unless the user changes the preset.
 
@@ -77,6 +78,7 @@ Installed config path: `${XDG_CONFIG_HOME:-$HOME/.config}/agent-crew/presets.jso
 - The file is valid JSON.
 - `active` has a key for this harness, and the preset it names exists in `presets`.
 - `agents` has only known roles: `explorer`, `oracle`, `fixer`, `designer`, `observer`, `council`.
+- `disable_agents` is an array, and every name in it is a known role. A missing or misspelled entry is an error, because it would silently turn a role on.
 - Every known role not in `disable_agents` has an entry with `model`. A disabled role may have no entry.
 - An enabled `council` has at least 2 `seats` and a `synthesizer`, each with `model`.
 
@@ -93,25 +95,37 @@ Two notices, each said once per conversation, neither blocking:
 2. **Announce each dispatch** in one line before making it: `→ <role> (<model>): <goal>`.
 3. **Brief.** Use `references/brief-template.md`, with the role's prompt from `references/roles.md` at the top. Put the user's words for that piece verbatim in `<user_request>`. Reference paths and lines. Never paste file contents.
 4. **Parallelize** only independent pieces. Writers in parallel must have scopes that don't overlap. Dependent pieces run in order.
-5. **Verify.** You may read files you already know about, read diffs, and run tests and other read-only commands. Broad searches or reading many files goes to `explorer`. Check that the changes match the brief: nothing missing, nothing extra.
-6. **Correct through the same subagent.** Use `SendMessage` in Claude Code, or `resume` with the Agent ID in Grok Build. Include what failed and the evidence.
-7. **Escalate** to `oracle` for architecture decisions or after two failed fixes. Use `council` only when the user asks for it, or for a decision that is expensive to reverse, and only if it's enabled.
-8. **Report** briefly. Don't narrate routine steps.
+5. **Wait for every dispatched call to finish before you verify or report.** In Grok Build, dispatch with `run_in_background: false`; in Claude Code, wait for each subagent's result to arrive.
+6. **Verify.** You may read files you already know about, read diffs, and run tests and other read-only commands. Broad searches or reading many files goes to `explorer`. Check that the changes match the brief: nothing missing, nothing extra.
+7. **Correct through the same subagent.** Use `SendMessage` in Claude Code, or `resume` with the Agent ID in Grok Build. Include what failed and the evidence.
+8. **Escalate** to `oracle` for architecture decisions or after two failed fixes. Use `council` only when the user asks for it, or for a decision that is expensive to reverse, and only if it's enabled.
+9. **Report** briefly. Don't narrate routine steps.
 
 ## Disabled roles
 
 When a piece of work needs a disabled role (for example a PDF with `observer` off), say so and offer two options:
 
 - **Only this conversation** (default): the role is on until the conversation ends, and the file is not touched.
-- **Save to the preset**: remove the role from `disable_agents` in the installed file, then show the table again.
+- **Save to the preset**: follow Changing the installed preset to remove the role from `disable_agents`.
+
+If the role has no entry in `agents` (or the council has no seats), ask the user which model to use for it. Never take the model from the built-in preset.
 
 If the user says no, do the work another way they agree to, or stop that piece.
 
+## Changing the installed preset
+
+When the user asks to change the preset ("switch fixer to sonnet", "turn the council on", "use luna for the explorer"):
+
+1. **Pick the target preset.** By default it is the active preset for this harness. If the requested model belongs to the other harness (a Grok slug like `gpt-6-luna-high` while you run in Claude Code, or a Claude alias in Grok Build), ask which preset they mean.
+2. **Resolve the exact value.** Claude Code takes an alias (`haiku`, `sonnet`, `opus`, `fable`). Grok Build takes a slug with the effort built in (`gpt-6-luna-high`). If the user gave a friendly name without an effort, or anything you can't map with certainty, ask. Never write a guessed id.
+3. **Edit only the installed file**, then re-run the Step 2 validation on it.
+4. **Show the table again and wait for confirmation.** Do not dispatch anything or resume the task until the user confirms.
+
 ## Ping
 
-Run Step 1 and Step 2 first. On a first use, the confirmation comes before the ping.
+Run Step 1 and Step 2 first. On a first use, the confirmation comes before the ping. `ping <role>` pings only that role; a disabled role is reported as `disabled` without a dispatch.
 
-1. For every active role, dispatch a subagent in parallel with its configured `model`. If the council is enabled, also dispatch every seat and the synthesizer. Each one gets a read-only brief: "Reply exactly `pong <role>`, then the name of the model you run on, if you know it."
+1. Wait for every call to return before writing the report: a role that is still running is not `no response`. For every active role, dispatch a subagent in parallel with its configured `model`. If the council is enabled, also dispatch every seat and the synthesizer. Each one gets a read-only brief: "Reply exactly `pong <role>`, then the name of the model you run on, if you know it."
 2. Report:
 
 ```
@@ -131,7 +145,7 @@ Rules:
 
 - **called with** is the exact value you passed in `model`.
 - **confirmed** is the model the harness returned for that call. Neither harness returns it today, so it shows `not verifiable`. What the subagent says about itself goes in **detail** only, because that self-report isn't reliable.
-- **status** is one of: `ok` (it answered), `error` (the call failed; show the real message, and for an invalid model the closest valid ids from that message), `no response`, `disabled`, `not called` (you couldn't dispatch it), `mismatch` (the harness confirmed a different model), `active (temporary)` (the user turned it on for this conversation).
+- **status** is one of: `ok` (it answered), `error` (the call failed; show the real message, and for an invalid model the closest valid ids from that message), `no response` (the call returned with no reply), `disabled`, `not called` (you couldn't dispatch it), `mismatch` (the harness confirmed a different model), `active (temporary)` (the user turned it on for this conversation).
 - Never write `ok` without a real reply. Translate status words into the user's language.
 
 ## Output contract

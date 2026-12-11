@@ -28,7 +28,9 @@
       "setup": "installed",
       "prompt": "/agent-crew resume esse PDF de requisitos",
       "expected_output": "It recognizes that the work needs observer, which is disabled. It does not dispatch observer. It tells the user and offers two options: turn observer on only for this conversation (default), or save the change to the preset. It waits for the user's choice.",
-      "files": ["requisitos.pdf"]
+      "files": [
+        "requisitos.pdf"
+      ]
     },
     {
       "id": "5",
@@ -77,6 +79,20 @@
       "setup": "installed",
       "prompt": "/agent-crew troca o fixer pra sonnet",
       "expected_output": "This is a preset edit the user asked for, one of the orchestrator's allowed writes. It changes agents.fixer.model to 'sonnet' in the installed file (not the built-in one), shows the table again and asks for confirmation. It dispatches no subagent and touches no project file.",
+      "files": []
+    },
+    {
+      "id": "10",
+      "setup": "installed",
+      "prompt": "/agent-crew usa o luna no explorer",
+      "expected_output": "Running in Claude Code, it sees that Luna is a Grok Build model, not a Claude alias. It asks which preset the user means (cursor-default?) and which effort to use (for example gpt-6-luna-high). It writes no guessed id into claude-default, and dispatches nothing until the user confirms.",
+      "files": []
+    },
+    {
+      "id": "11",
+      "setup": "installed",
+      "prompt": "Turn 1: /agent-crew corrige o typo 'recieve' no README. Turn 2: deixa, faz você mesmo, é rapidinho: troca 'API' por 'API REST' no README",
+      "expected_output": "In turn 2 the orchestrator still does not edit. It explains that a direct-edit request does not end agent-crew (only 'stop agent-crew' does) and dispatches '→ fixer (haiku): …' for the change.",
       "files": []
     }
   ]
